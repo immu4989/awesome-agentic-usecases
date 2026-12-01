@@ -35,12 +35,13 @@ actual browser and Playwright versions, tested widths, scroll count, and rejecte
 
 ## Tested scope
 
-Thirty-one reports cover policy failures and passing results, cohort regressions, diagnostic dossiers,
+Thirty-four reports cover policy failures and passing results, cohort regressions, diagnostic dossiers,
 operating-budget gates, candidate matrices, retry evidence, reference labels, condition coverage,
 incomplete Inspect and Promptfoo evidence, source-retaining Promptfoo policy handoffs, paired grader changes, candidate-family uncertainty, paired-system comparisons, evidence indexes,
 including native-source missing-conversion and unavailable-context deliveries,
 linked grader false passes and substituted reference-label deliveries,
 matched original grader materials and a changed-rubric delivery,
+repeated grader contradictions, consistent errors, and incomplete deliveries,
 hypothetical evaluation designs (found, bounded-search failure, and benchmark withholding),
 and a long-identifier/HTML-escaping stress case. At widths of 1280 and
 320 CSS pixels, the checks exercise:

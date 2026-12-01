@@ -60,6 +60,22 @@ proof of reference correctness. The linked guide records the primary sources and
 
 ## Next investments, in order
 
+November 30 repeated-grader follow-up: [Recorded repeat diagnostics](harness/README.md#diagnose-repeated-grading-without-voting-away-failures)
+now retain an explicit repeat census on one pinned rubric, case set, and fallible reference set.
+They distinguish contradictory decisions, complete consistent errors, missing runs, omitted judgments,
+and abstentions without majority voting or treating repeats as independent cases. Three synthetic
+packets exercise these differences; no actual grader is called and no acceptance threshold is invented.
+
+Primary sources rechecked November 30: [Anthropic](https://www.anthropic.com/research/demystifying-evals-for-ai-agents)
+distinguishes tasks, repeated trials, graders, transcripts, and actual outcomes, and identifies model
+grading as nondeterministic. [Inspect's scorer documentation](https://inspect.aisi.org.uk/scorers.html)
+separates model-based scoring from other rubric implementations. Our engineering inference is to
+retain repeated **grader judgments** over fixed evidence separately from repeated **agent trials**;
+neither source specifies or endorses this packet format. [NIST's AI RMF](https://www.nist.gov/itl/ai-risk-management-framework)
+is voluntary risk-management guidance covering evaluation, not certification of this tool. Genuine
+execution, fixed configurations, correct labels, representative cases, and mission utility still
+need independent evidence. No government adoption or measured savings are claimed.
+
 November 19 candidate-family follow-up: [Predeclared candidate uncertainty](harness/README.md#reserve-uncertainty-across-all-planned-candidates)
 reserves a single Bonferroni allocation across every planned candidate and scope, even when submissions
 are missing. Complete submitted evaluations must match the approved scenario/scorer/configuration

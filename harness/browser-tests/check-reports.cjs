@@ -21,6 +21,8 @@ const REPORTS = [
   'evidence-index/inspect-policy-context-gap/review.html', 'evidence-index/promptfoo-rejected-conversion/review.html',
   'grader-handoff/linked-false-passes/review.html', 'grader-handoff/substituted-reference/review.html',
   'grader-materials/complete-with-false-passes/review.html', 'grader-materials/changed-rubric/review.html',
+  'grader-repeats/consistently-wrong/review.html', 'grader-repeats/contradictory/review.html',
+  'grader-repeats/incomplete/review.html',
   'evaluation-design/planned/review.html', 'evaluation-design/limited/review.html',
   'evaluation-design/fixed-benchmark/review.html',
 ];

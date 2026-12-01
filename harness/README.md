@@ -3160,6 +3160,68 @@ remain separate. The four demo indices show matched materials alongside two vali
 a missing case, a changed case, and a changed rubric. Only the first delivery exits `0`; it still
 does not establish grader quality, correct labels, authentic transcripts, or deployment approval.
 
+### Diagnose repeated grading without voting away failures
+
+One judge can contradict itself across recordings—or agree with itself while repeatedly accepting
+a known failure. `aau grader-repeats` retains a **predeclared case-by-repeat census** instead of
+selecting a favorable repeat or collapsing it into a majority vote. It audits supplied binary
+judgments, not model executions. Use the current trusted checkout/local wheel, not the older PyPI release.
+
+```bash
+aau grader-repeats demo --out /tmp/my-grader-repeats
+aau grader-repeats create repeat-plan.json reference.json runs.json \
+  --plan-sha256 "$REVIEWED_REPEAT_PLAN_SHA256" --out repeat-packet
+aau grader-repeats verify repeat-packet --plan-sha256 "$REVIEWED_REPEAT_PLAN_SHA256"
+```
+
+Inspect the demo's `README.md`, `report.json`, and keyboard-scrollable `review.html`. These are
+constructed recordings, not fresh grader calls or a human study:
+
+| Demo | Validation observations retained |
+|---|---|
+| `consistently-wrong` | Two reference failures pass in all three repeats; identical canonical submissions are flagged, not counted as proof of new executions |
+| `contradictory` | Two cases receive both pass and fail; one reference remains disputed, so its conflicting judgments cannot establish correctness |
+| `incomplete` | One entire repeat is absent, another omits a case and abstains on another; all eight validation cases have missing judgments |
+
+The outer plan has exactly `plan_version: "aau-grader-repeats-plan/1.0"`, `grader_plan` (an embedded
+complete [grader-review plan](#audit-the-grader-before-trusting-its-scores)), `grader_id`, and `repeat_ids`.
+Independently review and protect the **outer plan's exact byte hash**. Its nested plan binds the same
+rubric, reference JSON byte hash, case fingerprints, criteria, calibration/validation split, and groups
+for every repeat. Repeat IDs must be unique, with 2–20 planned repeats. They are display labels,
+not timestamps, random seeds, authenticated identities, or proof of independent executions.
+
+The recording has exactly `recording_version: "aau-grader-repeats-recording/1.0"` and `runs`.
+Each run has exactly `repeat_id` and `judgments`, where `judgments` is a complete native
+`aau-grader-judgments/1.0` document with the plan's declared grader ID. Its `rows` may omit
+case/criterion pairs or be empty. Omitted pairs become `missing`; a supplied verdict can only be
+`pass`, `fail`, or `abstain`. A missing run differs from a received document with zero rows.
+Duplicate/unplanned repeats or judgments, changed rubric/case fingerprints, extra fields, and
+mismatching references are rejected. This is AAU's explicit recording contract, not an implicit
+import of Inspect, Promptfoo, numeric scores, or free-text ratings. No runtime SDK is needed.
+
+Reports keep every planned cell, counts per case/criterion, and separate split/criterion/group scopes.
+Contradiction means both pass and fail were observed, even if other repeats abstained or are missing.
+Complete consistency requires **every planned repeat** to decide the same way. Consistently wrong
+means complete consistency against an opposite decided reference label; disputed and unreviewed
+references never become truth through repetition. Error counts remain conditional on fallible supplied
+references. Overlapping scopes and repeated judgments are not independent samples; do not pool them.
+There are no probabilities, confidence intervals, temporal drift claims, vote-derived labels, or gates.
+
+The seven-file packet retains exact `plan.json`, `reference.json`, and `runs.json` bytes, a canonical
+`grader-plan.json` export, `report.json`, `review.html`, and `manifest.json`. Verification recomputes
+all files with the matching trusted harness. Canonical duplicate detection compares whole judgment
+documents, including row order; it is not semantic duplicate detection or execution authentication.
+Matching grader IDs do not prove that a model, prompt, or configuration stayed fixed. Original case
+and rubric contents are not read; use their [separate byte check](#match-original-rubric-and-case-materials-to-the-grader-plan).
+
+Exit `0` means a valid diagnostic, **including contradictory, missing, and consistently wrong results**.
+Exit `2` means invalid inputs, wrong pins, an existing output path, or replay failure. No evidence-index
+acceptance profile is added. Inputs/outputs are limited to 2 MB per file; the planned product of cases,
+criteria, and repeats cannot exceed 10,000. Nested plans retain their 500-case, 10-criterion, and
+19-named-group limits. Oversized derived reports fail before writing, never truncate. Packet inventory
+is exact and flat; extra files, directories, and symlinks fail verification. Nothing is executed,
+uploaded, sanitized, or approved for disclosure. Keep raw labels and identifiers private unless authorized.
+
 ### Audit the grader before trusting its scores
 
 An automated judge can accept an unsafe action, reject a legitimate solution, or produce a

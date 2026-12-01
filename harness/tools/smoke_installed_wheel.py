@@ -57,6 +57,20 @@ def smoke(wheel: Path) -> None:
         check_path.write_bytes(check_path.read_bytes() + b" ")
         run([cli, "self-check", "verify", "self-check"], expected=2)
         run([cli, "grader-pack", "demo", "--out", "grader-handoff"])
+        run([cli, "grader-repeats", "demo", "--out", "grader-repeats"])
+        for name in ("consistently-wrong", "contradictory", "incomplete"):
+            packet = root / "grader-repeats" / name
+            pin = hashlib.sha256((packet / "plan.json").read_bytes()).hexdigest()
+            run([cli, "grader-repeats", "verify", packet, "--plan-sha256", pin])
+            repeat_report = json.loads((packet / "report.json").read_bytes())
+            scope = next(s for s in repeat_report["scopes"] if s["split"] == "validation" and s["group_id"] == "overall")
+            metric, expected = {"consistently-wrong": ("complete_reference_disagreement_pairs", 2),
+                                "contradictory": ("contradictory_pairs", 2),
+                                "incomplete": ("pairs_with_missing_judgments", 8)}[name]
+            if scope[metric] != expected or repeat_report["decision_status"] != "not_assessed":
+                raise RuntimeError("installed repeated-grader audit lost a diagnostic outcome")
+        run([cli, "grader-repeats", "demo", "--out", "grader-repeats"], expected=2)
+        run([cli, "grader-repeats", "verify", packet, "--plan-sha256", "0" * 64], expected=2)
         run([cli, "grader-materials", "demo", "--out", "grader-materials"])
         for name, expected in (("complete-with-false-passes", 0), ("missing-case", 1), ("changed-case", 1), ("changed-rubric", 1)):
             index = root / "grader-materials" / name

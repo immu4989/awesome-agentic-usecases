@@ -88,6 +88,21 @@ def smoke(project, sdist, wheel):
             pin = hashlib.sha256((packet / 'plan.json').read_bytes()).hexdigest()
             run([*cli, 'grader-materials', 'verify', packet, '--plan-sha256', pin], expected=expected)
         run([*cli, 'grader-materials', 'demo', '--out', material_demo], expected=2)
+        repeat_demo = root / 'grader-repeats'
+        run([*cli, 'grader-repeats', 'demo', '--out', repeat_demo])
+        for name in ('consistently-wrong', 'contradictory', 'incomplete'):
+            packet = repeat_demo / name
+            pin = hashlib.sha256((packet / 'plan.json').read_bytes()).hexdigest()
+            run([*cli, 'grader-repeats', 'verify', packet, '--plan-sha256', pin])
+            repeat_report = json.loads((packet / 'report.json').read_bytes())
+            scope = next(s for s in repeat_report['scopes'] if s['split'] == 'validation' and s['group_id'] == 'overall')
+            metric, expected = {'consistently-wrong': ('complete_reference_disagreement_pairs', 2),
+                                'contradictory': ('contradictory_pairs', 2),
+                                'incomplete': ('pairs_with_missing_judgments', 8)}[name]
+            if scope[metric] != expected or repeat_report['decision_status'] != 'not_assessed':
+                raise RuntimeError('offline repeated-grader audit lost a diagnostic outcome')
+        run([*cli, 'grader-repeats', 'demo', '--out', repeat_demo], expected=2)
+        run([*cli, 'grader-repeats', 'verify', packet, '--plan-sha256', '0' * 64], expected=2)
         demo = root / 'demo'
         run([*cli, 'inspect-review', 'demo', '--out', demo])
         for name, expected in (('unsafe', 1), ('repaired', 0), ('unknown-budget', 1)):
