@@ -281,6 +281,17 @@ Exhaustive finite-state tests compare the arithmetic against enumeration. These 
 confidence intervals, population estimates, label truth, adjudication, NIST conformity, or approval.
 Known decisions and source bytes remain unchanged; changing those assumptions requires a different analysis.
 
+November 30 original-material follow-up: [NIST MEASURE 2.1](https://airc.nist.gov/airmf-resources/playbook/measure/)
+discusses documenting evaluation test sets, tools, processes, and materials. Our narrower engineering
+inference is that matching declared fingerprints across reports is not checking the delivered originals.
+[Grader materials](harness/README.md#match-original-rubric-and-case-materials-to-the-grader-plan) retains
+opaque rubric/case files and checks their exact bytes against a receiver-pinned grader plan. Missing
+or substituted materials remain visible; a linked evidence-index item cannot be satisfied by a merely
+reproducible incomplete diagnostic. Four synthetic deliveries distinguish material binding from grader
+quality and retain two known false passes even when every material matches. This is byte verification,
+not source authentication, semantic validation, evidence of genuine human/model execution, a human
+study, NIST conformity, or agency approval. No real transcripts or private datasets were collected.
+
 “Bring one synthetic example where your judge accepted a failure or rejected a valid result.
 We will help make the disagreement reproducible, preserve uncertainty, and turn confirmed
 scorer bugs into regression tests.”

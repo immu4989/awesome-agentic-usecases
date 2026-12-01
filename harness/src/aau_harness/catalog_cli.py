@@ -302,6 +302,8 @@ def build_parser() -> argparse.ArgumentParser:
                    help="audit recorded grader judgments against pinned reference labels without hiding coverage gaps")
     sub.add_parser("grader-pack", add_help=False,
                    help="retain complete grader audits and bind them to reference-label provenance")
+    sub.add_parser("grader-materials", add_help=False,
+                   help="check delivered rubric and case bytes against a pinned grader plan without executing content")
     sub.add_parser("grader-compare", add_help=False,
                    help="compare pinned graders without mistaking lost decisions for corrected errors")
     sub.add_parser("reference-review", add_help=False,
@@ -515,6 +517,9 @@ def main(argv: list[str] | None = None) -> int:
     if raw_args and raw_args[0] == "grader-pack":
         from .grader_pack import main as grader_pack_main
         return grader_pack_main(raw_args[1:])
+    if raw_args and raw_args[0] == "grader-materials":
+        from .grader_materials import main as grader_materials_main
+        return grader_materials_main(raw_args[1:])
     if raw_args and raw_args[0] == "grader-compare":
         from .grader_compare import main as grader_compare_main
         return grader_compare_main(raw_args[1:])

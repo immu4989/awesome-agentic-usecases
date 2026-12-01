@@ -57,6 +57,14 @@ def smoke(wheel: Path) -> None:
         check_path.write_bytes(check_path.read_bytes() + b" ")
         run([cli, "self-check", "verify", "self-check"], expected=2)
         run([cli, "grader-pack", "demo", "--out", "grader-handoff"])
+        run([cli, "grader-materials", "demo", "--out", "grader-materials"])
+        for name, expected in (("complete-with-false-passes", 0), ("missing-case", 1), ("changed-case", 1), ("changed-rubric", 1)):
+            index = root / "grader-materials" / name
+            pin = hashlib.sha256((index / "request.json").read_bytes()).hexdigest()
+            run([cli, "evidence-index", "verify", index, "--request-sha256", pin], expected=expected)
+            packet = index / "evidence/materials"
+            pin = hashlib.sha256((packet / "plan.json").read_bytes()).hexdigest()
+            run([cli, "grader-materials", "verify", packet, "--plan-sha256", pin], expected=expected)
         for name, expected in (("linked-false-passes", 0), ("missing-provenance", 1),
                                ("substituted-reference", 1), ("changed-grader-plan", 1)):
             index = root / "grader-handoff" / name

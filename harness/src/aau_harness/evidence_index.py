@@ -23,7 +23,8 @@ ROLES = {'policy-review': {'baseline': 'baseline.json', 'candidate': 'candidate.
          'inspect-diagnostic': {'source': 'source.json', 'plan': 'plan.json'},
          'promptfoo-diagnostic': {'source': 'source.json', 'plan': 'plan.json'},
          'reference-review': {'plan': 'plan.json', 'reference': 'reference.json', 'grader-plan': 'grader-plan.json'},
-         'grader-review': {'plan': 'plan.json', 'reference': 'reference.json', 'judgments': 'judgments.json'}}
+         'grader-review': {'plan': 'plan.json', 'reference': 'reference.json', 'judgments': 'judgments.json'},
+         'grader-materials': {'plan': 'plan.json'}}
 BOUNDARY = (
     'Receiver-defined evidence index, not an overall quality score, approved system, procurement decision, '
     'risk acceptance, compliance determination, government adoption, or deployment authorization. Verified '
@@ -35,6 +36,9 @@ BOUNDARY = (
     'not authenticated human judgments or proven label correctness. A verified grader audit can retain '
     'false passes, abstentions, missing judgments, and unresolved reference labels. It never replaces '
     'a separately requested reference-provenance packet or establishes that a grader was executed. '
+    'A grader-materials item requires every declared rubric/case byte hash to match; a reproducible '
+    'diagnostic with missing or mismatching materials does not satisfy that item. Matched materials '
+    'do not establish authenticity, rubric validity, correct judgments, or permission to disclose. '
     'sharing a source does not imply sharing a mapping, and sharing evaluated scores does not identify '
     'the original log. A complete conversion is not score acceptance. No source code is re-executed for '
     'review. Missing and invalid required packets remain visible; no favorable fallback is substituted. '
@@ -129,6 +133,10 @@ def _delivery(files, directories, request):
 
 def _verify_item(item, path):
     profile, controls = item['profile'], item['controls']
+    if profile == 'grader-materials':
+        from .grader_materials import verify_materials_pack
+        native = verify_materials_pack(path, plan_sha256=controls['plan_sha256'])
+        return native, native['exit_code'] == 0, 'material_bytes_not_authenticity', native['status']
     if profile == 'reference-review':
         from .reference_review import verify_reference_pack
         native = verify_reference_pack(path, plan_sha256=controls['plan_sha256'])

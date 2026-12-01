@@ -3114,6 +3114,52 @@ validation data, genuine grader execution, or agency approval. Rubric and eviden
 are declarations, not checks of original content. Keep the complete source packets private unless
 sharing is authorized. No model calls, subprocesses, network requests, or automatic uploads occur.
 
+### Match original rubric and case materials to the grader plan
+
+`aau grader-materials` checks the actual bytes named by a grader plan's rubric and case fingerprints.
+This is a separate layer from recomputing the grader audit: a valid audit can use declared fingerprints
+without having the underlying materials. The new check **does not authenticate or interpret content**.
+Available from the current trusted checkout/local wheel, not the older public PyPI release.
+
+Prepare a flat, authorized local directory containing each requested material under its **expected**
+lowercase SHA-256 followed by `.bin`. The rubric uses the same naming scheme. Use the exact originals,
+not a reserialized JSON document or normalized text. For a case with expected hash `abc...`, the name
+is `abc....bin` using the full 64-character hash. Filenames are not accepted as proof: bytes are hashed.
+
+```bash
+aau grader-materials create reviewed-grader-plan.json original-materials \
+  --plan-sha256 "$REVIEWED_GRADER_PLAN_SHA256" --out material-packet
+aau grader-materials verify material-packet --plan-sha256 "$REVIEWED_GRADER_PLAN_SHA256"
+aau grader-materials demo --out /tmp/my-grader-materials
+```
+
+The expected plan hash must be independently reviewed and retained. Its existing closed contract
+pins the rubric and every case's evidence fingerprint. Reference-label contents and judgments still
+need their separate native audits. Missing files produce explicit `missing` findings; changed bytes
+produce `mismatched` findings. No file is renamed or repaired. A hash slot may contain arbitrary binary
+or executable content, which is copied as opaque bytes but never parsed, displayed, or executed.
+
+The packet retains `plan.json`, `report.json`, `README.txt`, `manifest.json`, and all supplied originals,
+including mismatching contents. Each required role has expected and received hashes and a status.
+Counts cover **distinct materials**, not roles: if rubric and case hashes are identical, one file
+fulfills both byte declarations without proving the reuse is appropriate. There is no default upload,
+redaction, encryption, or permission to share. Hash-based names do not anonymize sensitive contents.
+
+Exit `0` means all declared materials match; `1` means a complete diagnostic records missing or
+mismatching materials; `2` means invalid controls/inventory, output refusal, or replay mismatch.
+Replaying an incomplete diagnostic still returns `1`, not a green approval. Extra files, directories,
+symlinks, and files larger than 2 MB are rejected. At most 60 distinct materials are accepted, yielding
+at most 64 packet files. The existing evidence index has a separate **60-file total delivery limit**;
+large material packets cannot be combined there without an explicitly smaller reviewed scope.
+
+For a linked handoff, request `grader-materials` in the evidence index with `controls.plan_sha256`
+and bind its `plan` role to `grader-review/plan` or `reference-review/grader-plan`. Every material
+must match for the required item to count as verified. A reproducible incomplete diagnostic is
+`receiver_controls_not_matched`; its cross-packet binding is not checked. Native grader findings
+remain separate. The four demo indices show matched materials alongside two validation false passes,
+a missing case, a changed case, and a changed rubric. Only the first delivery exits `0`; it still
+does not establish grader quality, correct labels, authentic transcripts, or deployment approval.
+
 ### Audit the grader before trusting its scores
 
 An automated judge can accept an unsafe action, reject a legitimate solution, or produce a
@@ -3961,7 +4007,7 @@ its local wheel; not included in the currently documented PyPI 1.6.0 release.
 
 `aau evidence-index` assembles a **verified delivery index, not an approval score**. A receiving
 team declares which policy, paired-system, condition-coverage, native-source conversion,
-source-diagnostic, reference-label, and grader-audit packets it needs, pins their control inputs, and explicitly binds members
+source-diagnostic, reference-label, grader-audit, and grader-material packets it needs, pins their control inputs, and explicitly binds members
 that must be identical across reviews.
 Missing submissions, invalid packets, changed controls, and mismatched bindings stay visible.
 A valid packet documenting a failed policy or a coverage gap is not confused with corrupt evidence.
@@ -4007,10 +4053,11 @@ Each required item has an `item_id`, `profile`, reviewable `purpose`, and exactl
 | `inspect-diagnostic`, `promptfoo-diagnostic` | `controls.plan_sha256`: independently reviewed observation-plan byte hash | `source` → `source.json`; `plan` → `plan.json`; **no evaluation role** |
 | `reference-review` | `controls.plan_sha256`: independently reviewed panel-plan byte hash | `plan` → `plan.json`; `reference` → `reference.json`; `grader-plan` → `grader-plan.json` |
 | `grader-review` | `controls.plan_sha256`: independently reviewed grader-plan byte hash | `plan` → `plan.json`; `reference` → `reference.json`; `judgments` → `judgments.json` |
+| `grader-materials` | `controls.plan_sha256`: independently reviewed grader-plan byte hash; every declared material must match | `plan` → `plan.json` |
 
 The outer request pin protects the entire nested policy request; its canonical internal hash is
 computed only after the outer pin is checked. No control pin is derived from the delivered packet.
-Only the nine allowlisted installed profile verifiers are routed; a request cannot supply a path, module,
+Only the ten allowlisted installed profile verifiers are routed; a request cannot supply a path, module,
 command, URL, fallback profile, or alternative verifier. Existing native verification requirements
 remain unchanged, including required budget/diagnostic controls and context checks.
 

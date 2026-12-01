@@ -78,6 +78,16 @@ def smoke(project, sdist, wheel):
                 if validation['false_passes'] != 2 or bounds != {'minimum': 2, 'maximum': 5}:
                     raise RuntimeError('offline installed grader audit hid unresolved-label sensitivity')
         run([*cli, 'grader-pack', 'demo', '--out', grader_demo], expected=2)
+        material_demo = root / 'grader-materials'
+        run([*cli, 'grader-materials', 'demo', '--out', material_demo])
+        for name, expected in (('complete-with-false-passes', 0), ('missing-case', 1), ('changed-case', 1), ('changed-rubric', 1)):
+            index = material_demo / name
+            pin = hashlib.sha256((index / 'request.json').read_bytes()).hexdigest()
+            run([*cli, 'evidence-index', 'verify', index, '--request-sha256', pin], expected=expected)
+            packet = index / 'evidence/materials'
+            pin = hashlib.sha256((packet / 'plan.json').read_bytes()).hexdigest()
+            run([*cli, 'grader-materials', 'verify', packet, '--plan-sha256', pin], expected=expected)
+        run([*cli, 'grader-materials', 'demo', '--out', material_demo], expected=2)
         demo = root / 'demo'
         run([*cli, 'inspect-review', 'demo', '--out', demo])
         for name, expected in (('unsafe', 1), ('repaired', 0), ('unknown-budget', 1)):

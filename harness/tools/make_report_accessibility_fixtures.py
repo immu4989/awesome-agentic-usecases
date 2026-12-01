@@ -12,6 +12,7 @@ from aau_harness.eval_design_demo import create_demo as design_demo
 from aau_harness.eval_pack import create_pack, verify_pack
 from aau_harness.grader_compare_demo import create_demo as grader_comparison_demo
 from aau_harness.grader_pack_demo import create_demo as grader_handoff_demo
+from aau_harness.grader_materials_demo import create_demo as grader_materials_demo
 from aau_harness.inspect_demo import create_demo as inspect_demo
 from aau_harness.paired_demo import create_demo as paired_demo
 from aau_harness.evidence_index_demo import create_demo as evidence_index_demo
@@ -44,6 +45,7 @@ def create_fixtures(directory):
     paired_demo(directory / 'paired-review')
     evidence_index_demo(directory / 'evidence-index')
     grader_handoff_demo(directory / 'grader-handoff')
+    grader_materials_demo(directory / 'grader-materials')
     design_demo(directory / 'evaluation-design')
     policy, baseline, candidate, diagnostics = deepcopy(demo_inputs())
     # Long supplied identifiers must wrap in prose while tables retain their own scroll area.
