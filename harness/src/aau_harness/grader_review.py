@@ -9,6 +9,7 @@ import sys
 from .agent_bom import MAX_JSON_BYTES, _parse_json, digest, rendered
 from .inspect_pack import InspectionError
 from .intake_review import _read_request, _sha
+from .grader_sensitivity import resolution_ranges
 
 
 REFERENCE_STATES = ('pass', 'fail', 'disputed', 'unreviewed')
@@ -25,7 +26,8 @@ BOUNDARY = (
     'no grader is run, and no network, model, adapter, or subprocess is invoked. Binary judgments only: '
     'no implicit conversion of numeric scores or free text. Missing and abstained judgments and disputed '
     'or unreviewed references remain explicit; undefined ratios are null, never perfect agreement. '
-    'Groups can overlap and must not be pooled. No confidence intervals or overall winner are inferred. '
+    'Groups can overlap and must not be pooled. Conditional reference-resolution ranges retain fixed '
+    'judgments and do not resolve labels. No confidence intervals or overall winner are inferred. '
     'Protect the expected plan hash independently; pins bind bytes, not authority or preregistration. '
     'Retain all three input files and the report with a matching trusted harness. IDs, labels, and hashes '
     'may be sensitive; this is not sanitization or permission to share.'
@@ -143,6 +145,7 @@ def _scope(rows, split, criterion, group):
     reference_decided = sum(sum(matrix[r].values()) for r in ('pass', 'fail'))
     grader_decided = sum(counts[r, g] for r in REFERENCE_STATES for g in ('pass', 'fail'))
     return {'split': split, 'criterion': criterion, 'group_id': group['group_id'], 'planned_items': len(rows),
+            'reference_resolution_sensitivity': resolution_ranges(rows),
             'matrix': matrix, 'false_passes': counts['fail', 'pass'], 'false_failures': counts['pass', 'fail'],
             'reference_failures_without_grader_decision': counts['fail', 'abstain'] + counts['fail', 'missing'],
             'reference_passes_without_grader_decision': counts['pass', 'abstain'] + counts['pass', 'missing'],
@@ -182,7 +185,7 @@ def review_grader(plan_raw, reference_raw, judgments_raw, *, plan_sha256):
               'scopes': [_scope(observations, split, criterion, group) for split in SPLITS
                          for criterion in sorted(plan['criteria']) for group in groups],
               'implementation_sha256': {name: digest(Path(__file__).with_name(name).read_bytes())
-                                        for name in ('grader_review.py', 'agent_bom.py', 'intake_review.py')},
+                                        for name in ('grader_review.py', 'grader_sensitivity.py', 'agent_bom.py', 'intake_review.py')},
               'boundary': BOUNDARY}
     if len(rendered(report)) > MAX_JSON_BYTES:
         _reject('report_exceeds_limit')

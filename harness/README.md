@@ -3215,6 +3215,53 @@ of generation from scoring documented by [Inspect](https://inspect.aisi.org.uk/s
 It is not an integration with or endorsement from either project. See the
 [research and adoption roadmap](../RESEARCH_AND_ADOPTION.md) for the remaining evidence gaps.
 
+### Examine unresolved-label sensitivity without assigning labels
+
+Current-checkout `grader-review`, `grader-pack`, and `grader-compare` outputs now include
+**exact finite-census what-if count ranges**, separately for each split, criterion, and group.
+They ask: if every disputed or unreviewed reference eventually became `pass` or `fail`, how much
+could the following counts change while all existing decisions and judgments remain fixed?
+
+- False passes and false failures.
+- Reference failures without a grader decision.
+- Reference passes without a grader decision.
+
+`reference_resolution_sensitivity.count_ranges` provides integer `minimum` and `maximum` for each
+event. These are **not confidence intervals**, probabilities, observed future outcomes, or bounds on
+population performance. Missing judgments and abstentions remain undecided. No majority rule,
+imputation, or automatic adjudication changes the source labels or the existing audit scores.
+
+For example, the linked panel/grader demo has two known validation false passes and three unresolved
+validation references, all graded `pass`. Its possible false-pass count is **2 to 5**, conditional on
+the stated assumptions. The recorded count stays **2**; the other three are not asserted failures.
+
+Paired grader reports add `paired_reference_resolution_sensitivity`: the possible **candidate minus
+baseline** count, using the *same* hypothetical reference label on each side of each case. These
+ranges also appear in the offline HTML. Do not subtract unrelated marginal endpoints: in the
+`net-gain-with-regression` demo, each grader has 0–2 possible reference failures without a decision,
+but their paired difference is exactly 0 because both abstain on the same unresolved cases. The
+two known false-pass corrections and one new false failure remain separate, visible findings.
+
+```bash
+aau grader-pack demo --out /tmp/reference-sensitivity
+aau grader-compare demo --out /tmp/paired-reference-sensitivity
+```
+
+For each event, the implementation sums the smallest/largest contribution over the two possible
+labels for each unresolved case. This is exact for additive counts under independent admissible
+label assignments, not a probabilistic independence assumption. Each reported range is separately
+attainable; endpoints for different events or overlapping scopes need not be jointly attainable.
+Empty scopes have 0–0 counts, not evidence of safety. Fully decided references yield fixed counts,
+not proof those references are true. Revising an existing decided label, changing a grader judgment,
+constraining possible labels jointly, or leaving adjudication unresolved is outside this analysis.
+No overall winner, acceptance threshold, or deployment decision is generated.
+
+Regression tests enumerate every two-case combination of reference/judgment states and every possible
+binary resolution, including shared-label paired differences. A replay recomputes these fields from
+retained source inputs; editing an endpoint and rehashing the manifest cannot make it verify. Use the
+matching trusted harness implementation, not an older receipt generator. No new runtime dependency
+or public PyPI release is introduced.
+
 ### Hand off a readable source-retaining queue review
 
 `aau queue-pack` retains the complete finite-queue evidence in one new directory and adds a

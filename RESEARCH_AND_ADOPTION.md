@@ -271,6 +271,16 @@ Successful byte linkage is not evidence that labels are correct, graders were ex
 were qualified or independent. This implements an evidence-handling mechanism, not NIST conformity,
 an external study, measured agency benefit, or approval.
 
+November 26 reference-uncertainty follow-up: [NIST MEASURE 1.1](https://airc.nist.gov/airmf-resources/playbook/measure/)
+calls for documenting risks and characteristics that cannot be measured. Our narrower engineering
+inference is that an audit should expose what unresolved reference labels could change without
+pretending to resolve them. [Reference-resolution sensitivity](harness/README.md#examine-unresolved-label-sensitivity-without-assigning-labels)
+adds exact, conditional count ranges to existing single and paired grader reports. Paired differences
+share each hypothetical label across both graders rather than subtract unrelated marginal extremes.
+Exhaustive finite-state tests compare the arithmetic against enumeration. These are not statistical
+confidence intervals, population estimates, label truth, adjudication, NIST conformity, or approval.
+Known decisions and source bytes remain unchanged; changing those assumptions requires a different analysis.
+
 “Bring one synthetic example where your judge accepted a failure or rejected a valid result.
 We will help make the disagreement reproducible, preserve uncertainty, and turn confirmed
 scorer bugs into regression tests.”

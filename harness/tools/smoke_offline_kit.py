@@ -71,6 +71,12 @@ def smoke(project, sdist, wheel):
             grader = index / 'evidence/grader'
             grader_pin = hashlib.sha256((grader / 'plan.json').read_bytes()).hexdigest()
             run([*cli, 'grader-pack', 'verify', grader, '--plan-sha256', grader_pin])
+            if name == 'linked-false-passes':
+                native = json.loads((grader / 'report.json').read_bytes())
+                validation = next(s for s in native['scopes'] if s['split'] == 'validation' and s['group_id'] == 'overall')
+                bounds = validation['reference_resolution_sensitivity']['count_ranges']['false_passes']
+                if validation['false_passes'] != 2 or bounds != {'minimum': 2, 'maximum': 5}:
+                    raise RuntimeError('offline installed grader audit hid unresolved-label sensitivity')
         run([*cli, 'grader-pack', 'demo', '--out', grader_demo], expected=2)
         demo = root / 'demo'
         run([*cli, 'inspect-review', 'demo', '--out', demo])

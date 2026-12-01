@@ -203,6 +203,13 @@ def smoke(wheel: Path) -> None:
             base_pin = hashlib.sha256((packet / "baseline.json").read_bytes()).hexdigest()
             run([cli, "grader-compare", "verify", packet, "--plan-sha256", pin, "--baseline-sha256", base_pin])
         run([cli, "grader-compare", "verify", packet, "--plan-sha256", pin, "--baseline-sha256", "0" * 64], expected=2)
+        comparison = json.loads((packet / "review.json").read_bytes())
+        validation = next(s for s in comparison["scopes"] if s["split"] == "validation" and s["group_id"] == "overall")
+        sensitivity = validation["paired_reference_resolution_sensitivity"]["count_ranges"]
+        if (sensitivity["false_passes"] != {"minimum": -2, "maximum": -2}
+                or sensitivity["false_failures"] != {"minimum": 1, "maximum": 1}
+                or sensitivity["reference_failures_without_grader_decision"] != {"minimum": 0, "maximum": 0}):
+            raise RuntimeError("installed paired sensitivity lost shared-label dependence or an observed regression")
         with (packet / "review.html").open("ab") as stream:
             stream.write(b" ")
         run([cli, "grader-compare", "verify", packet, "--plan-sha256", pin, "--baseline-sha256", base_pin], expected=2)

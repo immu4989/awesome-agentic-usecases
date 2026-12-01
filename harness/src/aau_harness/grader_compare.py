@@ -8,6 +8,7 @@ import sys
 
 from .agent_bom import MAX_JSON_BYTES, digest, rendered
 from .grader_review import GRADER_STATES, REFERENCE_STATES, _ratio, review_grader
+from .grader_sensitivity import METRICS, resolution_ranges
 from .inspect_pack import InspectionError, _capture
 from .intake_review import _read_request, _sha
 from .report_html import STYLE, table
@@ -65,6 +66,7 @@ def _scope(rows, before, after):
               and r['baseline'] in ('pass', 'fail') and r['candidate'] in ('pass', 'fail')]
     return {'split': before['split'], 'criterion': before['criterion'], 'group_id': before['group_id'],
             'planned_items': len(rows), 'baseline': before, 'candidate': after,
+            'paired_reference_resolution_sensitivity': resolution_ranges(rows, paired=True),
             'changes': {key: changes[key] for key in CHANGES},
             'transition_matrix': {ref: {base: {cand: counts[ref, base, cand] for cand in GRADER_STATES}
                                        for base in GRADER_STATES} for ref in REFERENCE_STATES},
@@ -85,12 +87,26 @@ def render_review(report):
             ('Grader decision coverage / planned items', 'grader_decision_coverage'))]
         rows.append(('Agreement on the SAME common decided pairs', fraction(scope['baseline_agreement_on_common_decisions']),
                      fraction(scope['candidate_agreement_on_common_decisions'])))
+        def interval(value):
+            return f'{value["minimum"]} to {value["maximum"]}'
+        sensitivity = [(key.replace('_', ' '),
+                        interval(scope['baseline']['reference_resolution_sensitivity']['count_ranges'][key]),
+                        interval(scope['candidate']['reference_resolution_sensitivity']['count_ranges'][key]),
+                        interval(scope['paired_reference_resolution_sensitivity']['count_ranges'][key])) for key in METRICS]
         sections.append(f'<section><h2>{escape(name)}</h2><p>Planned item/criterion pairs: {scope["planned_items"]}. '
                         f'Common decided coverage: {fraction(scope["common_decided_coverage"])}. '
                         'Different denominators can make an apparent improvement misleading.</p>'
                         + table(f'{index}. Decision coverage and agreement: {name}', ('Measure', 'Baseline', 'Candidate'), rows)
                         + table(f'{index}. Paired changes: {name}', ('Change relative to supplied reference', 'Pairs'),
-                                [(k.replace('_', ' '), v) for k, v in scope['changes'].items()]) + '</section>')
+                                [(k.replace('_', ' '), v) for k, v in scope['changes'].items()])
+                        + '<p>If unresolved references eventually become binary, with recorded judgments fixed: '
+                          'each range below is separately attainable, not a confidence interval. Missing judgments '
+                          'stay missing. Paired changes use the same hypothetical label on both sides; negative '
+                          'counts mean fewer of that event, not an overall winner. Different endpoints need not '
+                          'be simultaneously attainable. Existing labels may also be wrong, outside this analysis.</p>'
+                        + table(f'{index}. Unresolved-reference sensitivity: {name}',
+                                ('Event count', 'Baseline range', 'Candidate range', 'Paired candidate minus baseline'),
+                                sensitivity) + '</section>')
     rows = [(r['item_id'], r['split'], r['criterion'], r['reference'], r['baseline'], r['candidate'],
              r['change'].replace('_', ' ')) for r in report['observations']]
     return ('<!doctype html><html lang="en"><head><meta charset="utf-8">'
@@ -136,7 +152,7 @@ def comparison_payloads(plan_raw, reference_raw, baseline_raw, candidate_raw, *,
               'baseline_grader_id': before['grader_id'], 'candidate_grader_id': after['grader_id'],
               'observations': observations, 'scopes': scopes,
               'implementation_sha256': {name: digest(Path(__file__).with_name(name).read_bytes()) for name in (
-                  'grader_compare.py', 'grader_review.py', 'agent_bom.py', 'intake_review.py', 'inspect_pack.py',
+                  'grader_compare.py', 'grader_review.py', 'grader_sensitivity.py', 'agent_bom.py', 'intake_review.py', 'inspect_pack.py',
                   'report_html.py', 'authority_html.py')}, 'boundary': BOUNDARY}
     files.update({'review.json': rendered(report), 'review.html': render_review(report).encode()})
     files['manifest.json'] = rendered({'pack_version': 'aau-grader-comparison-pack/1.0',

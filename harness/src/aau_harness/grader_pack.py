@@ -23,6 +23,8 @@ Exit 0 means the diagnostic recomputes, NOT that the grader passed. Exit 2 means
 wrong controls, existing output, or replay mismatch. False passes, false failures, missing judgments,
 abstentions, disputed references, and unreviewed references remain in report.json. Calibration and
 validation scopes remain separate; overlapping groups must not be pooled. No threshold is invented.
+Each scope also reports exact count ranges if unresolved references become pass/fail while judgments
+stay fixed. These are conditional what-if ranges, not confidence intervals or assigned labels.
 
 To connect label provenance, request reference-review and grader-review items in an evidence index.
 Bind reference-review/reference to grader-review/reference, and reference-review/grader-plan to
