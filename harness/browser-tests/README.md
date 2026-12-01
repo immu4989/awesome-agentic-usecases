@@ -19,9 +19,9 @@ node harness/browser-tests/check-reports.cjs /tmp/aau-report-fixtures
 Use a new fixture directory. On Linux the browser may need system dependencies; CI uses
 Playwright's `install --with-deps chromium --only-shell` on an ephemeral runner. Do not install
 software or system packages on restricted systems without approval. Tool/browser installation
-may need network access; the report checks run with page scripts disabled, network offline,
+may need network access; the keyboard/layout checks run with page scripts disabled, network offline,
 and resource requests restricted to the selected local report. This is not an OS-enforced air gap.
-Playwright and its transitive packages are pinned with registry integrity values in package-lock.json.
+Playwright, axe-core, and their transitive packages are pinned with registry integrity values in package-lock.json.
 These are optional development/CI dependencies, not dependencies of the AAU Python runtime.
 
 An optional third argument names a **new** screenshot directory:
@@ -58,7 +58,8 @@ and a long-identifier/HTML-escaping stress case. At widths of 1280 and
 - Four deliberately broken controls: removed keyboard focus, accessible name, row-header scope,
   and forced page-wide overflow. Each must be detected or the suite fails.
 
-There is no screenshot pixel-baseline gate and no general-purpose accessibility scanner here.
+There is no screenshot pixel-baseline gate. The keyboard/layout suite is separate from the
+automated accessibility rules described below.
 The 320-pixel test is a narrow-layout check, not a claim to have manually tested 400% browser zoom.
 Checking a CSS outline does not establish adequate contrast in every browser or operating system.
 The four negative controls cover those four mechanisms, not every possible accessibility defect.
@@ -68,6 +69,67 @@ policy report. A fresh run passed the unchanged assertions across the then-curre
 cause of the first failure is not established. Failure diagnostics now include focus, scroll
 dimensions, and element bounds. There is no automatic whole-test retry or suppression: a future
 recurrence must be investigated, not treated as a pass. This remains a browser-test limitation.
+
+## Independent automated accessibility rules
+
+From the same trusted checkout and generated **synthetic** fixtures:
+
+```bash
+node --test harness/browser-tests/check-axe.test.cjs
+node harness/browser-tests/check-axe.cjs /tmp/aau-report-fixtures /tmp/aau-report-axe-results
+```
+
+The second argument must name a **new** output directory. This is a developer/CI test runner,
+not an importer or sandbox for agency documents, arbitrary websites, or untrusted received evidence.
+It shares the exact report inventory with the keyboard suite. Each report is tested at 1280 and
+320 CSS pixels, as rendered and with all disclosures expanded when disclosures exist. This avoids
+treating hidden content as checked. Expanding disclosures through the test driver is not itself
+evidence of native keyboard operability; that is exercised by the separate keyboard suite.
+
+The runner uses **axe-core 4.14.1**, pinned by exact version and npm package integrity, with its
+default enabled rules, full-document context, and all four result arrays. No rules or severity
+levels are excluded to obtain a green result. Asset preloading is disabled because these reports
+are self-contained. Other resources and frames are not part of this profile. The engine executes
+through the browser driver; report-authored scripts are blocked by Content Security Policy.
+Only in-memory synthetic HTML is served at a fixed intercepted test address. Browser offline mode,
+request denial, blocked service workers, and denied WebSockets add independent restrictions.
+Two controls confirm document scripts and a fetch attempt are blocked. These measures are not
+OS-enforced isolation, a general hostile-code sandbox, or an assertion about other processes.
+
+The gate treats **both `violations` and `incomplete` results as requiring review**. An unknown
+automated result cannot silently become a pass. `passes` and `inapplicable` remain separate;
+counts are rule results/node occurrences, not unique people, WCAG coverage percentages, or
+independent tests. A rule can have results in different categories. Missing result arrays,
+unexpected engine/version, empty results, duplicate IDs within a category, and invalid node
+coverage fail the result contract. No automatic waiver or incomplete-result baseline exists.
+
+Five deliberately broken controls must be detected: absent document language, unnamed button,
+unnamed link, low-contrast text, and an unnamed button revealed inside a disclosure. A clean
+constructed control must also have no automated findings. Unit tests independently show that
+incomplete results, missing categories, and malformed records cannot satisfy the gate.
+
+Exit `0` means no violations or incomplete results were reported in this **bounded automated run**,
+not accessibility conformance. Exit `1` retains the completed run with findings. Exit `2` means
+invalid invocation, runner/engine error, unsupported fixture, or a failed control; a partial
+output directory is not a completed run. Existing output is never overwritten. CI runs the same
+commands after the keyboard checks; it does not suppress an error or retry the whole test to pass.
+
+The output preserves one native axe JSON result per viewport/state and each control, plus
+`summary.json` and `manifest.json`. The summary records the complete tested census, per-category
+counts and finding rule IDs, report-byte hashes, runner/inventory/lock/engine hashes, engine and
+browser versions, and control outcomes. The manifest hashes those saved files. These are local
+execution records, not signatures or independent attestations; browser metadata/timestamps can
+vary across runs. Full native results support investigation of affected selectors and checks.
+Native result files are not automatically uploaded. They can contain HTML snippets and selectors;
+the runner does not verify data classification or sanitize content, so use only trusted synthetic
+fixtures. CI's runner-local files are temporary; its summary and failure logs name
+the affected cases and rule IDs. Retain and review results under your own evidence-handling policy.
+
+Local validation on November 30, 2026: axe-core 4.14.1, Playwright 1.62.1, and Chromium
+151.0.7922.34 completed **106 viewport/state cases across 43 report fixtures**, with zero
+violations and zero incomplete results. All five negative controls and both defense controls
+were observed. This is maintainer-run synthetic evidence on one browser/platform combination,
+not independent accessibility evaluation or evidence about a deployed government service.
 
 ## Manual evaluation still required
 
@@ -105,3 +167,10 @@ Research checked November 19, 2026:
   [browser installation guidance](https://playwright.dev/docs/browsers) document the test mechanism.
 
 These sources motivate engineering and evaluation choices; they do not certify this repository.
+
+November 30 automated-rule follow-up: [Section508.gov's testing overview](https://www.section508.gov/test/testing-overview/)
+emphasizes automated-tool limitations, ruleset review, and manual testing for uncovered requirements.
+[Deque's API documentation](https://www.deque.com/axe/core-documentation/api-documentation/) distinguishes
+passes, violations, incomplete and inapplicable results, and explains that hidden regions must be
+made visible before analysis. Our engineering inference is to preserve each category and test the
+expanded report state, alongside—not instead of—keyboard, manual and assistive-technology evaluation.

@@ -104,6 +104,10 @@ The reports themselves must also be usable by reviewers. The
 table scrolling, disclosure controls, and narrow-layout behavior on fixed synthetic examples.
 They include deliberately broken controls. This is targeted automated coverage, not a Section 508
 assessment; qualified manual evaluation and authorized usability work remain necessary.
+The separate [pinned axe-core check](harness/browser-tests/README.md#independent-automated-accessibility-rules)
+now preserves native rule results for the same reports at two widths and expanded disclosure states.
+Violations and incomplete results both fail its bounded gate; inapplicable rules never count as passes.
+No result replaces an agency's manual assessment, assistive-technology tests, or acceptance authority.
 
 ## Why this sequence
 

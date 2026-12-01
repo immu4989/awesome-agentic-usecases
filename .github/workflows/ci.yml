@@ -100,6 +100,12 @@ jobs:
           harness/browser-tests/node_modules/.bin/playwright install --with-deps chromium --only-shell
           python harness/tools/make_report_accessibility_fixtures.py --out "$RUNNER_TEMP/aau-report-fixtures"
           node harness/browser-tests/check-reports.cjs "$RUNNER_TEMP/aau-report-fixtures"
+      - name: Check pinned automated accessibility rules with explicit unknowns and negative controls
+        env:
+          PLAYWRIGHT_BROWSERS_PATH: ${{ runner.temp }}/aau-report-browsers
+        run: |
+          node --test harness/browser-tests/check-axe.test.cjs
+          node harness/browser-tests/check-axe.cjs "$RUNNER_TEMP/aau-report-fixtures" "$RUNNER_TEMP/aau-report-axe-results"
       - name: Prepare synthetic evaluation Action fixtures (not independent approval)
         id: eval-review-fixtures
         run: |

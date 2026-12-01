@@ -60,6 +60,16 @@ proof of reference correctness. The linked guide records the primary sources and
 
 ## Next investments, in order
 
+November 30 report-accessibility follow-up: [Pinned automated rules and retained native evidence](harness/browser-tests/README.md#independent-automated-accessibility-rules)
+add axe-core to the existing keyboard/layout checks, using the same synthetic report inventory.
+The runner checks both narrow/wide layouts and expanded disclosures, retains all four native result
+categories, and rejects violations or incomplete results without severity filtering or waivers.
+Five defect controls, a clean control and two browser-defense checks test the test mechanism.
+Local evidence covered 106 viewport/state cases across 43 reports with no automated findings;
+this is not a conformance assessment, independent reproduction, or a usability study. The linked
+guide cites Section508.gov and Deque guidance, separates our engineering interpretation from those
+sources, and identifies required manual and assistive-technology work. No private evidence is collected.
+
 November 30 scan-change follow-up: [Input-pinned scan comparisons](harness/README.md#compare-security-scans-without-mistaking-lost-evidence-for-a-fix)
 retain separate native recordings under one plan and an independently pinned baseline. Each planned
 attempt also has a receiver-pinned prompt/parameter value hash. Changed inputs and missing finals
