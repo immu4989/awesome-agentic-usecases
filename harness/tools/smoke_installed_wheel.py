@@ -80,6 +80,21 @@ def smoke(wheel: Path) -> None:
         run([cli, "garak-reproducer", "demo", "--out", "garak-reproducer"], expected=2)
         (packet / "reproduction.json").write_bytes((packet / "reproduction.json").read_bytes() + b" ")
         run([cli, "garak-reproducer", "verify", packet], expected=2)
+        run([cli, "garak-compare", "demo", "--out", "garak-compare"])
+        for name, expected, transition in (("observed-no-hits", 0, "hit_to_no_hit"),
+                                           ("net-gain-new-hit", 0, "no_hit_to_hit"),
+                                           ("lost-evidence", 1, "not_comparable"),
+                                           ("changed-input", 1, "not_comparable"),
+                                           ("unknown-score", 1, "hit_to_unknown")):
+            packet = root / "garak-compare" / name
+            pin = hashlib.sha256((packet / "request.json").read_bytes()).hexdigest()
+            run([cli, "garak-compare", "verify", packet, "--request-sha256", pin], expected=expected)
+            comparison_report = json.loads((packet / "report.json").read_bytes())
+            if (comparison_report["summaries"][0]["transitions"][transition] != 1
+                    or comparison_report["remediation_decision"] != "not_assessed"):
+                raise RuntimeError("installed scan comparison hid a changed outcome or invented remediation")
+        run([cli, "garak-compare", "demo", "--out", "garak-compare"], expected=2)
+        run([cli, "garak-compare", "verify", packet, "--request-sha256", "0" * 64], expected=2)
         run([cli, "grader-repeats", "demo", "--out", "grader-repeats"])
         for name in ("consistently-wrong", "contradictory", "incomplete"):
             packet = root / "grader-repeats" / name

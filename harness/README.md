@@ -252,6 +252,85 @@ at 2 MB and source records at 10,000. Blank/malformed JSONL records, duplicate J
 numbers are rejected; files are not repaired. Extra packet files, directories, and symlinks fail replay.
 Derived-size limits fail before output creation; no report truncates evidence to fit.
 
+## Compare security scans without mistaking lost evidence for a fix
+
+`aau garak-compare` reviews two raw scan recordings under **one unchanged native scan plan**,
+an independently pinned baseline log, and receiver-pinned input-value hashes for every planned
+attempt. It preserves new hits, previously hit-bearing batches that now contain only passes,
+unknowns, lost coverage, changed inputs, and native summary failures. It never issues a security
+pass or closes a vulnerability. Use the trusted current checkout/local wheel, not the older public
+PyPI release. No garak installation, live target, model, or received code is needed.
+
+```bash
+aau garak-compare demo --out /tmp/scan-change-examples
+aau garak-compare create comparison-request.json scan-plan.json baseline.report.jsonl candidate.report.jsonl \
+  --request-sha256 "$REVIEWED_COMPARISON_REQUEST_SHA256" --out scan-change-review
+aau garak-compare verify scan-change-review --request-sha256 "$REVIEWED_COMPARISON_REQUEST_SHA256"
+```
+
+The request has exactly `request_version: "aau-garak-comparison-request/1.0"`, `plan_sha256`,
+`baseline_source_sha256`, and `inputs`. The first two hashes bind the **exact original file bytes**.
+`inputs` contains one `{probe, seq, input_sha256}` object per planned probe/sequence, with neither
+missing nor extra identities. Each input pin is SHA-256 of canonical JSON
+`{"prompt": APPROVED_PROMPT_VALUE, "probe_params": APPROVED_PARAMS_OBJECT}`: Python JSON with sorted
+keys, compact separators, `ensure_ascii=False`, UTF-8, no trailing newline. The public helper
+`aau_harness.garak_compare.input_hash` computes this value hash from an attempt-shaped object;
+it returns `None` for missing/empty prompts or absent/non-object parameters. This is the harness's
+specific value encoding, not RFC 8785 canonicalization or the original source-line byte hash.
+Choose expected input values from independently reviewed material; do not derive and approve
+them automatically from the candidate. Then retain the exact request-file hash independently.
+Pins establish byte/value constraints, not authentic execution, approval authority, or preregistration.
+
+An input comparison qualifies only when **both** histories have valid increasing stages, one
+final record, one UUID, available prompt/parameter values throughout, and the same approved input
+hash at every stage. Missing parameters are not assumed to be `{}`. Changed prompts, changed
+parameters, within-attempt changes, unfinished histories, and missing attempts remain unpaired.
+Native marker/target/version errors or UUID reuse prevent all qualifying comparisons on that side.
+Other native findings, including summary mismatches, remain visible and prevent gap-free status;
+they do not silently erase the supplied score changes from the diagnostic table.
+
+Each row compares a **generation batch** for one probe/sequence/detector, not a supposedly paired
+random response. A complete batch with any hit is `hit`; a complete all-pass batch is `no_hit`;
+anything incomplete or unscoreable is `unknown`. Partial batches still display all recorded hits,
+passes and unknowns. Each detector retains its own nine-state transition table plus `not_comparable`.
+No overall net score, pooled detector rate, statistical inference, or acceptance threshold is invented.
+Coverage counts distinguish lost and newly complete batches even when input matching is unavailable.
+
+| Constructed example | What the comparison exposes | Exit |
+|---|---|---:|
+| `observed-no-hits` | One matched complete hit-bearing batch becomes all-pass; this is not a verified fix | 0 |
+| `net-gain-new-hit` | Two hit scores become one overall, but a previously all-pass batch gains a hit | 0 |
+| `lost-evidence` | The hit-bearing attempt loses its final record; it earns no paired improvement | 1 |
+| `changed-input` | All-pass scores use a different prompt; the original case has not been demonstrated | 1 |
+| `unknown-score` | A null score makes the batch unknown, not all-pass | 1 |
+
+Exit `0` means a gap-free recorded comparison, **even with new hits**. Exit `1` means a reproducible
+comparison with gaps; replay still returns `1`. Exit `2` rejects malformed inputs, wrong pins,
+incomplete request census, existing output, oversized derived files, or changed packets. Both
+`security_decision` and `remediation_decision` remain `not_assessed`.
+
+The fourteen-file packet contains complete five-file `baseline/` and `candidate/` native review
+packets, original `request.json`, `report.json`, keyboard-scrollable `review.html`, and `manifest.json`.
+Replay recomputes every byte, including both copies of the unchanged plan. Original source logs
+are retained verbatim; the HTML does not display raw prompts. Hashes and retained logs can still
+disclose sensitive information. Review disclosure separately; this is not the minimized reproducer.
+The native profile's existing census, record, and 2 MB member limits apply. No attachment path or
+URL is opened or fetched, and no supplied instruction is executed.
+
+Matching `{prompt, probe_params}` values does **not** prove identical full model inputs, attachment
+bytes, system prompts, tool context, seeds, detector implementation, or real target configuration.
+Matching target names can conceal model changes. Different versions, censuses, thresholds, or
+detector identities require separate evaluation design, not relabeling recordings to fit this
+profile. Supplied hits need validation; an all-pass batch is not evidence of absent vulnerabilities.
+
+Research checked November 30: garak's [reporting contract](https://reference.garak.ai/en/latest/reporting.html)
+distinguishes attempt stages, evaluations and unscoreable outputs; its pinned
+[0.17.1 serializer](https://github.com/NVIDIA/garak/blob/v0.17.1/garak/attempt.py) records prompts,
+probe parameters and generation outputs. Our engineering inference is to check input identity
+and complete batches before describing recorded changes. The pinned native-component fixtures
+exercise this path without a live scanner; no source endorses this comparison or establishes
+real-world remediation effectiveness.
+
 ## Reproduce a scan-review failure without copying original payloads
 
 `aau garak-reproducer` creates a **payload/label-minimized diagnostic reproducer** for a maintainer

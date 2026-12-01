@@ -60,6 +60,16 @@ proof of reference correctness. The linked guide records the primary sources and
 
 ## Next investments, in order
 
+November 30 scan-change follow-up: [Input-pinned scan comparisons](harness/README.md#compare-security-scans-without-mistaking-lost-evidence-for-a-fix)
+retain separate native recordings under one plan and an independently pinned baseline. Each planned
+attempt also has a receiver-pinned prompt/parameter value hash. Changed inputs and missing finals
+cannot earn a paired hit-to-all-pass transition. Per-detector batch tables keep new hits, unknowns,
+lost coverage, and native contradictions visible without pairing random response indices or producing
+an overall security grade. Five synthetic traps and current native-component captures test the path.
+The linked guide records primary garak documentation and the serializer as the research basis;
+input identity checks are our engineering inference, not source-endorsed remediation verification.
+Authentic execution, full effective inputs, detector validity and real-world fix validation remain open.
+
 November 30 scan-diagnostic sharing follow-up: [Payload-minimized reproducers](harness/README.md#reproduce-a-scan-review-failure-without-copying-original-payloads)
 rebuild bounded garak-review inputs without copying prompts, responses, configuration payloads,
 original labels, or private input hashes. Creation checks preserved diagnostic behavior; public
