@@ -59,6 +59,15 @@ jobs:
           cp harness/tools/check_bagit_transfer.py "$bag_probe/check_bagit_transfer.py"
           cd "$bag_probe"
           env -i PATH=/usr/bin:/bin LANG=C.UTF-8 "$bag_probe/venv/bin/python" "$bag_probe/check_bagit_transfer.py" --out "$bag_probe/results"
+      - name: Exercise pinned native garak report components without live targets
+        run: |
+          garak_probe=$(mktemp -d "$RUNNER_TEMP/aau-garak-probe.XXXXXX")
+          python -m venv "$garak_probe/venv"
+          "$garak_probe/venv/bin/python" -m pip --isolated install --only-binary=:all: --require-hashes --no-deps --disable-pip-version-check -r harness/compatibility/garak/requirements.txt
+          "$garak_probe/venv/bin/python" -m pip --isolated install --no-index --no-deps --disable-pip-version-check "$RUNNER_TEMP"/aau-offline-dist/aau_harness-*.whl
+          cp harness/tools/check_garak_exporter.py "$garak_probe/check_garak_exporter.py"
+          cd "$garak_probe"
+          env -i PATH=/usr/bin:/bin LANG=C.UTF-8 "$garak_probe/venv/bin/python" "$garak_probe/check_garak_exporter.py" --out "$garak_probe/results"
       - name: Exercise pinned native Inspect mock exports without model credentials
         run: |
           probe_dir=$(mktemp -d "$RUNNER_TEMP/aau-inspect-probe.XXXXXX")

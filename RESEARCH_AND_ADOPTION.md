@@ -60,6 +60,17 @@ proof of reference correctness. The linked guide records the primary sources and
 
 ## Next investments, in order
 
+November 30 current garak follow-up: [Native report-component verification](harness/compatibility/garak/README.md)
+extends the bounded profile to `0.17.1` using its installed serializer and threshold evaluator, not
+just hand-written JSON examples. Five hash-pinned packages support the isolated CPython 3.12 probe;
+provider/model/full-scanner dependencies are deliberately excluded. Eight compatibility checks and
+five networking/subprocess tripwire controls preserve threshold-boundary hits, null scores, and
+negative evidence cases. CI runs the same probe; normal tests pin two captured native-component
+fixtures. This establishes bounded maintainer-run interoperability, not a full scan, detector
+validation, real-target testing, independent reproduction, or government adoption. The current
+[release](https://github.com/NVIDIA/garak/releases/tag/v0.17.1) and
+[distribution metadata](https://pypi.org/pypi/garak/0.17.1/json) were checked November 30.
+
 November 30 security-scan interoperability follow-up: [Offline garak evidence review](harness/README.md#review-garak-security-scan-evidence-without-running-a-scanner)
 retains native JSONL bytes and compares a receiver-pinned attempt/detector/generation census with
 recorded stages and threshold-based eval counts. Missing finals, duplicate final records, null

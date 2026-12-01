@@ -204,8 +204,12 @@ fixture is shown below. Replace its scope deliberately; this is not an approved 
 }
 ```
 
-This first profile is intentionally bounded to records declaring **`0.14.0.pre1`**, based on the
-[pinned upstream fixture and exporter](tests/fixtures/garak/README.md). Other versions, custom evaluator
+This profile accepts records declaring **`0.14.0.pre1` or `0.17.1`**. The former has a
+[pinned upstream fixture](tests/fixtures/garak/README.md); the latter has a
+[hash-locked native component probe](compatibility/garak/README.md) exercising actual serialization
+and threshold evaluation with fixed synthetic inputs. That probe is not a full scanner run and
+constructs its setup/init/completion wrapper. Neither check proves all-version or all-feature support.
+Other versions, custom evaluator
 semantics, variable generation counts, and adaptive scans require a separately reviewed profile;
 do not rewrite version labels or drop cases to force compatibility. Probe/sequence pairs identify
 planned attempts. Each probe declares its sequence census, generation count, and detector names.

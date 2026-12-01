@@ -16,6 +16,7 @@ from .report_html import STYLE, table
 
 FILES = {'plan.json', 'source.jsonl', 'report.json', 'review.html', 'manifest.json'}
 PROFILE = 'garak-jsonl-threshold/1.0'
+SUPPORTED_VERSIONS = ('0.14.0.pre1', '0.17.1')
 BOUNDARY = (
     'Offline review of supplied garak records under an explicit receiving-team threshold and census. '
     'No scanner, target, detector, model, received plugin, or code is executed; no network is used. '
@@ -51,7 +52,7 @@ def validate_plan(raw, pin):
     plan = _document(raw)
     keys = {'plan_version', 'profile', 'garak_version', 'target_type', 'target_name', 'threshold', 'probes'}
     if (not isinstance(plan, dict) or set(plan) != keys or plan['plan_version'] != 'aau-garak-review-plan/1.0'
-            or plan['profile'] != PROFILE or plan['garak_version'] != '0.14.0.pre1'
+            or plan['profile'] != PROFILE or plan['garak_version'] not in SUPPORTED_VERSIONS
             or not _id(plan['target_type']) or not _score(plan['threshold'])
             or not (plan['target_name'] is None or isinstance(plan['target_name'], str) and 0 < len(plan['target_name']) <= 200)):
         _fail('plan_contract_invalid')

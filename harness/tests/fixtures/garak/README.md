@@ -20,6 +20,23 @@ resolved: prompts, responses, plugin-cache fields, and digest HTML remain opaque
 not sanitized. Mutations in tests are constructed missing/ambiguous evidence, not upstream outputs.
 This establishes compatibility with this fixture and profile only, not every garak version.
 
+## Maintainer-captured 0.17.1 components
+
+The two additional files were generated November 30, 2026 using the
+[fixed native component probe](../../../tools/check_garak_exporter.py) and its
+[hash-locked dependency subset](../../../compatibility/garak/requirements.txt), on CPython 3.12.13/macOS arm64.
+They retain the native serializer/evaluator output bytes in a constructed setup/init/completion wrapper.
+They are **not full CLI scan logs**, upstream-distributed fixtures, independently reproduced results,
+or actual target/detector executions. UUIDs are native random attempt identifiers, not evidence of identity.
+
+| Capture | SHA-256 | Fixed outcome |
+|---|---|---|
+| `native-complete-0.17.1.report.jsonl` | `fb2c9ebf62951e26498ee07886d21c568dc76dd864db9e1ce6a03e3cbe95ca02` | Two passes, two hits; native eval counts match |
+| `native-null-scores-0.17.1.report.jsonl` | `329ec35ab085b02249556727c7b466330c2e687455c29872bddf2a93148a964a` | One pass, one hit, two unknowns; matching native counts do not fill unknowns |
+
+The fixture tests pin these captures; the separate native CI probe generates fresh UUIDs and tests
+the same count/census contract. See the [probe boundary](../../../compatibility/garak/README.md).
+
 The threshold assumption is explicit in the receiving plan. Upstream's
 [ThresholdEvaluator](https://github.com/NVIDIA/garak/blob/7d7c9ff153da86a23be1f2166d75e700ec41b42c/garak/evaluators/base.py)
 uses score strictly below threshold as pass, equality or above as failure, and excludes null scores
