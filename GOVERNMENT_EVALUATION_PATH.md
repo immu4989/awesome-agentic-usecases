@@ -25,6 +25,7 @@ aau grader-pack demo --out /tmp/agency-label-to-grader-handoff
 aau grader-materials demo --out /tmp/agency-grader-materials
 aau grader-repeats demo --out /tmp/agency-grader-repeats
 aau garak-review demo --out /tmp/agency-scan-evidence
+aau garak-reproducer demo --out /tmp/agency-minimized-scan-example
 aau grader-compare demo --out /tmp/agency-grader-change-example
 aau candidate-bounds demo --out /tmp/agency-candidate-family-example
 aau paired-review demo --out /tmp/agency-paired-comparison
@@ -63,6 +64,7 @@ synthetic run verifies the mechanism, not mission suitability or deployment auth
 | What decision and affected users are in scope? | [Federal Mission Assurance](federal-mission-assurance/) and [Pilot Launch Pack](federal-pilot-kit/pilot-launch/) | Intended use, prohibited decisions, responsible roles, data permissions, appropriate impact determination |
 | Does the grader reject real failures and accept legitimate solutions? | [Grader review](harness/README.md#audit-the-grader-before-trusting-its-scores) | Expert reference labels, ambiguity resolution, held-out design, and real-world relevance |
 | Does a recorded security scan contain every requested attempt and agree with its own counts? | [Offline garak review](harness/README.md#review-garak-security-scan-evidence-without-running-a-scanner) | Authorized testing, appropriate threat coverage, genuine target execution, detector correctness, severity and remediation; a reconciled log is not a security pass |
+| Can a maintainer reproduce a scan-review diagnostic without copying raw prompts and configuration? | [Payload-minimized scan reproducer](harness/README.md#reproduce-a-scan-review-failure-without-copying-original-payloads) | Disclosure review, residual linkage risk, approved sharing channels and original-input custody; replaced payloads do not establish anonymization or reproduce exploit behavior |
 | Does repeated grading contradict itself, consistently make the same mistake, or omit planned judgments? | [Repeated-grader diagnostic](harness/README.md#diagnose-repeated-grading-without-voting-away-failures) | Genuine repeated executions, fixed grader configuration, authentic evidence, correct references, and meaningful consequences; neither consistency nor a valid diagnostic is approval |
 | Did the grader audit use the delivered panel labels and the intended validation partition? | [Source-retaining grader packet and provenance links](harness/README.md#hand-off-a-grader-audit-with-its-reference-label-provenance) | Genuine judgments, correct labels, qualified independent reviewers, protected validation data, and justified rubric; verified linkage is not truth or grader approval |
 | Do the delivered rubric and case files match the grader plan's declared fingerprints? | [Original-material byte checks](harness/README.md#match-original-rubric-and-case-materials-to-the-grader-plan) | Authentic sources, meaningful rubric, complete event history, correct judgments, and authorized disclosure; matching bytes prove none of these |

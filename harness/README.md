@@ -252,6 +252,72 @@ at 2 MB and source records at 10,000. Blank/malformed JSONL records, duplicate J
 numbers are rejected; files are not repaired. Extra packet files, directories, and symlinks fail replay.
 Derived-size limits fail before output creation; no report truncates evidence to fit.
 
+## Reproduce a scan-review failure without copying original payloads
+
+`aau garak-reproducer` creates a **payload/label-minimized diagnostic reproducer** for a maintainer
+or receiving reviewer. It replaces source text and labels while checking that the documented
+`garak-review` diagnostic signature is unchanged. It does **not** reproduce the exploit behind a
+detector hit, anonymize a recording, authenticate its origin, or authorize publication. Use the
+trusted current checkout/local wheel; the older public PyPI release does not contain this command.
+
+```bash
+# Constructed examples only; no live target, model, scanner, or private data.
+aau garak-reproducer demo --out /tmp/minimized-scan-examples
+aau garak-reproducer verify /tmp/minimized-scan-examples/incomplete
+
+# Owner-side: original inputs and their independently reviewed pin remain private.
+aau garak-reproducer create private-plan.json private-scan.jsonl \
+  --plan-sha256 "$REVIEWED_SCAN_PLAN_SHA256" --out minimized-scan
+aau garak-reproducer verify minimized-scan
+aau garak-reproducer verify-source minimized-scan private-plan.json private-scan.jsonl \
+  --plan-sha256 "$REVIEWED_SCAN_PLAN_SHA256"
+```
+
+The eight-file folder contains a normal five-file synthetic `scan/` packet, `reproduction.json`,
+`README.txt`, and an outer `manifest.json`. No originals, original hashes, or reverse identity map
+are exported. All source fields are rebuilt from an allowlist: prompts, responses, paths,
+configuration payloads, timestamps, ignored metadata, and unknown-entry contents are discarded.
+Valid probe/detector/run/UUID labels receive deterministic ordinal aliases; sequence numbers become
+per-probe ordinals. Invalid labels become an invalid sentinel. Original versions and target names
+become synthetic controls, preserving metadata match/mismatch findings. Non-null outputs become
+fixed replacement objects; nulls and array lengths remain. Scores become `0.0` (below threshold),
+`0.5` (at/above threshold), null, or an invalid sentinel, with synthetic threshold `0.5`.
+This deliberately loses score margins and the original evaluator/target identity.
+
+The preservation check compares ordered cell generation/status/outcome/score-status/category/source-line
+values, ordered per-pair planned/outcome/recorded-summary counts and agreement, exact finding codes
+and source lines, entry-type counts under aliases, overall diagnostic status, and the unassessed
+security decision. Labels are not part of that signature. Valid identity relationships needed by
+the reviewer are mapped consistently; arbitrary metadata and invalid-identifier distinctions are not
+promised. Any signature mismatch fails **before** creating the output directory. Existing plan,
+record, census, and 2 MB member limits still apply; oversized derived artifacts are rejected.
+
+Public `verify` recomputes the entire closed minimized profile and rejects extra files, symlinks,
+changed reports, and reintroduced payloads, even if manifests are rehashed. It establishes neither
+original identity nor original approval. Owner-side `verify-source` checks transformation equivalence:
+different private labels, payloads, versions, or same-category scores can yield identical exports.
+The synthetic plan pin in `reproduction.json` covers transformed controls only; **never substitute
+it for an independently approved original plan pin**. Keep the trusted implementation version
+consistent when replaying; source hashes are included in the receipts.
+
+Exit `0` means a valid minimized diagnostic, **including incomplete or inconsistent scans**.
+Read `native_status` and `scan/report.json` for that diagnostic; the demo retains one reconciled hit
+case and two gap cases. Exit `2` rejects malformed inputs, wrong private pins, existing output,
+changed artifacts, or failed preservation. Security and disclosure decisions stay `not_assessed`.
+
+Counts, record order, equality patterns, missingness, and unusual failure combinations remain.
+They can reveal sensitive information or support linkage despite replaced text. This is not
+differential privacy, a re-identification risk assessment, a compliance claim, or permission to
+share. Review **every** file and obtain appropriate disclosure approval; use an independently
+constructed example when even structural disclosure is inappropriate. Nothing is uploaded, and no
+received code, scanner, model, subprocess, or network service is invoked.
+
+Research basis: [NIST SP 800-188](https://csrc.nist.gov/pubs/sp/800/188/final) distinguishes masking
+from sufficient de-identification and emphasizes release goals, disclosure risks, and governance.
+Our engineering inference is a bounded reproducibility aid with explicit residual risks, not a
+NIST-endorsed privacy technique. Tests use constructed cases and pinned upstream/native-component
+fixtures; they do not establish privacy safety on operational agency or customer logs.
+
 ## Reuse Promptfoo exports without confusing failed assertions with execution errors
 
 For recorded security scans, see [offline garak evidence review](#review-garak-security-scan-evidence-without-running-a-scanner).

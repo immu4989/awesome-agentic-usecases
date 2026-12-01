@@ -60,6 +60,21 @@ proof of reference correctness. The linked guide records the primary sources and
 
 ## Next investments, in order
 
+November 30 scan-diagnostic sharing follow-up: [Payload-minimized reproducers](harness/README.md#reproduce-a-scan-review-failure-without-copying-original-payloads)
+rebuild bounded garak-review inputs without copying prompts, responses, configuration payloads,
+original labels, or private input hashes. Creation checks preserved diagnostic behavior; public
+replay checks the minimized profile, and owner-side replay checks transformation equivalence,
+not exact source identity. Nulls, missing attempts, invalid summaries and ordering failures remain
+visible. Tests include pinned upstream/native-component captures, malformed-field mutations,
+tamper rejection and reintroduced-payload rejection. No actual private recordings are published.
+
+Primary research checked November 30: [NIST SP 800-188](https://csrc.nist.gov/pubs/sp/800/188/final)
+warns that masking alone does not necessarily provide sufficient de-identification and calls for
+release-goal and disclosure-risk evaluation. Our inference is to separate diagnostic reproduction
+from disclosure approval. Retained counts, order and equality patterns can remain sensitive;
+this feature is not anonymization, a risk estimate, a substitute for qualified review, NIST
+endorsement, or demonstrated agency adoption. Original exploit behavior is deliberately not preserved.
+
 November 30 current garak follow-up: [Native report-component verification](harness/compatibility/garak/README.md)
 extends the bounded profile to `0.17.1` using its installed serializer and threshold evaluator, not
 just hand-written JSON examples. Five hash-pinned packages support the isolated CPython 3.12 probe;

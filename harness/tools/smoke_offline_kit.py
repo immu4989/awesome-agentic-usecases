@@ -100,6 +100,20 @@ def smoke(project, sdist, wheel):
                 raise RuntimeError('offline garak review lost its census or invented a security decision')
         run([*cli, 'garak-review', 'demo', '--out', scan_demo], expected=2)
         run([*cli, 'garak-review', 'verify', packet, '--plan-sha256', '0' * 64], expected=2)
+        minimized_demo = root / 'garak-reproducer'
+        run([*cli, 'garak-reproducer', 'demo', '--out', minimized_demo])
+        for name in ('complete-with-hit', 'incomplete', 'changed-summary'):
+            packet = minimized_demo / name
+            run([*cli, 'garak-reproducer', 'verify', packet])
+            minimized_report = json.loads((packet / 'reproduction.json').read_bytes())
+            expected_status = 'recording_reconciled' if name == 'complete-with-hit' else 'diagnostic_with_gaps'
+            if minimized_report['native_status'] != expected_status or minimized_report['disclosure_decision'] != 'not_assessed':
+                raise RuntimeError('offline minimized scan lost its diagnostic or invented disclosure approval')
+            if any(b'constructed-private-demo-payload' in p.read_bytes() for p in packet.rglob('*') if p.is_file()):
+                raise RuntimeError('offline minimized scan retained a replaced payload')
+        run([*cli, 'garak-reproducer', 'demo', '--out', minimized_demo], expected=2)
+        (packet / 'reproduction.json').write_bytes((packet / 'reproduction.json').read_bytes() + b' ')
+        run([*cli, 'garak-reproducer', 'verify', packet], expected=2)
         run([*cli, 'grader-repeats', 'demo', '--out', repeat_demo])
         for name in ('consistently-wrong', 'contradictory', 'incomplete'):
             packet = repeat_demo / name

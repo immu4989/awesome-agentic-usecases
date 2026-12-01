@@ -25,6 +25,9 @@ const REPORTS = [
   'grader-repeats/incomplete/review.html',
   'garak-review/complete-with-hit/review.html', 'garak-review/incomplete/review.html',
   'garak-review/changed-summary/review.html',
+  'garak-reproducer/complete-with-hit/scan/review.html',
+  'garak-reproducer/incomplete/scan/review.html',
+  'garak-reproducer/changed-summary/scan/review.html',
   'evaluation-design/planned/review.html', 'evaluation-design/limited/review.html',
   'evaluation-design/fixed-benchmark/review.html',
 ];
