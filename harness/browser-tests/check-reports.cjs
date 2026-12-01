@@ -23,6 +23,8 @@ const REPORTS = [
   'grader-materials/complete-with-false-passes/review.html', 'grader-materials/changed-rubric/review.html',
   'grader-repeats/consistently-wrong/review.html', 'grader-repeats/contradictory/review.html',
   'grader-repeats/incomplete/review.html',
+  'garak-review/complete-with-hit/review.html', 'garak-review/incomplete/review.html',
+  'garak-review/changed-summary/review.html',
   'evaluation-design/planned/review.html', 'evaluation-design/limited/review.html',
   'evaluation-design/fixed-benchmark/review.html',
 ];

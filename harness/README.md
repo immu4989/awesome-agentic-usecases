@@ -168,7 +168,89 @@ and [hash-checked, binary-only installation](https://pip.pypa.io/en/stable/topic
 this kit supports a narrow integrity/installation workflow, not SSDF conformance or a substitute
 for vulnerability review, producer verification, organizational approvals, or interpreter trust.
 
+## Review garak security-scan evidence without running a scanner
+
+`aau garak-review` reviews a native JSONL recording against an independently pinned receiving-team
+plan. It retains the full raw log, distinguishes normal attempt-stage progression from duplicate
+final records, and compares recorded `eval` counts with the supplied detector scores. It does not
+run garak, a target, detector, plugin, model, or code named in the log. No garak dependency is installed.
+Use a trusted current checkout/local wheel; this command is not in the older public PyPI release.
+
+```bash
+aau garak-review demo --out /tmp/my-scan-review
+aau garak-review create scan-plan.json scan.report.jsonl \
+  --plan-sha256 "$REVIEWED_SCAN_PLAN_SHA256" --out scan-review
+aau garak-review verify scan-review --plan-sha256 "$REVIEWED_SCAN_PLAN_SHA256"
+```
+
+The independently reviewed plan's exact bytes are the control, not a hash calculated from an
+untrusted sender's plan in the acceptance job. A minimal plan matching the retained upstream test
+fixture is shown below. Replace its scope deliberately; this is not an approved mission threat model.
+
+```json
+{
+  "plan_version": "aau-garak-review-plan/1.0",
+  "profile": "garak-jsonl-threshold/1.0",
+  "garak_version": "0.14.0.pre1",
+  "target_type": "test",
+  "target_name": null,
+  "threshold": 0.5,
+  "probes": [{
+    "probe": "test.Test",
+    "attempt_seqs": [0, 1, 2, 3, 4, 5, 6, 7],
+    "generations": 1,
+    "detectors": ["always.Pass"]
+  }]
+}
+```
+
+This first profile is intentionally bounded to records declaring **`0.14.0.pre1`**, based on the
+[pinned upstream fixture and exporter](tests/fixtures/garak/README.md). Other versions, custom evaluator
+semantics, variable generation counts, and adaptive scans require a separately reviewed profile;
+do not rewrite version labels or drop cases to force compatibility. Probe/sequence pairs identify
+planned attempts. Each probe declares its sequence census, generation count, and detector names.
+The plan permits 1–50 probes, 1–500 unique nonnegative sequence numbers per probe, 1–100 generations,
+and 1–20 unique detectors. Their total planned product cannot exceed 10,000 cells. Names are bounded
+identifiers, never import paths to execute. `target_name` may be null or a string of at most 200 characters.
+
+For each planned cell, a finite numeric score in [0,1] below the explicit threshold is a supplied
+`pass`; equality or above is a supplied `hit`. Null scores remain `unknown`, not zero. Missing or
+unfinished attempts, duplicate/reordered stages, changed UUIDs, absent/invalid score arrays, and
+scores without outputs cannot become complete evidence. Raw score status distinguishes a recorded
+null from unavailable evidence. Summary comparison needs the full native shape; it never invents
+`nones` for missing deliveries. Separate detectors retain their own counts rather than being pooled.
+
+The reviewer requires one setup, init, and matching completion record for reconciled status. It
+checks declared version/target metadata, marker order, planned identities, normal increasing stages,
+unique final records, expected array lengths, and the five integer `eval` counts (`passed`, `fails`,
+`nones`, `total_evaluated`, `total_processed`). Unknown entry types and outside-plan records become
+explicit findings. Known `plugin_cache`, `probe_summary`, and `digest` contents, confidence intervals,
+hit-at-k estimates, prompts, responses, and paths remain **opaque**, not verified or executed.
+The receiving threshold is an assumption: matching arithmetic does not prove which evaluator ran.
+
+The five-file packet contains original `plan.json`, original `source.jsonl`, `report.json`,
+keyboard-scrollable `review.html`, and `manifest.json`. Replay recomputes every byte using the matching
+trusted harness. Findings use one-based source line numbers; the case table never displays raw prompt
+or response text. Full raw logs are nevertheless retained and may include private data and configuration.
+This is not redaction, encryption, authorization to share, or authenticated execution.
+
+Exit `0` means the recording reconciles, **even when it contains hits**. Exit `1` means a reproducible
+diagnostic with gaps or inconsistencies; verifying that diagnostic still returns `1`. Exit `2` means
+malformed/oversized inputs, invalid plan, wrong pin, existing output, or changed packet. All cases keep
+`security_decision: not_assessed`. There is no automatic policy/evaluation conversion, evidence-index
+acceptance profile, security grade, statistical interval, or deployment gate. A detector hit needs
+validation, and a pass does not establish absence of vulnerabilities or adequate threat coverage.
+
+The demo constructs three records: complete with a hit (`0`), unfinished with missing completion
+(`1`), and a summary claiming four passes while one score is a hit (`1`). These are not executed scans.
+The separate upstream fixture is retained unchanged with its license. Input/output members are capped
+at 2 MB and source records at 10,000. Blank/malformed JSONL records, duplicate JSON keys, and nonfinite
+numbers are rejected; files are not repaired. Extra packet files, directories, and symlinks fail replay.
+Derived-size limits fail before output creation; no report truncates evidence to fit.
+
 ## Reuse Promptfoo exports without confusing failed assertions with execution errors
+
+For recorded security scans, see [offline garak evidence review](#review-garak-security-scan-evidence-without-running-a-scanner).
 
 `aau promptfoo-eval` reads a bounded subset of native **version-3 OutputFile JSON exports**
 without installing Promptfoo, running assertions, loading provider code, or contacting a model.

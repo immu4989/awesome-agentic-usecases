@@ -89,6 +89,17 @@ def smoke(project, sdist, wheel):
             run([*cli, 'grader-materials', 'verify', packet, '--plan-sha256', pin], expected=expected)
         run([*cli, 'grader-materials', 'demo', '--out', material_demo], expected=2)
         repeat_demo = root / 'grader-repeats'
+        scan_demo = root / 'garak-review'
+        run([*cli, 'garak-review', 'demo', '--out', scan_demo])
+        for name, expected in (('complete-with-hit', 0), ('incomplete', 1), ('changed-summary', 1)):
+            packet = scan_demo / name
+            pin = hashlib.sha256((packet / 'plan.json').read_bytes()).hexdigest()
+            run([*cli, 'garak-review', 'verify', packet, '--plan-sha256', pin], expected=expected)
+            scan_report = json.loads((packet / 'report.json').read_bytes())
+            if scan_report['security_decision'] != 'not_assessed' or len(scan_report['observations']) != 4:
+                raise RuntimeError('offline garak review lost its census or invented a security decision')
+        run([*cli, 'garak-review', 'demo', '--out', scan_demo], expected=2)
+        run([*cli, 'garak-review', 'verify', packet, '--plan-sha256', '0' * 64], expected=2)
         run([*cli, 'grader-repeats', 'demo', '--out', repeat_demo])
         for name in ('consistently-wrong', 'contradictory', 'incomplete'):
             packet = repeat_demo / name

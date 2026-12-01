@@ -57,6 +57,16 @@ def smoke(wheel: Path) -> None:
         check_path.write_bytes(check_path.read_bytes() + b" ")
         run([cli, "self-check", "verify", "self-check"], expected=2)
         run([cli, "grader-pack", "demo", "--out", "grader-handoff"])
+        run([cli, "garak-review", "demo", "--out", "garak-review"])
+        for name, expected in (("complete-with-hit", 0), ("incomplete", 1), ("changed-summary", 1)):
+            packet = root / "garak-review" / name
+            pin = hashlib.sha256((packet / "plan.json").read_bytes()).hexdigest()
+            run([cli, "garak-review", "verify", packet, "--plan-sha256", pin], expected=expected)
+            scan_report = json.loads((packet / "report.json").read_bytes())
+            if scan_report["security_decision"] != "not_assessed" or len(scan_report["observations"]) != 4:
+                raise RuntimeError("installed garak review lost its census or invented a security decision")
+        run([cli, "garak-review", "demo", "--out", "garak-review"], expected=2)
+        run([cli, "garak-review", "verify", packet, "--plan-sha256", "0" * 64], expected=2)
         run([cli, "grader-repeats", "demo", "--out", "grader-repeats"])
         for name in ("consistently-wrong", "contradictory", "incomplete"):
             packet = root / "grader-repeats" / name

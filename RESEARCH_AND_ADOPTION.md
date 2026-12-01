@@ -60,6 +60,21 @@ proof of reference correctness. The linked guide records the primary sources and
 
 ## Next investments, in order
 
+November 30 security-scan interoperability follow-up: [Offline garak evidence review](harness/README.md#review-garak-security-scan-evidence-without-running-a-scanner)
+retains native JSONL bytes and compares a receiver-pinned attempt/detector/generation census with
+recorded stages and threshold-based eval counts. Missing finals, duplicate final records, null
+scores, absent completion, and changed summaries remain visible. An unmodified, licensed upstream
+test fixture establishes one bounded compatibility observation, not a live scan or all-version support.
+
+Research basis: garak's [reporting documentation](https://reference.garak.ai/en/latest/reporting.html)
+distinguishes attempt stages, detector results, eval summaries, and unknown outputs. The pinned
+exporter and threshold rule are linked in the [fixture provenance](harness/tests/fixtures/garak/README.md).
+NIST's September 2026 [ARIA planning manual](https://www.nist.gov/publications/aria-evaluation-planning-manual-elements-aria-style-ai-evaluations)
+describes model testing, red teaming, and user testing as distinct parts of a holistic evaluation.
+Our engineering inference is to make existing red-team recordings inspectable without treating
+them as user testing or deployment approval. Neither source endorses this adapter. Independent
+reproduction, authorized real-target testing, detector validation, and demonstrated mission benefit remain open.
+
 November 30 repeated-grader follow-up: [Recorded repeat diagnostics](harness/README.md#diagnose-repeated-grading-without-voting-away-failures)
 now retain an explicit repeat census on one pinned rubric, case set, and fallible reference set.
 They distinguish contradictory decisions, complete consistent errors, missing runs, omitted judgments,
