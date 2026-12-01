@@ -197,6 +197,8 @@ def build_parser() -> argparse.ArgumentParser:
     )
     parser.add_argument("--root", type=Path, help="repository checkout (normally auto-detected)")
     sub = parser.add_subparsers(dest="command", required=True)
+    sub.add_parser("workflows", add_help=False,
+                   help="find question-led evidence workflows and run fixed offline learning examples")
 
     listing = sub.add_parser("list", help="list verified use cases")
     listing.add_argument("--industry", default="", help="filter by industry")
@@ -445,6 +447,9 @@ def build_parser() -> argparse.ArgumentParser:
 
 def main(argv: list[str] | None = None) -> int:
     raw_args = list(sys.argv[1:] if argv is None else argv)
+    if raw_args and raw_args[0] == "workflows":
+        from .workflows import main as workflows_main
+        return workflows_main(raw_args[1:])
     if raw_args and raw_args[0] == "otlp-retries":
         from .eval_otlp import main as otlp_main
 

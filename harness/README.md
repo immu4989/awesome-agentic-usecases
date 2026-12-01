@@ -36,6 +36,50 @@ aau --help
 pytest harness/tests -q
 ```
 
+## Find an evidence workflow by the question you need to answer
+
+`aau workflows` is a question-led guide to selected review tools, separate from `aau list`/`aau find`
+for industry use cases. It works offline from a trusted current checkout or locally built wheel,
+including outside a repository. It is **not in the older public PyPI release**.
+
+```bash
+aau workflows list
+aau workflows find cost
+aau workflows find scan change --json
+aau workflows show scan-change
+aau workflows demo scan-change --out ./my-scan-change-walkthrough
+```
+
+Each path explains the real evidence inputs, independently controlled pins, outputs to inspect,
+human decisions that remain, and a native command/documentation link. Selected paths cover
+installation checks, supplier evidence, grader reliability, system changes, missing coverage,
+lifecycle costs, prospective study design, security recordings, scan changes, minimized diagnostics,
+and report accessibility. Search matches every query word against IDs, questions and tags; it does
+not infer mission requirements, rank vendors, choose policy thresholds, or promise the best solution.
+`list`, `find`, and `show` never create files or execute demonstrations. JSON output is available.
+
+An explicitly requested `demo` invokes only a fixed installed first-party example function. It
+creates a new learning folder with `README.md`, `workflow.json`, and native examples under `example/`.
+Open the native guide and run its verification commands. Examples intentionally include failures,
+missing evidence and unknowns; successful creation is not evidence acceptance. This outer learning
+folder is **not** a verified evidence pack. Preserve the native packets and their interpretation rules.
+Real receiving controls need separate review; demonstration pins must not become production approvals.
+
+No model, credentials, user evidence, network, external subprocess, software installation or upload
+is needed. Accessibility is deliberately checkout-only: `show accessibility` explains the separately
+prepared browser workflow, and `demo accessibility` refuses without creating anything. No dependency
+is installed silently. This does not establish an OS-enforced air gap or data-disclosure permission.
+
+Exit `0` means guide output or synthetic example creation succeeded, including examples that document
+native failures. The installation walkthrough propagates exit `1` if its expected checks fail. Exit
+`2` rejects unknown/checkout-only demo IDs, existing output, invalid queries or execution errors.
+An error may leave a partial learning folder; inspect it and use a new destination instead of
+assuming completion or overwriting it. Existing directories, symlinks and unrelated files are preserved.
+
+The guide is tested against actual command help, documentation anchors and every installed walkthrough;
+the installed-wheel/offline-kit checks also exercise discovery and representative demos without a checkout.
+This is an onboarding aid, not a complete agency evaluation process or independent adoption evidence.
+
 ## Check an installation without a checkout
 
 **Availability:** `aau self-check` requires the current checkout or a reviewed locally built wheel;

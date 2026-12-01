@@ -8,6 +8,13 @@ own acquisition, security, privacy, accessibility, records, and operational deci
 
 ## Start offline, with no agency data
 
+If you are unsure which evidence tool fits the question, start with the
+[offline workflow finder](harness/README.md#find-an-evidence-workflow-by-the-question-you-need-to-answer):
+`aau workflows list`, `aau workflows find cost`, or `aau workflows show supplier-evidence`.
+It explains inputs, receiving controls and unresolved human decisions without inspecting agency data.
+An explicit `aau workflows demo supplier-evidence --out NEW_DIRECTORY` builds synthetic learning
+material only; its native failures and unknowns remain visible, and its pins are not agency approvals.
+
 If the review environment cannot use a package index, use the
 [audited offline installation kit](harness/README.md#prepare-an-offline-installation-kit).
 It separates preparation, independently checked transfer pins, explicit hash-locked installation,

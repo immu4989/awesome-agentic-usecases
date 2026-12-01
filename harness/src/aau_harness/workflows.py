@@ -1,0 +1,209 @@
+"""Find selected evidence-review workflows and build explicit, fixed synthetic walkthroughs offline."""
+
+import argparse
+from copy import deepcopy
+import json
+from pathlib import Path
+import re
+import sys
+
+
+BOUNDARY = ('Selected learning paths, not an exhaustive tool catalog, an AI recommendation, agency endorsement, '
+            'compliance assessment, procurement decision, or deployment approval. Search is deterministic word '
+            'matching, not mission understanding. Demos create fixed synthetic examples only; native failures '
+            'and unknowns remain in their own reports. No user evidence is read, no model or network is called, '
+            'and no software is installed or uploaded. Native verification commands and independently reviewed '
+            'control pins are still required for real evidence. Demo pins are not approvals. Human reviewers '
+            'retain scope, disclosure, legal, accessibility, security and operational decisions.')
+
+
+def _entry(identity, question, tags, inputs, controls, command, outputs, limits, anchor, *, runnable=True):
+    return {'id': identity, 'question': question, 'tags': tags.split(), 'real_evidence_inputs': inputs,
+            'receiving_controls': controls, 'native_demo_command': command,
+            'what_to_inspect': outputs, 'human_review_still_required': limits,
+            'documentation': anchor, 'installed_demo_available': runnable}
+
+
+ENTRIES = (
+    _entry('installation', 'Does this installed harness preserve the expected offline behaviors?', 'install offline environment self-check',
+           'No user evidence; the current trusted installed package and fixed synthetic fixtures.',
+           'Independently reviewed runtime/source identity; installation permission stays with the owner.',
+           ['aau', 'self-check', 'run'], 'Read checks.json and runtime.json; expected rejections must remain rejections.',
+           'Nine smoke checks do not establish complete correctness, a trusted interpreter, or deployment suitability.',
+           'harness/README.md#check-an-installation-without-a-checkout'),
+    _entry('supplier-evidence', 'Are the requested review packets present and bound to the intended evidence?', 'supplier procurement intake provenance evidence missing',
+           'A receiving-team request and complete delivered review packets.',
+           'Approve and retain the request-byte pin, nested plan pins, and cross-packet bindings independently.',
+           ['aau', 'evidence-index', 'demo'], 'Compare complete-but-failed-policy, missing coverage, substituted bytes and changed controls.',
+           'Verified delivery is not acceptance; review scoring validity, source authenticity, mission scope and supplier claims.',
+           'harness/README.md#hand-off-separate-reviews-with-a-receiver-pinned-evidence-index'),
+    _entry('grader-reliability', 'Did the grader use the intended reference labels and validation partition?', 'grader judge grading reference labels reliability provenance',
+           'Reference-panel records, grader plan, reference labels and recorded judgments.',
+           'Pin the receiver request and both reference/plan bindings; retain independent reference review.',
+           ['aau', 'grader-pack', 'demo'], 'Read false passes, unresolved references, missing provenance and substituted-label examples.',
+           'Matching labels does not make them true; qualifications, independence, protected holdouts and rubric validity need review.',
+           'harness/README.md#hand-off-a-grader-audit-with-its-reference-label-provenance'),
+    _entry('system-change', 'Did a changed system improve the same cases while introducing new failures?', 'compare paired systems regression changes performance',
+           'Baseline/candidate evaluations and a paired comparison plan.',
+           'Independently retain the plan and baseline pins; justify pairing, scopes and inference assumptions.',
+           ['aau', 'paired-review', 'demo'], 'Inspect the net-gain-with-regression and fixed-benchmark examples; do not use only net scores.',
+           'Recorded differences are not causality, genuine pairing, practical importance, or release approval.',
+           'harness/README.md#compare-paired-systems-without-hiding-new-failures'),
+    _entry('missing-coverage', 'Which declared conditions still lack evaluation evidence?', 'coverage conditions missing cohorts scope cases',
+           'A declared condition grid, case inventory and evaluation rows.',
+           'Review condition dimensions, floors, exclusions and the exact coverage-plan pin.',
+           ['aau', 'coverage-review', 'demo'], 'Inspect coverage gaps and uncertainty even when all supplied scores pass.',
+           'Declared coverage does not prove representative sampling, semantic diversity or mission completeness.',
+           'harness/README.md#find-untested-conditions-before-trusting-averages'),
+    _entry('lifecycle-costs', 'What costs lie outside the model call, and which totals remain unknown?', 'cost costs budget money procurement workload lifecycle',
+           'A cost-scope plan, rate assumptions and workload scenarios.',
+           'Review scope, quantities, rates and independently retained plan controls before interpretation.',
+           ['aau', 'lifecycle-cost-demo'], 'Compare complete arithmetic with unknown rates and changed workload assumptions.',
+           'Exact arithmetic is not a credible price, complete scope, affordability, effectiveness or demonstrated savings.',
+           'harness/README.md#review-lifecycle-costs-without-turning-unknowns-into-zero'),
+    _entry('study-design', 'Can a proposed fixed-horizon study meet its specified targets?', 'study design sample sampling uncertainty evidence planning',
+           'Prospective candidate family, scopes, assumed failure rates and error/power targets.',
+           'Independently review and pin the proposed design before collecting evaluation results.',
+           ['aau', 'evaluation-design', 'demo'], 'Inspect a found design, bounded-search failure and withheld benchmark inference.',
+           'Assumptions, IID sampling, subgroup feasibility, actual executions and study permissions are not established.',
+           'harness/README.md#plan-a-fixed-horizon-evaluation-before-spending-on-runs'),
+    _entry('scan-evidence', 'Does a recorded security scan cover the requested attempts and reconcile its counts?', 'security scan garak coverage unknown evidence',
+           'A bounded native garak JSONL log and receiving-team census/threshold plan.',
+           'Approve and independently retain the exact scan-plan pin; do not infer it from the delivery.',
+           ['aau', 'garak-review', 'demo'], 'Inspect complete-with-hit, incomplete and changed-summary recordings.',
+           'A reconciled log can contain hits; neither recorded passes nor matching metadata establish security.',
+           'harness/README.md#review-garak-security-scan-evidence-without-running-a-scanner'),
+    _entry('scan-change', 'Did scan outcomes change, or did test inputs and coverage change?', 'security scan compare garak regression remediation change inputs',
+           'One scan plan, exact baseline log, candidate log and approved per-attempt input-value hashes.',
+           'Independently pin the comparison request, baseline and expected inputs; preserve the unchanged native plan.',
+           ['aau', 'garak-compare', 'demo'], 'Read new-hit, lost-evidence, changed-input and unknown-score examples beside observed no-hits.',
+           'Fewer recorded hits are not a verified fix; authentic execution, effective inputs and valid detection remain unresolved.',
+           'harness/README.md#compare-security-scans-without-mistaking-lost-evidence-for-a-fix'),
+    _entry('share-diagnostic', 'Can a maintainer reproduce a scan-review failure without copying original payloads?', 'share privacy payloads minimized diagnostic scan garak',
+           'Private original scan plan/log, kept under the owner’s control.',
+           'Independently pin the original plan and keep originals private for owner-side transformation checks.',
+           ['aau', 'garak-reproducer', 'demo'], 'Compare minimized diagnostics and their retained missingness/outcomes; inspect every exported file.',
+           'Minimization is not anonymization or sharing approval; counts and equality patterns may remain sensitive.',
+           'harness/README.md#reproduce-a-scan-review-failure-without-copying-original-payloads'),
+    _entry('accessibility', 'How are the offline reports checked for keyboard use and automated accessibility findings?', 'accessibility keyboard disability reports section508 browser',
+           'Trusted generated synthetic fixtures, an approved checkout, Node, pinned test dependencies and Chromium.',
+           'Review the test inventory, exact dependency lock and engine version; preserve incomplete results.',
+           None, 'Follow the linked browser guide for keyboard/layout and axe-core checks, controls and native result files.',
+           'These checks do not establish WCAG/Section 508 conformance; qualified manual and assistive-technology work remains.',
+           'harness/browser-tests/README.md', runnable=False),
+)
+
+
+def find_workflows(query=''):
+    if not isinstance(query, str) or len(query) > 200:
+        raise ValueError('workflow_query_invalid')
+    words = re.findall(r'[a-z0-9]+', query.lower())
+    return [deepcopy(entry) for entry in ENTRIES
+            if all(word in ' '.join([entry['id'], entry['question'], *entry['tags']]).lower() for word in words)]
+
+
+def get_workflow(identity):
+    for entry in ENTRIES:
+        if entry['id'] == identity:
+            return deepcopy(entry)
+    raise ValueError('workflow_id_unknown')
+
+
+def _run_demo(identity, directory):
+    # A fixed first-party dispatcher; no import path, shell command, code, or URL comes from user data.
+    if identity == 'installation':
+        from .self_check import create_check
+        return int(create_check(directory)['status'] != 'expected_behavior_observed')
+    if identity == 'supplier-evidence':
+        from .evidence_index_demo import create_demo
+    elif identity == 'grader-reliability':
+        from .grader_pack_demo import create_demo
+    elif identity == 'system-change':
+        from .paired_demo import create_demo
+    elif identity == 'missing-coverage':
+        from .coverage_demo import create_demo
+    elif identity == 'lifecycle-costs':
+        from .lifecycle_demo import create_demo
+    elif identity == 'study-design':
+        from .eval_design_demo import create_demo
+    elif identity == 'scan-evidence':
+        from .garak_demo import create_demo
+    elif identity == 'scan-change':
+        from .garak_compare_demo import create_demo
+    elif identity == 'share-diagnostic':
+        from .garak_reproducer import create_demo
+    else:
+        raise ValueError('workflow_demo_not_available')
+    create_demo(directory)
+    return 0
+
+
+def render_entry(entry):
+    lines = [entry['id'] + ': ' + entry['question'], '', 'Inputs for real review: ' + entry['real_evidence_inputs'],
+             'Receiving controls: ' + entry['receiving_controls'], '', 'Inspect: ' + entry['what_to_inspect'],
+             'Human review: ' + entry['human_review_still_required'], '', 'Documentation: ' + entry['documentation']]
+    if entry['installed_demo_available']:
+        lines.extend(['', f'Try: aau workflows demo {entry["id"]} --out NEW_DIRECTORY',
+                      'Native alternative: ' + ' '.join(entry['native_demo_command']) + ' --out NEW_DIRECTORY'])
+    else:
+        lines.extend(['', 'Checkout-only workflow: follow the documentation; nothing is installed or executed automatically.'])
+    return '\n'.join(lines) + '\n\n' + BOUNDARY
+
+
+def create_workspace(identity, directory):
+    entry = get_workflow(identity)
+    if not entry['installed_demo_available']:
+        raise ValueError('workflow_requires_separately_prepared_checkout')
+    if directory.exists() or directory.is_symlink():
+        raise ValueError('workflow_output_already_exists')
+    directory.mkdir(parents=True, exist_ok=False)
+    code = _run_demo(identity, directory / 'example')
+    receipt = {'format': 'aau-learning-workspace/1.0', 'workflow': entry,
+               'creation_exit_code': code, 'evidence_acceptance': 'not_assessed',
+               'native_evidence_directory': 'example', 'boundary': BOUNDARY}
+    (directory / 'workflow.json').write_text(json.dumps(receipt, indent=2, ensure_ascii=False) + '\n', encoding='utf-8')
+    (directory / 'README.md').write_text('# Start here\n\n' + render_entry(entry)
+        + '\n\nOpen the native guide inside `example/` and run its verification commands.\n'
+        'This outer folder is learning material, not an evidence pack or verified deployment.\n'
+        'Demo creation can succeed while its examples deliberately retain failures and unknowns.\n'
+        'Installation checks propagate their observed failure exit; inspect the native receipt.\n'
+        'Do not edit approved evidence or reuse demonstration pins as real receiving controls.\n'
+        '\n[Full workflow documentation](https://github.com/immu4989/awesome-agentic-usecases/blob/main/'
+        + entry['documentation'] + ')\n', encoding='utf-8')
+    return code
+
+
+def main(argv=None):
+    parser = argparse.ArgumentParser(prog='aau workflows', description=__doc__)
+    commands = parser.add_subparsers(dest='command', required=True)
+    listing = commands.add_parser('list')
+    finding = commands.add_parser('find')
+    finding.add_argument('query', nargs='+')
+    show = commands.add_parser('show')
+    show.add_argument('identity')
+    for command in (listing, finding, show):
+        command.add_argument('--json', action='store_true')
+    demo = commands.add_parser('demo')
+    demo.add_argument('identity')
+    demo.add_argument('--out', type=Path, required=True)
+    args = parser.parse_args(argv)
+    try:
+        if args.command == 'demo':
+            code = create_workspace(args.identity, args.out)
+            print('Learning workspace created; inspect native outcomes. No evidence acceptance or deployment approval.')
+            return code
+        if args.command == 'show':
+            entry = get_workflow(args.identity)
+            print(json.dumps({'format': 'aau-workflow-guide/1.0', 'workflow': entry, 'boundary': BOUNDARY}, indent=2)
+                  if args.json else render_entry(entry))
+        else:
+            entries = find_workflows(' '.join(args.query) if args.command == 'find' else '')
+            if args.json:
+                print(json.dumps({'format': 'aau-workflow-guide/1.0', 'count': len(entries), 'workflows': entries, 'boundary': BOUNDARY}, indent=2))
+            else:
+                print('\n'.join(e['id'] + ': ' + e['question'] for e in entries) if entries else 'No selected workflow matched. Try aau workflows list.')
+                print('\nUse aau workflows show ID for inputs, controls, limits and walkthrough commands.\n' + BOUNDARY)
+        return 0
+    except (ValueError, OSError, TypeError, KeyError, OverflowError, RecursionError):
+        print('error: workflow_request_or_demo_rejected; use a known ID and a new output directory. No result approved.', file=sys.stderr)
+        return 2

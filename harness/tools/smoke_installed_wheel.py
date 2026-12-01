@@ -57,6 +57,17 @@ def smoke(wheel: Path) -> None:
         check_path.write_bytes(check_path.read_bytes() + b" ")
         run([cli, "self-check", "verify", "self-check"], expected=2)
         run([cli, "grader-pack", "demo", "--out", "grader-handoff"])
+        workflows = json.loads(run([cli, "workflows", "list", "--json"]))
+        if not workflows['workflows'] or not any(w['id'] == 'accessibility' and not w['installed_demo_available'] for w in workflows['workflows']):
+            raise RuntimeError('installed workflow guide lost its checkout-only boundary')
+        found = json.loads(run([cli, "workflows", "find", "cost", "--json"]))
+        if [w['id'] for w in found['workflows']] != ['lifecycle-costs']:
+            raise RuntimeError('installed workflow discovery did not find costs')
+        run([cli, "workflows", "demo", "scan-change", "--out", "workflow-learning"])
+        run([cli, "workflows", "demo", "scan-change", "--out", "workflow-learning"], expected=2)
+        run([cli, "workflows", "demo", "accessibility", "--out", "must-not-create"], expected=2)
+        if (root / 'must-not-create').exists():
+            raise RuntimeError('checkout-only workflow wrote files')
         run([cli, "garak-review", "demo", "--out", "garak-review"])
         for name, expected in (("complete-with-hit", 0), ("incomplete", 1), ("changed-summary", 1)):
             packet = root / "garak-review" / name

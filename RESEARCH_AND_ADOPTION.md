@@ -60,6 +60,18 @@ proof of reference correctness. The linked guide records the primary sources and
 
 ## Next investments, in order
 
+November 30 onboarding follow-up: [Question-led offline workflow discovery](harness/README.md#find-an-evidence-workflow-by-the-question-you-need-to-answer)
+connects selected review questions to required inputs, receiving controls, interpretation limits and
+explicit packaged synthetic walkthroughs. It works outside a checkout without model calls, private data
+or software installation. Search does not select an approval policy, and creating a walkthrough never
+promotes its deliberately failed native examples into accepted evidence. Checkout-only accessibility
+work remains explicit rather than triggering automatic dependency installation.
+
+Research context: [GAO's AI acquisition review](https://files.gao.gov/reports/GAO-26-107859/index.html),
+rechecked November 30, identifies technical-expertise and requirements challenges. Our engineering
+inference is to reduce navigation and integration work while exposing required human decisions.
+No source endorses this guide; usefulness to agency reviewers still needs independent user evaluation.
+
 November 30 report-accessibility follow-up: [Pinned automated rules and retained native evidence](harness/browser-tests/README.md#independent-automated-accessibility-rules)
 add axe-core to the existing keyboard/layout checks, using the same synthetic report inventory.
 The runner checks both narrow/wide layouts and expanded disclosures, retains all four native result

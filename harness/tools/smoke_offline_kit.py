@@ -89,6 +89,14 @@ def smoke(project, sdist, wheel):
             run([*cli, 'grader-materials', 'verify', packet, '--plan-sha256', pin], expected=expected)
         run([*cli, 'grader-materials', 'demo', '--out', material_demo], expected=2)
         repeat_demo = root / 'grader-repeats'
+        found = json.loads(run([*cli, 'workflows', 'find', 'cost', '--json']))
+        if [w['id'] for w in found['workflows']] != ['lifecycle-costs']:
+            raise RuntimeError('offline installed workflow guide could not find costs')
+        run([*cli, 'workflows', 'demo', 'lifecycle-costs', '--out', root / 'cost-learning'])
+        learning = json.loads((root / 'cost-learning/workflow.json').read_bytes())
+        if learning['evidence_acceptance'] != 'not_assessed' or learning['native_evidence_directory'] != 'example':
+            raise RuntimeError('offline workflow guide invented evidence acceptance')
+        run([*cli, 'workflows', 'demo', 'lifecycle-costs', '--out', root / 'cost-learning'], expected=2)
         scan_demo = root / 'garak-review'
         run([*cli, 'garak-review', 'demo', '--out', scan_demo])
         for name, expected in (('complete-with-hit', 0), ('incomplete', 1), ('changed-summary', 1)):
