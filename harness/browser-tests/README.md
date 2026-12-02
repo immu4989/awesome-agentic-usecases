@@ -35,7 +35,7 @@ actual browser and Playwright versions, tested widths, scroll count, and rejecte
 
 ## Tested scope
 
-Fifty-five reports cover policy failures and passing results, cohort regressions, diagnostic dossiers,
+Fifty-eight reports cover policy failures and passing results, cohort regressions, diagnostic dossiers,
 operating-budget gates, candidate matrices, retry evidence, reference labels, condition coverage,
 incomplete Inspect and Promptfoo evidence, source-retaining Promptfoo policy handoffs, paired grader changes, candidate-family uncertainty, paired-system comparisons, evidence indexes,
 including native-source missing-conversion and unavailable-context deliveries,
@@ -49,6 +49,7 @@ input-pinned scan comparisons with new hits, lost evidence, and changed prompts,
 combined accessibility evidence with recorded passes, manual failures and missing notes,
 SCRT intake with positive-summary failures, untested results and legitimate multiple issues,
 OpenACR declarations with supports labels, disabled chapters and conflicting duplicate claims,
+explicit claim/test associations with mixed issues and unmapped failures,
 hypothetical evaluation designs (found, bounded-search failure, and benchmark withholding),
 and a long-identifier/HTML-escaping stress case. At widths of 1280 and
 320 CSS pixels, the checks exercise:

@@ -326,13 +326,98 @@ The demo returns `0` for creating eight intentionally contrasting examples. Ever
 
 Contact details, original remarks, links, Markdown and other source metadata remain in the raw
 files without being rendered/executed. The projection is not anonymization or sharing approval.
-Keep private originals private. There is no automatic linkage to SCRT test evidence or evidence-index
-profile yet; claim-to-test mapping, compatible product scope and authentic testing require review.
+Keep private originals private. There is no inferred linkage to SCRT evidence or evidence-index
+profile. The explicit [claim/test crosswalk](#put-vendor-claims-beside-separately-recorded-tests)
+below requires receiver-supplied associations; compatible scope and authentic testing still need review.
 
 Research checked December 1, 2026: [Section508.gov links the OpenACR format](https://www.section508.gov/sell/acr/)
 and recommends [independent validation of vendor claims](https://www.section508.gov/buy/understand-claims/).
 The base upstream schema does not require a criterion census; our separately controlled completeness
 checks are an engineering inference, not a new government requirement or government endorsement.
+
+## Put vendor claims beside separately recorded tests
+
+`aau openacr-review reconcile` keeps vendor declarations next to **all recorded occurrences**
+of explicitly associated SCRT tests. It exposes supports/failure tensions, missing tests,
+applicability questions and unmapped failures. It never validates a claim, invents an official
+crosswalk, or infers equivalence from similar criterion numbers. A qualified reviewer must supply
+and justify each association and decide whether the reports describe comparable products and scope.
+
+After the explicit optional parser setup above, from the current trusted checkout/local wheel:
+
+```bash
+aau openacr-review reconciliation-demo --out /tmp/claim-test-examples
+aau openacr-review reconcile reviewed-crosswalk.json openacr-intake scrt-intake \
+  --plan-sha256 "$INDEPENDENTLY_RETAINED_CROSSWALK_SHA256" --out claim-test-review
+aau openacr-review verify-reconciliation claim-test-review \
+  --plan-sha256 "$INDEPENDENTLY_RETAINED_CROSSWALK_SHA256"
+```
+
+`openacr-intake` and `scrt-intake` must be complete native review packets produced by the existing
+commands. Reconciliation replays both before using them; it does not trust saved summary JSON.
+The independently controlled crosswalk must contain exactly these fields:
+
+```json
+{
+  "plan_version": "aau-accessibility-claims-plan/1.0",
+  "claims_plan_sha256": "<independently retained 64-character lowercase hex pin>",
+  "tests_plan_sha256": "<independently retained 64-character lowercase hex pin>",
+  "claims_source_sha256": "<independently retained original YAML byte pin>",
+  "tests_source_sha256": "<independently retained original SCRT JSON byte pin>",
+  "scope_note": "Reviewer justification of the proposed product/build/environment/scope association.",
+  "mappings": [{
+    "chapter_id": "success_criteria_level_a",
+    "criterion_id": "1.1.1",
+    "component_id": "web",
+    "tests": [],
+    "rationale": "No test association has been established; this remains a gap."
+  }]
+}
+```
+
+Replace placeholders with reviewed controls, not supplier-controlled values copied blindly.
+The scope note is a declaration, not evidence that scopes match. Each test selector has exactly
+`criterion_id` and `test_id`, matching a test in the separately pinned SCRT receiving plan.
+No row number, URL, command, or arbitrary member path is accepted. Different identifier systems
+are allowed only through an explicit association, not a bundled normative mapping.
+
+Every required OpenACR chapter/criterion/component slot must appear exactly once. A slot with
+no mapped tests must remain as `tests: []`; omitting it is rejected. All occurrences of a mapped
+test are included, so a later pass cannot hide an earlier failure. A test may be explicitly
+associated with several slots, but the whole-report counts count each original record once.
+Limits are 500 slots, 200 test selectors per slot and 2,000 total associations; inherited parent
+limits and the 2 MB output-member limit also apply. Inputs exceeding these limits are rejected.
+
+| Constructed example | Retained review need |
+| --- | --- |
+| `supports-and-pass` | No tripwire in this limited association; claim still not validated |
+| `supports-and-failure` | Supports declaration alongside a recorded failure |
+| `mixed-issues` | Both failed and passed occurrences, without majority voting |
+| `missing-test` | Expected test occurrences absent |
+| `unmapped-slot` | Required claim has no reviewer-selected tests |
+| `applicability-only` | Not-applicable remains separate from pass |
+| `changed-product` | Receiving plans declare different product versions |
+| `unmapped-failure` | Failure outside the selected association still affects the diagnostic |
+
+These eight examples are synthetic, not real test executions or approved mappings. Tests also
+retain unchanged licensed native OpenACR and SCRT fixtures; their deliberately different products
+remain a warning rather than being represented as a genuine matched assessment.
+
+The packet includes `plan.json`, `report.json`, `review.html`, `manifest.json`, and complete
+`claims/` and `tests/` originals. All parent findings survive, including altered conditions,
+disabled/duplicate claims and scope mismatches. Unmapped test row indexes and whole-report counts
+remain visible. Claims, tests and findings are not combined into a conformance score.
+`association` remains `reviewer_declared_not_verified`; `conformance_decision` remains `not_assessed`.
+Exit `0` means no bounded tripwires, `1` retains review needs, and `2` rejects invalid inputs,
+changed pins, unavailable dependencies or failed replay. Demo creation returns `0` even though
+seven saved examples deliberately return `1`. Preserve original private data; the projection is
+not anonymization and does not authorize distribution. No evidence-index profile is added here.
+
+Research checked December 1, 2026: [Section508.gov recommends independent validation of vendor claims](https://www.section508.gov/buy/understand-claims/).
+Its [test-report guidance](https://www.section508.gov/test/elements-of-an-accessibility-test-report/)
+distinguishes ACR summaries from detailed test reports and emphasizes product version, methodology,
+scope and related results. Our explicit crosswalk and conservative tripwires are engineering
+inferences, not government requirements, official validation, or evidence of agency adoption.
 
 ## Review existing SCRT reports without re-entering test results
 

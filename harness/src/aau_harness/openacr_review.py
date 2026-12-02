@@ -256,12 +256,32 @@ def main(argv=None):
     create.add_argument('--out', type=Path, required=True)
     verify = commands.add_parser('verify')
     verify.add_argument('directory', type=Path)
-    for command in (create, verify):
+    reconcile = commands.add_parser('reconcile', help='associate claims with SCRT records using an explicit receiving crosswalk')
+    for name in ('plan', 'claims', 'tests'):
+        reconcile.add_argument(name, type=Path)
+    reconcile.add_argument('--out', type=Path, required=True)
+    reconciliation_verify = commands.add_parser('verify-reconciliation')
+    reconciliation_verify.add_argument('directory', type=Path)
+    for command in (create, verify, reconcile, reconciliation_verify):
         command.add_argument('--plan-sha256', required=True)
     demo = commands.add_parser('demo')
     demo.add_argument('--out', type=Path, required=True)
+    reconciliation_demo = commands.add_parser('reconciliation-demo')
+    reconciliation_demo.add_argument('--out', type=Path, required=True)
     args = parser.parse_args(argv)
     try:
+        if args.command in ('reconcile', 'verify-reconciliation', 'reconciliation-demo'):
+            from .accessibility_claims import create_pack as create_association, verify_pack as verify_association
+            if args.command == 'reconciliation-demo':
+                from .accessibility_claims_demo import create_demo as association_demo
+                association_demo(args.out)
+                print('Created synthetic claim/test associations; no independent testing or official mapping.')
+                return 0
+            result = (create_association(_read_request(args.plan), args.claims, args.tests, args.out,
+                                          plan_sha256=args.plan_sha256) if args.command == 'reconcile' else
+                      verify_association(args.directory, plan_sha256=args.plan_sha256))
+            print('Claim/test association: reviewer declared, not verified; conformance not assessed.')
+            return result['exit_code']
         if args.command == 'demo':
             from .openacr_demo import create_demo
             create_demo(args.out)

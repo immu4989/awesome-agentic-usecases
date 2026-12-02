@@ -69,6 +69,13 @@ synthetic run verifies the mechanism, not mission suitability or deployment auth
 
 ## Follow one mission through the evidence
 
+To inspect vendor declarations beside separately recorded tests, use the optional
+[claim/test association review](harness/README.md#put-vendor-claims-beside-separately-recorded-tests).
+It requires an explicit receiver-controlled crosswalk and independently pinned original reports;
+missing tests, mixed outcomes and unmapped failures stay visible. A reviewer must establish
+scope compatibility and mapping validity. The tool does not conduct independent testing,
+validate a vendor claim or make an accessibility/conformance decision.
+
 For machine-readable vendor accessibility declarations, the optional
 [native OpenACR review](harness/README.md#review-native-openacr-vendor-claims-without-assuming-conformance)
 checks a receiving census against original YAML and a separately pinned catalog. It exposes

@@ -11,6 +11,13 @@ cost-scope transparency; it does not substitute for independent reproductions or
 
 ## What leading teams are doing
 
+December 1 comparison follow-up: [explicit vendor-claim/test associations](harness/README.md#put-vendor-claims-beside-separately-recorded-tests)
+replay both native OpenACR and SCRT packets under separate controls before displaying their records
+together. Every required claim slot stays in the receiver crosswalk; every mapped test occurrence
+and unmapped failure survives. Whole-report counts never multiply records reused in associations.
+The linked guide records Section508.gov sources and distinguishes our diagnostic tripwires from
+official mappings, independent testing, conformance, validated claims or agency adoption.
+
 December 1 native-format follow-up: [OpenACR claim intake](harness/README.md#review-native-openacr-vendor-claims-without-assuming-conformance)
 retains original YAML and separately pinned catalog data. Receiver-selected chapter/criterion/component
 coverage exposes missing and disabled claims even when an otherwise valid document contains no

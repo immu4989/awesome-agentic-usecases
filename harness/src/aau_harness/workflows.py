@@ -88,7 +88,7 @@ ENTRIES = (
     _entry('vendor-claims', 'Which required OpenACR vendor claims are missing, disabled or adverse?', 'openacr vendor claims accessibility procurement yaml',
            'Original OpenACR YAML, a separately pinned catalog and receiving census; approved optional PyYAML 6.0.4 installation.',
            'Independently retain the receiving-plan and catalog pins; justify required criterion/component slots.',
-           None, 'After explicit optional setup, run aau openacr-review demo --out NEW_DIRECTORY and inspect all eight contrasts.',
+           None, 'After explicit optional setup, run aau openacr-review demo --out NEW_DIRECTORY; use reconciliation-demo for claim/test disagreements and gaps.',
            'Claims and remarks are not test evidence or conformance; source authenticity, applicability and human acceptance remain unresolved.',
            'harness/README.md#review-native-openacr-vendor-claims-without-assuming-conformance', runnable=False),
     _entry('scrt-evidence', 'What do existing SCRT test records leave unresolved?', 'scrt accessibility government manual records missing import',

@@ -39,6 +39,9 @@ def smoke(wheel, parser_wheel, lock):
         run([*cli, 'openacr-review', 'demo', '--out', 'absent-parser'], 2)
         if (root / 'absent-parser').exists():
             raise RuntimeError('missing dependency created an apparent review')
+        run([*cli, 'openacr-review', 'reconciliation-demo', '--out', 'absent-comparison'], 2)
+        if (root / 'absent-comparison').exists():
+            raise RuntimeError('missing dependency created an apparent comparison')
         run(['-m', 'pip', '--isolated', 'install', '--no-index', '--no-deps', '--only-binary=:all:',
              '--require-hashes', '--disable-pip-version-check', '--find-links', parser_wheel.parent.resolve(), '-r', lock.resolve()])
         run(['-m', 'pip', '--isolated', 'check', '--disable-pip-version-check'])
@@ -56,6 +59,18 @@ def smoke(wheel, parser_wheel, lock):
         run([*cli, 'openacr-review', 'verify', packet, '--plan-sha256', '0' * 64], 2)
         (packet / 'review.html').write_bytes((packet / 'review.html').read_bytes() + b' ')
         run([*cli, 'openacr-review', 'verify', packet, '--plan-sha256', pin], 2)
+        run([*cli, 'openacr-review', 'reconciliation-demo', '--out', 'associations'])
+        for variant in ('supports-and-pass', 'supports-and-failure', 'mixed-issues', 'missing-test',
+                        'unmapped-slot', 'applicability-only', 'changed-product', 'unmapped-failure'):
+            packet = root / 'associations' / variant
+            pin = hashlib.sha256((packet / 'plan.json').read_bytes()).hexdigest()
+            run([*cli, 'openacr-review', 'verify-reconciliation', packet, '--plan-sha256', pin],
+                int(variant != 'supports-and-pass'))
+            if json.loads((packet / 'report.json').read_bytes())['conformance_decision'] != 'not_assessed':
+                raise RuntimeError('crosswalk invented conformance')
+        run([*cli, 'openacr-review', 'verify-reconciliation', packet, '--plan-sha256', '0' * 64], 2)
+        (packet / 'tests/source.json').write_bytes((packet / 'tests/source.json').read_bytes() + b' ')
+        run([*cli, 'openacr-review', 'verify-reconciliation', packet, '--plan-sha256', pin], 2)
         print('Optional OpenACR install smoke passed: absent-parser refusal, no-index hash-locked parser install, eight native-YAML demos and tamper rejection. Not an air-gap or source-authenticity attestation.')
 
 
