@@ -105,6 +105,14 @@ def smoke(project, sdist, wheel):
             if json.loads((packet / 'report.json').read_bytes())['conformance_decision'] != 'not_assessed':
                 raise RuntimeError('offline accessibility review invented conformance')
         run([*cli, 'accessibility-review', 'verify', packet, '--plan-sha256', '0' * 64], expected=2)
+        run([*cli, 'scrt-review', 'demo', '--out', root / 'scrt'])
+        for name, expected in (('recorded-pass', 0), ('positive-summary-failure', 1), ('planned-multiple-issues', 0)):
+            packet = root / 'scrt' / name
+            pin = hashlib.sha256((packet / 'plan.json').read_bytes()).hexdigest()
+            run([*cli, 'scrt-review', 'verify', packet, '--plan-sha256', pin], expected=expected)
+            if json.loads((packet / 'report.json').read_bytes())['conformance_decision'] != 'not_assessed':
+                raise RuntimeError('offline SCRT intake invented conformance')
+        run([*cli, 'scrt-review', 'verify', packet, '--plan-sha256', '0' * 64], expected=2)
         scan_demo = root / 'garak-review'
         run([*cli, 'garak-review', 'demo', '--out', scan_demo])
         for name, expected in (('complete-with-hit', 0), ('incomplete', 1), ('changed-summary', 1)):

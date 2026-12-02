@@ -11,6 +11,13 @@ cost-scope transparency; it does not substitute for independent reproductions or
 
 ## What leading teams are doing
 
+December 1 interoperability follow-up: [SCRT report intake](harness/README.md#review-existing-scrt-reports-without-re-entering-test-results)
+reads existing government-linked tool exports rather than requiring re-entry of test outcomes.
+Three actual native serializer fixtures distinguish reported passes, failures, applicability,
+not-tested/blank results and legitimate repeated issue records. Independently pinned conditions
+and counts expose gaps; summary labels remain unverified claims. This is not official testing,
+conformance, government adoption or evidence of production benefit.
+
 December 1 follow-up: [combined accessibility evidence review](harness/README.md#review-automated-and-manual-accessibility-evidence-together)
 retains native axe recordings alongside separately declared manual checks and original note bytes.
 Missing tests, unsupported claims, and unrequested violations stay visible. The guide records

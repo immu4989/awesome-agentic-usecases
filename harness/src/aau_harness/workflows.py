@@ -85,6 +85,12 @@ ENTRIES = (
            ['aau', 'garak-reproducer', 'demo'], 'Compare minimized diagnostics and their retained missingness/outcomes; inspect every exported file.',
            'Minimization is not anonymization or sharing approval; counts and equality patterns may remain sensitive.',
            'harness/README.md#reproduce-a-scan-review-failure-without-copying-original-payloads'),
+    _entry('scrt-evidence', 'What do existing SCRT test records leave unresolved?', 'scrt accessibility government manual records missing import',
+           'An original SCRT JSON report and an independently reviewed test-condition/count intake plan.',
+           'Retain the exact plan pin; review product, scope, conditions, expected issue counts and applicability permissions.',
+           ['aau', 'scrt-review', 'demo'], 'Inspect positive-summary failures, not-tested results, missing tests and legitimate multiple issues.',
+           'Reported outcomes and conformance labels are assertions, not authenticated testing, qualification or official conformance.',
+           'harness/README.md#review-existing-scrt-reports-without-re-entering-test-results'),
     _entry('accessibility-evidence', 'What accessibility findings and manual-test evidence remain unresolved?', 'accessibility manual evidence keyboard missing disability',
            'Native axe-core 4.14.1 recordings, a manual result ledger and original supporting note files.',
            'Independently approve and pin the page-state/rule/manual-check plan and exact scan bytes.',
@@ -140,6 +146,8 @@ def _run_demo(identity, directory):
         from .garak_reproducer import create_demo
     elif identity == 'accessibility-evidence':
         from .accessibility_demo import create_demo
+    elif identity == 'scrt-evidence':
+        from .scrt_demo import create_demo
     else:
         raise ValueError('workflow_demo_not_available')
     create_demo(directory)

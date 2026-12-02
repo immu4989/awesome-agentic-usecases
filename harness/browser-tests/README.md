@@ -35,7 +35,7 @@ actual browser and Playwright versions, tested widths, scroll count, and rejecte
 
 ## Tested scope
 
-Forty-six reports cover policy failures and passing results, cohort regressions, diagnostic dossiers,
+Forty-nine reports cover policy failures and passing results, cohort regressions, diagnostic dossiers,
 operating-budget gates, candidate matrices, retry evidence, reference labels, condition coverage,
 incomplete Inspect and Promptfoo evidence, source-retaining Promptfoo policy handoffs, paired grader changes, candidate-family uncertainty, paired-system comparisons, evidence indexes,
 including native-source missing-conversion and unavailable-context deliveries,
@@ -46,6 +46,7 @@ garak scan hits, unfinished attempts, and inconsistent summaries,
 their three payload-minimized synthetic scan-review counterparts,
 input-pinned scan comparisons with new hits, lost evidence, and changed prompts,
 combined accessibility evidence with recorded passes, manual failures and missing notes,
+SCRT intake with positive-summary failures, untested results and legitimate multiple issues,
 hypothetical evaluation designs (found, bounded-search failure, and benchmark withholding),
 and a long-identifier/HTML-escaping stress case. At widths of 1280 and
 320 CSS pixels, the checks exercise:
@@ -134,6 +135,12 @@ not independent accessibility evaluation or evidence about a deployed government
 
 ## Manual evaluation still required
 
+December 1 SCRT follow-up: **124 viewport/state cases across 49 reports** completed with no
+violations/incomplete results, all five negative controls and both defense controls detected.
+The keyboard run recorded **238 scroll checks** with all four negative controls detected.
+These observations include the new SCRT intake reports; they do not validate their supplied
+human-test outcomes or establish accessibility conformance.
+
 December 1 follow-up: the expanded inventory completed **112 viewport/state cases across 46
 reports**, with zero violations/incomplete results, five detected negative controls and both
 defense controls. The separate keyboard run recorded **229 scroll checks** and detected all
@@ -150,6 +157,15 @@ This change centralizes table behavior for the policy/diagnostic/budget, matrix,
 and Inspect-diagnostic reports. Other repository pages and report families are **not** covered by this
 suite. Table groups are named groups rather than dozens of additional navigation landmarks; native
 table/caption/header semantics remain intact. Source JSON and policy outcomes are not changed by styling.
+
+## Optional native SCRT serialization check
+
+The [SCRT fixture guide](../tests/fixtures/scrt/README.md) explains a separate compatibility probe
+using exact-hash upstream sources and fixed synthetic form state. It checks actual exported
+JSON for mixed outcomes, all-reported-pass records, and a legitimate added issue; it performs
+no accessibility testing. Its upstream browser runtime is not an AAU runtime dependency or a
+deployment recommendation. CI runs the five source-capture rejection/identity unit checks and
+Python tests against retained native exports; running the upstream application is optional.
 
 Report HTML and manifest bytes do change. Verify older packets with the matching earlier trusted
 harness. Do not modify approved or historical evidence in place to make a newer verifier accept it.

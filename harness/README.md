@@ -212,6 +212,102 @@ and [hash-checked, binary-only installation](https://pip.pypa.io/en/stable/topic
 this kit supports a narrow integrity/installation workflow, not SSDF conformance or a substitute
 for vulnerability review, producer verification, organizational approvals, or interpreter trust.
 
+## Review existing SCRT reports without re-entering test results
+
+`aau scrt-review` reads an original JSON export from the government-linked **Section 508
+Compliance Reporting Tool (SCRT)**. It keeps reported failures, untested/blank results,
+applicability declarations, expected issue counts and summary tensions visible. It does not
+run SCRT or require an axe scan, and it never adopts a declared conformance label as its own
+decision. This is independent intake tooling, not an official test report, ACR/VPAT, endorsement,
+qualified testing, remediation verification or conformance determination.
+
+Use the current trusted checkout/local wheel, not the older public PyPI release:
+
+```bash
+aau workflows show scrt-evidence
+aau scrt-review demo --out /tmp/scrt-intake-examples
+aau scrt-review create reviewed-scrt-plan.json original-scrt-report.json \
+  --plan-sha256 "$INDEPENDENTLY_RETAINED_PLAN_SHA256" --out scrt-intake
+aau scrt-review verify scrt-intake --plan-sha256 "$INDEPENDENTLY_RETAINED_PLAN_SHA256"
+```
+
+The runtime uses no browser, third-party engine, model, subprocess, network, downloads or uploads.
+The six constructed demos show recorded-pass, positive-summary/failure, not-tested, missing test,
+changed condition, and legitimate multiple issue records. They are not human tests or native
+executions. Separate [native exporter fixtures and reproduction instructions](tests/fixtures/scrt/README.md)
+cover actual serialization of synthetic declarations by the pinned upstream application.
+
+### Supported native shape and independently chosen controls
+
+The bounded `scrt-tt5.1.3-json/1.0` profile was checked against upstream commit
+`f90d625f49fa26c1180406a3d04e141e3f875acd` (SCRT 5.2.0 source, TT5.1.3 template).
+A saved file does not prove which application emitted it or that its tester is qualified.
+The profile expects a one-element JSON array containing exactly `Product`, `System`,
+`Tester`, `Standard`, `FPCMapping`, `SuccessCriteria`, and `Criteria`. The four metadata
+objects and three arrays remain in the original source. The declared method must match
+`Trusted Tester` / `v.5.1.3`; mismatch is a diagnostic, not an upgrade or inferred equivalent
+method. Other template versions, HTML reports and spreadsheets are not supported.
+
+The receiving plan has exactly:
+
+- `plan_version: "aau-scrt-plan/1.0"`, `profile: "scrt-tt5.1.3-json/1.0"`,
+  `product_name`, `product_version`, `scope_sha256`, and `tests`.
+- Each test has `test_id`, `criterion_id`, `condition_sha256`, `occurrences`, and Boolean
+  `allow_not_applicable`. The pair of native `CrtID` and `TestID` identifies a planned test.
+  Native leading spaces are significant; do not strip or split composite criterion labels.
+- Scope and condition hashes are SHA-256 of the exact UTF-8 `Tester.T_scope` and
+  `Criteria[].TestCondition` strings, not JSON encodings. The helper
+  `aau_harness.scrt_review.text_hash` applies no trimming or Unicode normalization.
+- The independently approved census permits 1–200 tests, 1–100 issue records per test and at
+  most 1,000 total expected records. Both native result arrays are capped at 1,000 entries.
+  Each original input/derived member is capped at 2 MB. Oversized reports are rejected,
+  not silently stripped of screenshots. No approval to alter or disclose the source is implied.
+
+Prepare the plan from independently reviewed scope and test inventory, not solely from the
+supplier's delivered rows. Retain its exact file hash outside the delivery. This is an intake
+control, not prospective study registration or a complete approved accessibility methodology.
+The demo's plan is a schema example, not an agency-approved census.
+
+### What remains unresolved
+
+Every native test record is retained, including those outside the plan. Multiple records for one
+test can be legitimate added issues: their exact count must match the plan, issue numbers must
+be present and distinct, and condition text must match. Count agreement does not prove real
+coverage, different users, environments or independent trials. Changed conditions, absent tests,
+unplanned rows and reused/missing issue numbers stay visible.
+
+`Pass`, `Fail`, `Does Not Apply` and `Not Tested` remain distinct. Blank, absent, malformed and
+unrecognized outcomes are unknown; draft flags and summary labels cannot turn them into passes.
+The receiver explicitly controls whether applicability declarations are allowed. Applicability
+is never added to reported passes. Product, declared method and scope must match the plan.
+
+Native `SuccessCriteria` entries are retained as **declared labels**, including conflicting
+labels for one criterion. A `Supports` entry alongside failed/unknown/not-tested records or
+missing expected rows triggers review. This is a transparent engineering tripwire, not official
+conformance recomputation. Other labels are displayed, not adopted. No overall compliance
+grade, pass percentage, automatic waiver, remediation completion or acquisition approval is emitted.
+
+Exit **0** means no recorded failures or diagnostic gaps under this limited plan; **1** means a
+completed diagnostic with findings or reported failures; **2** means invalid input or replay.
+Verification returns the same native outcome. Demo exits 0 for creating intentionally contrasting
+examples, not successful accessibility. Every report has `conformance_decision: "not_assessed"`.
+
+The five-file packet preserves `plan.json`, exact `source.json`, `report.json`, script-free
+`review.html`, and `manifest.json`. Retain it with the matching trusted harness. The report
+uses source-array row indexes, not asserted people or unique-test denominators. Tester contact
+details, comments, locations, embedded images, remediation claims and unprojected metadata
+remain opaque source content; they are not rendered or executed. Omitting these fields from
+the readable projection does not anonymize the packet. Protect originals and review disclosure
+permissions before sharing.
+
+Research checked December 1, 2026: [Section508.gov](https://www.section508.gov/test/elements-of-an-accessibility-test-report/)
+links SCRT as a test-report tool and distinguishes test reports from ACRs.
+The [upstream README](https://github.com/Section508Coordinators/SCRT/tree/f90d625f49fa26c1180406a3d04e141e3f875acd)
+documents local JSON/HTML exports. The [pinned serializer](https://github.com/Section508Coordinators/SCRT/blob/f90d625f49fa26c1180406a3d04e141e3f875acd/JS/createReport.js)
+contains separate test rows, added issues and summary labels. Our engineering inference is to
+check the original records directly under independent intake controls instead of rekeying results
+or relying only on summaries. This does not establish agency adoption or benefit in production.
+
 ## Review automated and manual accessibility evidence together
 
 `aau accessibility-review` retains native axe-core **4.14.1** JSON, a separate manual-result
