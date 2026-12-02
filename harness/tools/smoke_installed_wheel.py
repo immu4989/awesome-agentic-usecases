@@ -68,6 +68,14 @@ def smoke(wheel: Path) -> None:
         run([cli, "workflows", "demo", "accessibility", "--out", "must-not-create"], expected=2)
         if (root / 'must-not-create').exists():
             raise RuntimeError('checkout-only workflow wrote files')
+        run([cli, "workflows", "demo", "accessibility-evidence", "--out", "accessibility-learning"])
+        for name, expected in (("recorded-pass", 0), ("clean-scan-manual-failure", 1), ("missing-note", 1)):
+            packet = root / "accessibility-learning/example" / name
+            pin = hashlib.sha256((packet / "plan.json").read_bytes()).hexdigest()
+            run([cli, "accessibility-review", "verify", packet, "--plan-sha256", pin], expected=expected)
+            if json.loads((packet / "report.json").read_bytes())["conformance_decision"] != "not_assessed":
+                raise RuntimeError("installed accessibility review invented conformance")
+        run([cli, "accessibility-review", "verify", packet, "--plan-sha256", "0" * 64], expected=2)
         run([cli, "garak-review", "demo", "--out", "garak-review"])
         for name, expected in (("complete-with-hit", 0), ("incomplete", 1), ("changed-summary", 1)):
             packet = root / "garak-review" / name

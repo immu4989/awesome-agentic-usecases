@@ -11,6 +11,12 @@ cost-scope transparency; it does not substitute for independent reproductions or
 
 ## What leading teams are doing
 
+December 1 follow-up: [combined accessibility evidence review](harness/README.md#review-automated-and-manual-accessibility-evidence-together)
+retains native axe recordings alongside separately declared manual checks and original note bytes.
+Missing tests, unsupported claims, and unrequested violations stay visible. The guide records
+Section508.gov and Deque sources and distinguishes this engineering aid from an official test
+report or conformance assessment. No human study or government adoption is claimed.
+
 **Validate the measurement.** Anthropic recommends domain-relevant tasks, balanced positive
 and negative cases, careful grader validation, and reading transcripts when results look wrong.
 Model judges should be checked against expert judgments rather than accepted on their own.

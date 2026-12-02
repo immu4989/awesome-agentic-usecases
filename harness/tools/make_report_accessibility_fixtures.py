@@ -6,6 +6,7 @@ import importlib.util
 from pathlib import Path
 
 from aau_harness.coverage_demo import create_demo as coverage_demo
+from aau_harness.accessibility_demo import create_demo as accessibility_demo
 from aau_harness.candidate_bounds_demo import create_demo as candidate_bounds_demo
 from aau_harness.eval_demo import demo_inputs
 from aau_harness.eval_design_demo import create_demo as design_demo
@@ -40,6 +41,7 @@ def create_fixtures(directory):
         with target.open('xb') as stream:
             stream.write(raw)
     reference_demo(directory / 'reference')
+    accessibility_demo(directory / 'accessibility-review')
     coverage_demo(directory / 'coverage')
     inspect_demo(directory / 'inspect')
     promptfoo_demo(directory / 'promptfoo')

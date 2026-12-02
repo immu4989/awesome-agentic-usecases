@@ -308,6 +308,8 @@ def build_parser() -> argparse.ArgumentParser:
                    help="check delivered rubric and case bytes against a pinned grader plan without executing content")
     sub.add_parser("grader-repeats", add_help=False,
                    help="retain repeated grader contradictions, stable errors, abstentions, and missing planned runs")
+    sub.add_parser("accessibility-review", add_help=False,
+                   help="retain automated findings, manual outcomes and missing accessibility evidence separately")
     sub.add_parser("garak-review", add_help=False,
                    help="review recorded garak scan coverage and summary counts without executing scanner code")
     sub.add_parser("garak-compare", add_help=False,
@@ -536,6 +538,9 @@ def main(argv: list[str] | None = None) -> int:
     if raw_args and raw_args[0] == "grader-repeats":
         from .grader_repeats import main as grader_repeats_main
         return grader_repeats_main(raw_args[1:])
+    if raw_args and raw_args[0] == "accessibility-review":
+        from .accessibility_review import main as accessibility_main
+        return accessibility_main(raw_args[1:])
     if raw_args and raw_args[0] == "garak-review":
         from .garak_review import main as garak_review_main
         return garak_review_main(raw_args[1:])

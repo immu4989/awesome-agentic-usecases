@@ -35,7 +35,7 @@ actual browser and Playwright versions, tested widths, scroll count, and rejecte
 
 ## Tested scope
 
-Forty-three reports cover policy failures and passing results, cohort regressions, diagnostic dossiers,
+Forty-six reports cover policy failures and passing results, cohort regressions, diagnostic dossiers,
 operating-budget gates, candidate matrices, retry evidence, reference labels, condition coverage,
 incomplete Inspect and Promptfoo evidence, source-retaining Promptfoo policy handoffs, paired grader changes, candidate-family uncertainty, paired-system comparisons, evidence indexes,
 including native-source missing-conversion and unavailable-context deliveries,
@@ -45,6 +45,7 @@ repeated grader contradictions, consistent errors, and incomplete deliveries,
 garak scan hits, unfinished attempts, and inconsistent summaries,
 their three payload-minimized synthetic scan-review counterparts,
 input-pinned scan comparisons with new hits, lost evidence, and changed prompts,
+combined accessibility evidence with recorded passes, manual failures and missing notes,
 hypothetical evaluation designs (found, bounded-search failure, and benchmark withholding),
 and a long-identifier/HTML-escaping stress case. At widths of 1280 and
 320 CSS pixels, the checks exercise:
@@ -132,6 +133,12 @@ were observed. This is maintainer-run synthetic evidence on one browser/platform
 not independent accessibility evaluation or evidence about a deployed government service.
 
 ## Manual evaluation still required
+
+December 1 follow-up: the expanded inventory completed **112 viewport/state cases across 46
+reports**, with zero violations/incomplete results, five detected negative controls and both
+defense controls. The separate keyboard run recorded **229 scroll checks** and detected all
+four negative controls. This includes three combined accessibility-evidence review variants;
+the reports' own automated checks do not validate the manual claims inside those reports.
 
 Before claiming accessibility, qualified reviewers should test the real supported browser/OS and
 assistive-technology combinations: screen-reader table navigation and announcements; reading order;

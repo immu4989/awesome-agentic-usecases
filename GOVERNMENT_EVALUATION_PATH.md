@@ -31,6 +31,7 @@ aau grader-demo --out /tmp/agency-grader-example
 aau grader-pack demo --out /tmp/agency-label-to-grader-handoff
 aau grader-materials demo --out /tmp/agency-grader-materials
 aau grader-repeats demo --out /tmp/agency-grader-repeats
+aau accessibility-review demo --out /tmp/agency-accessibility-evidence
 aau garak-review demo --out /tmp/agency-scan-evidence
 aau garak-compare demo --out /tmp/agency-scan-change-example
 aau garak-reproducer demo --out /tmp/agency-minimized-scan-example

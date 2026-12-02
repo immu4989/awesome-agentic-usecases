@@ -212,6 +212,92 @@ and [hash-checked, binary-only installation](https://pip.pypa.io/en/stable/topic
 this kit supports a narrow integrity/installation workflow, not SSDF conformance or a substitute
 for vulnerability review, producer verification, organizational approvals, or interpreter trust.
 
+## Review automated and manual accessibility evidence together
+
+`aau accessibility-review` retains native axe-core **4.14.1** JSON, a separate manual-result
+ledger, and original supporting note bytes. It asks: **which declared recordings, rule results,
+manual checks and supporting files are missing or adverse?** A clean scan cannot erase a
+reported keyboard failure or an unperformed manual test. This is not an accessibility audit,
+official Section 508 test report, ACR/VPAT, conformance assessment or deployment approval.
+
+Use the trusted current checkout/local wheel, not the older public PyPI release. No axe
+installation, browser, model or network is needed to review files.
+
+```bash
+aau workflows show accessibility-evidence
+aau accessibility-review demo --out /tmp/accessibility-evidence-examples
+aau accessibility-review create reviewed-plan.json manual-results.json source-files \
+  --plan-sha256 "$INDEPENDENTLY_RETAINED_PLAN_SHA256" --out accessibility-packet
+aau accessibility-review verify accessibility-packet \
+  --plan-sha256 "$INDEPENDENTLY_RETAINED_PLAN_SHA256"
+```
+
+The six fully constructed demos contrast recorded-pass, clean-scan/manual-failure, absent manual
+test, absent supporting note, an unrequested automated violation, and an absent scan. They do not
+represent engine executions or actual human tests. Separate retained clean and failing native
+engine fixtures check importer compatibility; see their [provenance](tests/fixtures/axe/README.md).
+
+### Receiving plan and original files
+
+The demo's `plan.json` is an executable schema example. All fields below are required;
+unrecognized fields are rejected in the plan and manual ledger. The receiver reviews the scope
+and **already recorded scan bytes**, then independently retains the exact plan-file SHA-256.
+This intake plan is not evidence of prospective registration or complete product coverage.
+
+- Plan: `plan_version: "aau-accessibility-plan/1.0"`, nonempty `product`, `version`, `scope`, and
+  `states` (1–10). Each state has `state_id`, `description`, `url`, `environment`, `axe_sha256`,
+  `rule_ids` (1–200 unique IDs), and `manual_checks` (at least one per state, at most 30 total).
+- Each manual check has `check_id`, nonempty `method`, `procedure`, and Boolean
+  `allow_not_applicable`. IDs are bounded plain identifiers. Reused scan hashes across states
+  are rejected; distinct hashes still do not prove distinct states or genuine test execution.
+- Manual ledger: `format_version: "aau-accessibility-manual/1.0"`, matching `plan_sha256`, and
+  `records`. Each record has `state_id`, `check_id`, `reviewer_id`, `result`, and
+  `evidence_sha256` (a lowercase SHA-256 or null). Results are exactly `reported_pass`,
+  `reported_fail`, `not_tested`, or `reported_not_applicable`. Duplicate/unplanned records are
+  rejected, not majority-voted or silently dropped. Omitted records remain missing.
+- The flat source directory contains expected scan-hash `.json` files and ledger-declared
+  note-hash `.bin` files. No other files, nested directories or symlinks are accepted. A declared
+  file may be missing or have changed bytes: that remains a diagnostic gap, not a repaired
+  filename. Each file is limited to 2 MB. Notes are opaque bytes, never rendered or executed.
+
+All four native arrays (`violations`, `incomplete`, `passes`, `inapplicable`) must be present.
+Every interpreted category is retained, including rules outside the requested list. A rule can
+appear in several categories for different nodes; those occurrences are not pooled into unique
+tests or a pass percentage. Missing requested rules are unknown. Unsupported engine versions
+and URL mismatches leave the scan uninterpreted. Malformed JSON/rule structures are invalid input.
+Native context and unprojected fields remain in the original source; no source HTML, help URL
+or note content is inserted into the offline review page.
+
+### Interpret the two separate axes
+
+`recording_coverage` reports missing/changed scans, missing requested rules, missing/not-tested
+manual checks, missing/changed notes, and not-applicable outcomes that the plan did not allow.
+`recorded_outcomes` separately preserves interpreted violations/incomplete results and reported
+manual failures. Complete recordings can contain failures; an absence of interpreted adverse
+outcomes can coexist with essential missing evidence.
+
+Exit **0** means no gaps or adverse recorded outcomes under this limited plan; **1** means a
+completed diagnostic with gaps or adverse outcomes; **2** means invalid input/replay. Verify
+recomputes every derived byte and preserves the same 0/1 result. Demo exits 0 for creation of its
+contrasting examples, not successful accessibility outcomes. Every report says
+`conformance_decision: "not_assessed"`.
+
+The packet retains the original plan, ledger, supplied scan/note files, `report.json`, script-free
+`review.html`, and complete hash manifest. Keep the full packet and matching trusted harness.
+Matching note bytes do not establish that a note supports a claimed result. Reviewers must still
+inspect content, methodology, expertise, actual state/build/environment, omissions and
+assistive-technology task results. Rule presence does not prove complete node coverage. The tool
+does not authenticate people, collect contact details, grant access, sanitize or sign evidence,
+or authorize disclosure. Raw evidence can be sensitive; .bin names do not make content safe.
+
+Research checked December 1, 2026: [Section508.gov's test-report guidance](https://www.section508.gov/test/elements-of-an-accessibility-test-report/)
+calls for product/version, scope, methods, environment and detailed findings, and distinguishes
+test reports from ACRs. [Deque's API documentation](https://www.deque.com/axe/core-documentation/api-documentation/)
+states that axe checks rendered content and hidden regions must be exposed and tested again.
+**Our engineering inference:** preserve declared page states and separate manual evidence from
+automated results. This bounded aid does not replace an agency's approved methodology or the
+essential elements of its official test report.
+
 ## Review garak security-scan evidence without running a scanner
 
 `aau garak-review` reviews a native JSONL recording against an independently pinned receiving-team

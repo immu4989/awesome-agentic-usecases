@@ -85,6 +85,12 @@ ENTRIES = (
            ['aau', 'garak-reproducer', 'demo'], 'Compare minimized diagnostics and their retained missingness/outcomes; inspect every exported file.',
            'Minimization is not anonymization or sharing approval; counts and equality patterns may remain sensitive.',
            'harness/README.md#reproduce-a-scan-review-failure-without-copying-original-payloads'),
+    _entry('accessibility-evidence', 'What accessibility findings and manual-test evidence remain unresolved?', 'accessibility manual evidence keyboard missing disability',
+           'Native axe-core 4.14.1 recordings, a manual result ledger and original supporting note files.',
+           'Independently approve and pin the page-state/rule/manual-check plan and exact scan bytes.',
+           ['aau', 'accessibility-review', 'demo'], 'Compare a clean scan with manual failure, missing tests, missing notes and unrequested violations.',
+           'Matching bytes are not adequate test evidence, authenticated people, genuine page states or accessibility conformance.',
+           'harness/README.md#review-automated-and-manual-accessibility-evidence-together'),
     _entry('accessibility', 'How are the offline reports checked for keyboard use and automated accessibility findings?', 'accessibility keyboard disability reports section508 browser',
            'Trusted generated synthetic fixtures, an approved checkout, Node, pinned test dependencies and Chromium.',
            'Review the test inventory, exact dependency lock and engine version; preserve incomplete results.',
@@ -132,6 +138,8 @@ def _run_demo(identity, directory):
         from .garak_compare_demo import create_demo
     elif identity == 'share-diagnostic':
         from .garak_reproducer import create_demo
+    elif identity == 'accessibility-evidence':
+        from .accessibility_demo import create_demo
     else:
         raise ValueError('workflow_demo_not_available')
     create_demo(directory)
