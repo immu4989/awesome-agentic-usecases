@@ -11,6 +11,13 @@ cost-scope transparency; it does not substitute for independent reproductions or
 
 ## What leading teams are doing
 
+December 1 native-format follow-up: [OpenACR claim intake](harness/README.md#review-native-openacr-vendor-claims-without-assuming-conformance)
+retains original YAML and separately pinned catalog data. Receiver-selected chapter/criterion/component
+coverage exposes missing and disabled claims even when an otherwise valid document contains no
+test results. The optional parser has explicit setup, bounded YAML checks, native fixtures and a
+separate no-index installation probe. This is not official schema validation or evidence that
+vendor claims are true; the core offline kit's dependency-free profile is unchanged.
+
 December 1 handoff follow-up: [source-bound accessibility review](harness/README.md#link-accessibility-declarations-to-the-original-report)
 connects declared manual evidence to separately replayed SCRT originals. Closed state/check selectors
 prevent arbitrary path selection; missing or altered evidence cannot satisfy a requested relationship.

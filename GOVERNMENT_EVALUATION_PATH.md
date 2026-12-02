@@ -69,6 +69,13 @@ synthetic run verifies the mechanism, not mission suitability or deployment auth
 
 ## Follow one mission through the evidence
 
+For machine-readable vendor accessibility declarations, the optional
+[native OpenACR review](harness/README.md#review-native-openacr-vendor-claims-without-assuming-conformance)
+checks a receiving census against original YAML and a separately pinned catalog. It exposes
+omissions and adverse declarations but does not verify the underlying tests. PyYAML 6.0.4 needs
+separate approved installation; it is not included in the base offline kit. An ACR claim is not
+a substitute for independent evaluation, qualified review, or agency acceptance authority.
+
 | Question | Existing capability | What still requires accountable human review |
 |---|---|---|
 | What decision and affected users are in scope? | [Federal Mission Assurance](federal-mission-assurance/) and [Pilot Launch Pack](federal-pilot-kit/pilot-launch/) | Intended use, prohibited decisions, responsible roles, data permissions, appropriate impact determination |

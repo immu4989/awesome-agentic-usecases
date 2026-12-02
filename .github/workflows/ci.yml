@@ -59,6 +59,11 @@ jobs:
           cp harness/tools/check_bagit_transfer.py "$bag_probe/check_bagit_transfer.py"
           cd "$bag_probe"
           env -i PATH=/usr/bin:/bin LANG=C.UTF-8 "$bag_probe/venv/bin/python" "$bag_probe/check_bagit_transfer.py" --out "$bag_probe/results"
+      - name: Verify optional native OpenACR intake with a hash-locked local parser wheel
+        # Separate optional dependency; the core offline kit remains dependency-free.
+        run: |
+          python -m pip download --only-binary=:all: --require-hashes --no-deps --disable-pip-version-check -r harness/compatibility/openacr/requirements.txt --dest "$RUNNER_TEMP/openacr-parser"
+          python harness/tools/smoke_openacr_wheel.py "$RUNNER_TEMP"/aau-offline-dist/aau_harness-*.whl "$RUNNER_TEMP"/openacr-parser/pyyaml-*.whl
       - name: Exercise pinned native garak report components without live targets
         run: |
           garak_probe=$(mktemp -d "$RUNNER_TEMP/aau-garak-probe.XXXXXX")

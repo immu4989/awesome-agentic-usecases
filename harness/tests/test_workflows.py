@@ -83,7 +83,7 @@ def test_search_and_show_work_outside_checkout_and_never_run_a_demo(tmp_path, mo
     assert list(tmp_path.iterdir()) == []
 
 
-@pytest.mark.parametrize('identity', ['accessibility', 'unknown', '../../escape', 'os.system'])
+@pytest.mark.parametrize('identity', ['accessibility', 'vendor-claims', 'unknown', '../../escape', 'os.system'])
 def test_checkout_only_or_unknown_demo_never_creates_output(tmp_path, identity):
     assert main(['workflows', 'demo', identity, '--out', str(tmp_path / 'output')]) == 2
     assert not (tmp_path / 'output').exists()

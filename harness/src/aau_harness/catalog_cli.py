@@ -312,6 +312,8 @@ def build_parser() -> argparse.ArgumentParser:
                    help="retain automated findings, manual outcomes and missing accessibility evidence separately")
     sub.add_parser("scrt-review", add_help=False,
                    help="review saved SCRT test records without adopting summary conformance labels")
+    sub.add_parser("openacr-review", add_help=False,
+                   help="review native OpenACR YAML claims with an independently pinned catalog (optional extra)")
     sub.add_parser("garak-review", add_help=False,
                    help="review recorded garak scan coverage and summary counts without executing scanner code")
     sub.add_parser("garak-compare", add_help=False,
@@ -546,6 +548,9 @@ def main(argv: list[str] | None = None) -> int:
     if raw_args and raw_args[0] == "scrt-review":
         from .scrt_review import main as scrt_main
         return scrt_main(raw_args[1:])
+    if raw_args and raw_args[0] == "openacr-review":
+        from .openacr_review import main as openacr_main
+        return openacr_main(raw_args[1:])
     if raw_args and raw_args[0] == "garak-review":
         from .garak_review import main as garak_review_main
         return garak_review_main(raw_args[1:])

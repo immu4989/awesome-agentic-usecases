@@ -85,6 +85,12 @@ ENTRIES = (
            ['aau', 'garak-reproducer', 'demo'], 'Compare minimized diagnostics and their retained missingness/outcomes; inspect every exported file.',
            'Minimization is not anonymization or sharing approval; counts and equality patterns may remain sensitive.',
            'harness/README.md#reproduce-a-scan-review-failure-without-copying-original-payloads'),
+    _entry('vendor-claims', 'Which required OpenACR vendor claims are missing, disabled or adverse?', 'openacr vendor claims accessibility procurement yaml',
+           'Original OpenACR YAML, a separately pinned catalog and receiving census; approved optional PyYAML 6.0.4 installation.',
+           'Independently retain the receiving-plan and catalog pins; justify required criterion/component slots.',
+           None, 'After explicit optional setup, run aau openacr-review demo --out NEW_DIRECTORY and inspect all eight contrasts.',
+           'Claims and remarks are not test evidence or conformance; source authenticity, applicability and human acceptance remain unresolved.',
+           'harness/README.md#review-native-openacr-vendor-claims-without-assuming-conformance', runnable=False),
     _entry('scrt-evidence', 'What do existing SCRT test records leave unresolved?', 'scrt accessibility government manual records missing import',
            'An original SCRT JSON report and an independently reviewed test-condition/count intake plan.',
            'Retain the exact plan pin; review product, scope, conditions, expected issue counts and applicability permissions.',
@@ -161,6 +167,9 @@ def render_entry(entry):
     if entry['installed_demo_available']:
         lines.extend(['', f'Try: aau workflows demo {entry["id"]} --out NEW_DIRECTORY',
                       'Native alternative: ' + ' '.join(entry['native_demo_command']) + ' --out NEW_DIRECTORY'])
+    elif entry['id'] == 'vendor-claims':
+        lines.extend(['', 'Optional-tooling guide: follow explicit setup in the documentation, then use the native command. '
+                      'This finder does not install dependencies or create this optional walkthrough.'])
     else:
         lines.extend(['', 'Checkout-only workflow: follow the documentation; nothing is installed or executed automatically.'])
     return '\n'.join(lines) + '\n\n' + BOUNDARY

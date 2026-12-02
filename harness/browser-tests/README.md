@@ -9,7 +9,7 @@ screen-reader test, or evidence that users with disabilities have evaluated the 
 From a trusted current checkout, with approved Python tooling and Node.js 20+:
 
 ```bash
-python -m pip install -e harness
+python -m pip install -e 'harness[openacr]'
 npm ci --prefix harness/browser-tests --ignore-scripts --no-audit --no-fund
 harness/browser-tests/node_modules/.bin/playwright install chromium --only-shell
 python harness/tools/make_report_accessibility_fixtures.py --out /tmp/aau-report-fixtures
@@ -35,7 +35,7 @@ actual browser and Playwright versions, tested widths, scroll count, and rejecte
 
 ## Tested scope
 
-Fifty-two reports cover policy failures and passing results, cohort regressions, diagnostic dossiers,
+Fifty-five reports cover policy failures and passing results, cohort regressions, diagnostic dossiers,
 operating-budget gates, candidate matrices, retry evidence, reference labels, condition coverage,
 incomplete Inspect and Promptfoo evidence, source-retaining Promptfoo policy handoffs, paired grader changes, candidate-family uncertainty, paired-system comparisons, evidence indexes,
 including native-source missing-conversion and unavailable-context deliveries,
@@ -48,6 +48,7 @@ their three payload-minimized synthetic scan-review counterparts,
 input-pinned scan comparisons with new hits, lost evidence, and changed prompts,
 combined accessibility evidence with recorded passes, manual failures and missing notes,
 SCRT intake with positive-summary failures, untested results and legitimate multiple issues,
+OpenACR declarations with supports labels, disabled chapters and conflicting duplicate claims,
 hypothetical evaluation designs (found, bounded-search failure, and benchmark withholding),
 and a long-identifier/HTML-escaping stress case. At widths of 1280 and
 320 CSS pixels, the checks exercise:

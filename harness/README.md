@@ -212,6 +212,128 @@ and [hash-checked, binary-only installation](https://pip.pypa.io/en/stable/topic
 this kit supports a narrow integrity/installation workflow, not SSDF conformance or a substitute
 for vulnerability review, producer verification, organizational approvals, or interpreter trust.
 
+## Review native OpenACR vendor claims without assuming conformance
+
+`aau openacr-review` reads original **OpenACR YAML** with a separately pinned catalog and an
+independently reviewed receiving census. It exposes missing criterion/component claims, disabled
+chapters, conflicting duplicates, unknown levels, missing remarks, partial support and non-support.
+A `supports` declaration is **not** a successful test or a conformance decision. This independent
+engineering diagnostic is not an official validator, ACR/VPAT, certification or procurement approval.
+
+### Explicit optional setup
+
+This feature requires **PyYAML 6.0.4**. It is not installed by the base package and is not bundled
+by the core offline kit. Use the current trusted checkout/local wheel, not the older public PyPI release:
+
+```bash
+python -m pip install -e 'harness[openacr]'
+aau workflows show vendor-claims
+aau openacr-review demo --out /tmp/openacr-examples
+aau openacr-review create reviewed-plan.json original-report.yaml approved-catalog.yaml \
+  --plan-sha256 "$INDEPENDENTLY_RETAINED_PLAN_SHA256" --out openacr-intake
+aau openacr-review verify openacr-intake --plan-sha256 "$INDEPENDENTLY_RETAINED_PLAN_SHA256"
+```
+
+The finder provides an optional-tooling guide; use the native command after explicit setup.
+Absent or unsupported parser versions return exit `2` with a dependency message, **not** a
+finding against the submitted report. No package is installed or downloaded automatically.
+
+For an approved restricted-network environment, prepare the matching platform's parser wheel
+on an authorized connected machine using the [binary-wheel hash lock](compatibility/openacr/requirements.txt):
+
+```bash
+python -m pip download --only-binary=:all: --require-hashes --no-deps \
+  -r harness/compatibility/openacr/requirements.txt --dest approved-parser-wheels
+```
+
+Review and transfer the wheel and trusted lock through your organization's approved process,
+retaining independent file hashes. After separately verifying/installing the core AAU kit in
+a fresh approved environment, explicitly install the optional parser without an index:
+
+```bash
+python -m pip --isolated install --no-index --no-deps --only-binary=:all: --require-hashes \
+  --find-links approved-parser-wheels -r requirements.txt
+python -m pip check
+```
+
+Here `requirements.txt` is the separately reviewed OpenACR parser lock, not the core kit lock.
+Keep optional files outside the core kit; its verifier intentionally rejects extra members.
+Wheel hashes bind downloaded artifacts, not publisher authenticity, security or agency approval.
+The core runtime receipt covers first-party Python files, not this third-party parser. No interpreter,
+OS dependencies, automatic installation permission or air-gap attestation is provided.
+
+Developers using Python 3.11+ can reproduce the optional installation test, after auditing the AAU wheel:
+
+```bash
+python harness/tools/smoke_openacr_wheel.py AUDITED_AAU_WHEEL APPROVED_PYYAML_WHEEL
+```
+
+This explicit probe creates a temporary environment, confirms absent-parser refusal, installs the
+local parser against the trusted hash lock with no index, and checks eight YAML demos and tampering.
+It is separate from the unchanged core offline-kit guarantee.
+
+### Receiving controls and native boundaries
+
+The plan has exactly `plan_version: "aau-openacr-plan/1.0"`, `product_name`, `product_version`,
+`catalog_id`, `catalog_sha256`, and `required`. Each required entry has `chapter_id`,
+`criterion_id`, `component_id`, and Boolean `allow_not_applicable`. For example:
+
+```json
+{
+  "chapter_id": "success_criteria_level_a",
+  "criterion_id": "1.1.1",
+  "component_id": "web",
+  "allow_not_applicable": false
+}
+```
+
+Select 1–500 unique slots independently of the supplier's delivered claims. The exact catalog
+SHA-256 must be reviewed and retained as part of the independently pinned plan. Every requested
+slot must exist in that catalog. Its identity is **chapter + criterion + component**, not just
+criterion number. `product.version` is checked independently from the document's revision `version`.
+No catalog is fetched by name or URL. A missing source `catalog` field is recorded as external
+selection, as the native tool permits; a conflicting source declaration is a finding.
+
+This bounded profile is based on [GSA/OpenACR at commit 86f890a](https://github.com/GSA/openacr/tree/86f890a07a2a193d2a9404fb57d2cc2d62a60a4f),
+schema 0.1.0/reference package 0.3.8. The [unchanged upstream YAML example and catalog](tests/fixtures/openacr/README.md)
+are covered by tests, with their notices retained. It does not claim full schema validation,
+all catalog/editor compatibility, or a complete implementation of YAML 1.2.
+
+YAML inputs are UTF-8, at most 500,000 bytes each, one mapping document, depth at most 40 and
+at most 40,000 parser events. Tags, directives, anchors, aliases, merge keys, duplicate keys and
+non-string mapping keys are rejected. Boolean chapter flags must be actual booleans; unquoted
+`yes`, `no`, `on`, `off` and date-like text remain strings. No report-defined constructors run.
+Catalogs allow at most 30 chapters, 500 criteria per chapter, 100 components/terms and 5,000
+expanded slots; reports retain at most 2,000 component declarations. Oversized input is rejected,
+not silently trimmed. The optional dependency must come from a trusted installation.
+
+### What the diagnostic does not decide
+
+All supplied component rows remain visible, including unrequested adverse claims. Unknown,
+not-evaluated, partially-supports and does-not-support levels trigger findings. Not-applicable
+requires explicit receiver permission and explanatory remarks, and is never added to supports.
+Missing/blank remarks are gaps; their presence alone does not prove adequate evidence.
+Disabled chapters cannot fulfill requested slots, even if they retain apparently positive rows.
+Duplicate component identities are retained and flagged rather than choosing a favorable label.
+No percentages, vendor rankings, implied independent tests or automatic procurement actions follow.
+
+Exit `0` means no findings under the limited declared controls, not accessible software. Exit `1`
+is a completed diagnostic with findings; exit `2` rejects input/replay or unavailable dependencies.
+The demo returns `0` for creating eight intentionally contrasting examples. Every report keeps
+`conformance_decision: "not_assessed"`. Original `source.yaml` and `catalog.yaml`, `plan.json`,
+`report.json`, `review.html` and `manifest.json` form the six-file replay packet.
+`source_row` is the zero-based flattened component ordinal, not a physical YAML line number.
+
+Contact details, original remarks, links, Markdown and other source metadata remain in the raw
+files without being rendered/executed. The projection is not anonymization or sharing approval.
+Keep private originals private. There is no automatic linkage to SCRT test evidence or evidence-index
+profile yet; claim-to-test mapping, compatible product scope and authentic testing require review.
+
+Research checked December 1, 2026: [Section508.gov links the OpenACR format](https://www.section508.gov/sell/acr/)
+and recommends [independent validation of vendor claims](https://www.section508.gov/buy/understand-claims/).
+The base upstream schema does not require a criterion census; our separately controlled completeness
+checks are an engineering inference, not a new government requirement or government endorsement.
+
 ## Review existing SCRT reports without re-entering test results
 
 `aau scrt-review` reads an original JSON export from the government-linked **Section 508
