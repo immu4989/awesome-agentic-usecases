@@ -66,6 +66,12 @@ platform outcomes when one fails, and at most two new matrix jobs run concurrent
 Explicit runner labels avoid automatic major-OS migration, but images and interpreter patch versions
 still change; they are not immutable machine images.
 
+The first Python 3.15 cell exposed an obsolete `build==1.3.0` argument-parser workaround before
+any wheel could be built. This matrix now pins `build==1.6.1`; the
+[upstream changelog](https://build.pypa.io/en/stable/changelog.html) records removal of the old
+Python 3.14 beta workaround and later Windows fixes. The platform job must still pass; changing
+a tool pin is not by itself evidence of compatibility. The older Linux/Python 3.12 job is separate.
+
 Each cell builds and audits source/wheel contents, then installs the trusted wheel with `--no-index
 --no-deps` into a fresh environment outside the checkout. Real CLI workflows check expected successful,
 diagnostic and rejected-input exits, original-source replay, wrong pins, overwrite refusal and

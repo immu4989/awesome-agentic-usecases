@@ -35,6 +35,8 @@ def test_audit_precedes_actual_fresh_installed_workflows():
     prepare = next(i for i, cmd in enumerate(commands) if 'pip download' in cmd)
     optional = next(i for i, cmd in enumerate(commands) if 'smoke_openacr_wheel.py' in cmd)
     assert audit < core < kit < prepare < optional
+    # build 1.3.0's argparse color workaround fails on Python 3.15 before building.
+    assert 'build==1.6.1' in commands[audit]
     assert '--require-hashes' in commands[prepare] and '--only-binary=:all:' in commands[prepare]
     assert 'harness/compatibility/openacr/requirements.txt' in commands[prepare]
     assert any('platform.machine()' in cmd and 'sys.version' in cmd for cmd in commands)
