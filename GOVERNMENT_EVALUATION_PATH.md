@@ -8,6 +8,12 @@ own acquisition, security, privacy, accessibility, records, and operational deci
 
 ## Start offline, with no agency data
 
+Use an approved, maintained interpreter. The package's legacy Python 3.10 compatibility floor
+does not mean that upstream still maintains that interpreter. The
+[installed-runtime matrix](harness/README.md#runtime-compatibility-checks) exercises fresh installations
+on selected maintained Python versions and Linux/Windows/macOS runners. Check the actual commit's
+job results and reproduce on your approved environment; this is not an all-platform support guarantee.
+
 If you are unsure which evidence tool fits the question, start with the
 [offline workflow finder](harness/README.md#find-an-evidence-workflow-by-the-question-you-need-to-answer):
 `aau workflows list`, `aau workflows find cost`, or `aau workflows show supplier-evidence`.
@@ -21,7 +27,7 @@ It separates preparation, independently checked transfer pins, explicit hash-loc
 and installed-source receipt comparison. It requires approved Python 3.11+ and pip/venv; it does
 not bundle the interpreter, grant installation permission, or attest an air gap.
 
-From a reviewed, trusted current checkout using Python 3.10 or newer:
+From a reviewed, trusted current checkout using an approved, maintained Python 3.11 or newer:
 
 ```bash
 pip install -e harness

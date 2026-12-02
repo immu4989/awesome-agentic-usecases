@@ -6,6 +6,7 @@ import hashlib
 import json
 import os
 from pathlib import Path
+import platform
 import shutil
 import subprocess
 import sys
@@ -19,6 +20,8 @@ def smoke(wheel: Path) -> None:
     wheel = wheel.resolve(strict=True)
     if not wheel.is_file() or not wheel.name.startswith("aau_harness-") or wheel.suffix != ".whl":
         raise ValueError("provide one locally built aau_harness wheel")
+    print(f"Installed core probe: Python {platform.python_version()}, {platform.system()}, {platform.machine()}.", flush=True)
+    commands_exercised = 0
     with tempfile.TemporaryDirectory(prefix="aau-installed-wheel-") as temporary:
         root = Path(temporary)
         environment = root / "venv"
@@ -30,11 +33,13 @@ def smoke(wheel: Path) -> None:
         env["PYTHONNOUSERSITE"] = "1"
 
         def run(args, expected=0):
+            nonlocal commands_exercised
             result = subprocess.run([str(value) for value in args], cwd=root, env=env,
                                     capture_output=True, text=True, timeout=60)
             if result.returncode != expected:
                 raise RuntimeError(f"installed-wheel command returned {result.returncode}, expected {expected}: "
                                    + result.stdout + result.stderr)
+            commands_exercised += 1
             return result.stdout
 
         run([python, "-I", "-m", "pip", "--isolated", "install", "--no-index", "--no-deps", "--disable-pip-version-check", wheel])
@@ -965,6 +970,7 @@ write_json(responses, Path('service-responses.json'))
         report["overall"]["cost"]["total_usd"] = 999
         report_path.write_text(json.dumps(report))
         run([cli, "evaluation-pack", "verify", repaired, "--require-recordings", "--require-diagnostics"], expected=2)
+    print(f"Installed core probe matched {commands_exercised} command expectations, including expected failures.")
     print("Installed wheel verified outside checkout: demos, conditional failure bounds, policy and operating budget outcomes, candidate matrices, recording/CSV/OTLP import, strict service-trace and other source-retaining handoffs, context review, overwrite refusal, and tamper rejection.")
 
 

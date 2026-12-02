@@ -93,6 +93,14 @@ proof of reference correctness. The linked guide records the primary sources and
 
 ## Next investments, in order
 
+December 1 runtime follow-up: [fresh installed-package compatibility checks](harness/README.md#runtime-compatibility-checks)
+reuse the substantial core and optional-native probes on selected maintained CPython branches,
+Windows and macOS, alongside the existing Linux/Python 3.12 suite. Runtime/platform details and
+real command outcomes stay in CI logs; a failed cell is not hidden by another cell's success.
+The installation guide distinguishes the legacy Python 3.10 metadata floor from upstream security
+maintenance and corrects the nonexistent Anthropic extra. This is maintainer-run integration coverage,
+not independent reproduction, all-platform support, or a substitute for a reviewed public release.
+
 November 30 onboarding follow-up: [Question-led offline workflow discovery](harness/README.md#find-an-evidence-workflow-by-the-question-you-need-to-answer)
 connects selected review questions to required inputs, receiving controls, interpretation limits and
 explicit packaged synthetic walkthroughs. It works outside a checkout without model calls, private data

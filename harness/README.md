@@ -21,12 +21,21 @@ For repository development:
 
 ```bash
 python -m pip install -e harness
-python -m pip install -e 'harness[dev]'  # plus pytest and ruff
+python -m pip install -e 'harness[dev]'  # pytest, ruff and the pinned optional YAML parser
 ```
 
-Requires Python 3.10+. The core uses only the standard library on Python 3.11+ (Python
-3.10 installs the small `tomli` compatibility package); the `anthropic` extra is only
-needed for the native Anthropic backend, and every other provider is reached over `urllib`.
+Use an approved, maintained **Python 3.11 or newer** interpreter for new evaluations.
+Package metadata retains a Python 3.10 compatibility floor (`tomli` supplies its missing TOML
+parser), but Python 3.10 reached upstream end-of-life on October 1, 2026. That legacy package
+floor is not a security-maintenance promise. The core uses only the standard library on 3.11+.
+The native Anthropic backend imports the separately installed `anthropic` SDK; there is no
+`anthropic` package extra in this checkout. Other provider backends use `urllib`.
+Source: [Python's version lifecycle](https://devguide.python.org/versions/), checked December 1, 2026.
+
+The public PyPI release and the current checkout are distinct. New evidence workflows documented
+below require the reviewed current checkout or its locally built wheel; no new public package
+release is implied by these instructions. Provider calls require separate configuration and may
+incur costs; the synthetic offline workflows do not require model credentials.
 
 Verify the install:
 
@@ -35,6 +44,58 @@ aau --help
 # From a repository clone:
 pytest harness/tests -q
 ```
+
+## Runtime compatibility checks
+
+The [CI workflow](../.github/workflows/ci.yml) now requests a separate **installed-package**
+matrix, rather than assuming that a passing Linux/Python 3.12 development environment proves
+portability. The existing core and optional-parser probes are reused, not replaced by a lighter
+import-only check:
+
+| Runner label | Python versions requested | Scope |
+| --- | --- | --- |
+| `ubuntu-24.04` | 3.11, 3.13, 3.14, 3.15 | Audited wheel, core workflows, offline kit, optional native intake and claim/test associations |
+| `windows-2025` | 3.12 | Same installed probes, including console entry points |
+| `macos-15` | 3.12 | Same installed probes |
+| Existing `ubuntu-latest` job | 3.12 | Full shared tests, lab checks, offline kit, native producer probes and browser checks |
+
+These are requested CI configurations, not a promise that every run passes. Consult the actual
+commit's **Installed package** jobs and final conclusions in [GitHub Actions](https://github.com/immu4989/awesome-agentic-usecases/actions/workflows/ci.yml).
+Each job records its actual interpreter, OS and architecture. `fail-fast: false` preserves other
+platform outcomes when one fails, and at most two new matrix jobs run concurrently.
+Explicit runner labels avoid automatic major-OS migration, but images and interpreter patch versions
+still change; they are not immutable machine images.
+
+Each cell builds and audits source/wheel contents, then installs the trusted wheel with `--no-index
+--no-deps` into a fresh environment outside the checkout. Real CLI workflows check expected successful,
+diagnostic and rejected-input exits, original-source replay, wrong pins, overwrite refusal and
+tampering. Each cell also exercises the complete nine-file offline kit, hash-locked installation,
+and installed-source receipt comparison. The optional PyYAML wheel is prepared separately with its existing approved hash lock;
+a second fresh environment proves absence refusal before installation and checks eight native-intake
+and eight explicit claim/test association examples afterward. No parser is bundled into the core.
+
+Run the same probes locally on an approved Python 3.11+ environment after building and auditing
+the current wheel; see the [offline kit's source/wheel audit](#prepare-an-offline-installation-kit)
+and [optional installation recipe](#review-native-openacr-vendor-claims-without-assuming-conformance):
+
+```bash
+python harness/tools/smoke_installed_wheel.py /approved/local/aau_harness-VERSION-py3-none-any.whl
+python harness/tools/smoke_openacr_wheel.py /approved/local/aau_harness-VERSION-py3-none-any.whl /approved/local/pyyaml-MATCHING_PLATFORM.whl
+```
+
+Replace example paths with reviewed local artifacts. On Windows, the probes select `Scripts/python.exe`
+and the actual `aau.exe` entry point; no activation script is required. Preparation of interpreters,
+build tools, runner images and parser wheels can use a network. No-index probe installation is not
+an OS-enforced air gap or a supply-chain security attestation.
+
+This matrix does **not** test every use case, provider SDK, browser, OS release, architecture,
+Python implementation, free-threaded build, or real agency environment. Python 3.10 is not in the
+maintained-runtime matrix. Package metadata is unchanged for existing users; no compatibility is
+silently removed. Independent reproduction and authorized first-time-user studies remain open.
+
+Research basis: [Python recommends recreating virtual environments rather than moving them](https://docs.python.org/3/library/venv.html),
+and [GitHub documents the available runner labels and their changing images](https://github.com/actions/runner-images#available-images).
+The matrix is our integration check, not endorsement by either project or evidence of government adoption.
 
 ## Find an evidence workflow by the question you need to answer
 
