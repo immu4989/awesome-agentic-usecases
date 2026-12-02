@@ -11,6 +11,12 @@ cost-scope transparency; it does not substitute for independent reproductions or
 
 ## What leading teams are doing
 
+December 1 handoff follow-up: [source-bound accessibility review](harness/README.md#link-accessibility-declarations-to-the-original-report)
+connects declared manual evidence to separately replayed SCRT originals. Closed state/check selectors
+prevent arbitrary path selection; missing or altered evidence cannot satisfy a requested relationship.
+Constructed disagreement cases retain a manual pass assertion beside the cited report's failure.
+This checks delivery and citation identity, not judgment correctness, conformance, or shared scope.
+
 December 1 interoperability follow-up: [SCRT report intake](harness/README.md#review-existing-scrt-reports-without-re-entering-test-results)
 reads existing government-linked tool exports rather than requiring re-entry of test outcomes.
 Three actual native serializer fixtures distinguish reported passes, failures, applicability,

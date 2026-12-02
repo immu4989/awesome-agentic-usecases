@@ -664,6 +664,19 @@ write_json(responses, Path('service-responses.json'))
             index_pin = hashlib.sha256((index_packet / "request.json").read_bytes()).hexdigest()
             run([cli, "evidence-index", "verify", index_packet, "--request-sha256", index_pin], expected=expected)
         complete_index = root / "evidence-index-demo/complete-with-failed-policy"
+        for variant, expected in (("linked-recorded-failure", 0), ("substituted-report", 1),
+                                  ("missing-cited-report", 1), ("changed-cited-bytes", 1),
+                                  ("missing-scrt", 1), ("unknown-check", 1)):
+            packet = root / "evidence-index-demo" / ("accessibility-" + variant)
+            pin = hashlib.sha256((packet / "request.json").read_bytes()).hexdigest()
+            run([cli, "evidence-index", "verify", packet, "--request-sha256", pin], expected=expected)
+            indexed = json.loads((packet / "report.json").read_bytes())
+            if indexed["decision_status"] != "not_assessed":
+                raise RuntimeError("accessibility index invented an approval")
+            if variant == "linked-recorded-failure":
+                native = indexed["items"][1]["native_report"]
+                if native["record_counts"]["reported_fail"] != 1 or native["conformance_decision"] != "not_assessed":
+                    raise RuntimeError("accessibility delivery erased its recorded failure")
         for exporter in ("inspect", "promptfoo"):
             for variant in ("linked-source", "policy-context-gap", "rejected-conversion", "substituted-source"):
                 packet = root / "evidence-index-demo" / f"{exporter}-{variant}"

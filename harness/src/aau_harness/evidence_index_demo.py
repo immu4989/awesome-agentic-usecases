@@ -113,6 +113,8 @@ def create_demo(directory):
             commands.append(f'aau evidence-index verify {variant} --request-sha256 {pin}  # exit {report["exit_code"]}')
     from .source_index_demo import add_examples
     commands.extend(add_examples(directory))
+    from .accessibility_index_demo import add_examples as accessibility_examples
+    commands.extend(accessibility_examples(directory))
     lines = ['# One handoff does not mean one approval', '',
              'Fixed synthetic packets only. No model, agency data, or measured public benefit.', '',
              '- complete-with-failed-policy: every packet verifies and candidate bytes match, but the policy fails.',
@@ -131,6 +133,14 @@ def create_demo(directory):
              '- EXPORTER-substituted-source: a valid diagnostic of another source cannot stand in for the reviewed source. Exit 1.',
              'Conversion and diagnostic pins are independently requested. Source equality alone is not mapping equality.',
              'A verified diagnostic never substitutes for a required conversion or produces an evaluation.', '',
+             'Six accessibility-* examples link a manual record to its original SCRT report:',
+             '- linked-recorded-failure: cited bytes match, but the SCRT failure remains visible. Exit 0 is delivery only.',
+             '  The constructed manual assertion disagrees; no judgment is endorsed or automatically reconciled.',
+             '- substituted-report: a valid report with different serialization fails the exact citation. Exit 1.',
+             '- missing-cited-report / changed-cited-bytes: the selected supporting bytes are unavailable. Exit 1.',
+             '- missing-scrt: opaque notes do not substitute for the requested native report review. Exit 1.',
+             '- unknown-check: an undeclared check cannot resolve to arbitrary supporting bytes. Exit 1.',
+             'These are constructed inputs, not native executions, actual human tests or conformance determinations.', '',
              'Only candidate data is bound across the three reviews. The policy uses a historical same-configuration',
              'baseline; the paired comparison uses a different system. No association between those baselines is asserted.', '',
              'Open only the generated top-level review.html after inspecting the files. Complete original member bytes,',

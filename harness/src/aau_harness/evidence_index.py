@@ -9,6 +9,7 @@ import tempfile
 
 from .agent_bom import AgentBomError, MAX_JSON_BYTES, digest, rendered
 from .eval_candidate_bounds import _document
+from .grader_review import _id
 from .inspect_pack import _capture
 from .intake_review import _read_request, _sha, review_intake, validate_request as validate_intake
 from .report_html import STYLE, table
@@ -24,7 +25,11 @@ ROLES = {'policy-review': {'baseline': 'baseline.json', 'candidate': 'candidate.
          'promptfoo-diagnostic': {'source': 'source.json', 'plan': 'plan.json'},
          'reference-review': {'plan': 'plan.json', 'reference': 'reference.json', 'grader-plan': 'grader-plan.json'},
          'grader-review': {'plan': 'plan.json', 'reference': 'reference.json', 'judgments': 'judgments.json'},
-         'grader-materials': {'plan': 'plan.json'}}
+         'grader-materials': {'plan': 'plan.json'},
+         'scrt-review': {'plan': 'plan.json', 'source': 'source.json'},
+         'accessibility-review': {'plan': 'plan.json', 'manual': 'manual.json'}}
+# These selectors address declared state/check IDs, never supplier-provided paths or code.
+SELECTORS = {'scan': {'state_id'}, 'manual-evidence': {'state_id', 'check_id'}}
 BOUNDARY = (
     'Receiver-defined evidence index, not an overall quality score, approved system, procurement decision, '
     'risk acceptance, compliance determination, government adoption, or deployment authorization. Verified '
@@ -39,6 +44,11 @@ BOUNDARY = (
     'A grader-materials item requires every declared rubric/case byte hash to match; a reproducible '
     'diagnostic with missing or mismatching materials does not satisfy that item. Matched materials '
     'do not establish authenticity, rubric validity, correct judgments, or permission to disclose. '
+    'Accessibility and SCRT diagnostics retain their own coverage gaps and recorded outcomes. '
+    'A matched manual-evidence binding only identifies the cited original bytes; it does not endorse '
+    'the manual judgment, map tests to each other, reconcile contradictory results, establish a common '
+    'product/build/scope, or determine WCAG or Section 508 conformance. Scan selectors identify retained '
+    'recordings, not genuine browser states. Missing or mismatching selected bytes never satisfy a binding. '
     'sharing a source does not imply sharing a mapping, and sharing evaluated scores does not identify '
     'the original log. A complete conversion is not score acceptance. No source code is re-executed for '
     'review. Missing and invalid required packets remain visible; no favorable fallback is substituted. '
@@ -105,12 +115,19 @@ def validate_request(raw, pin):
         endpoints = []
         for side in ('left', 'right'):
             point = binding[side]
-            if (not isinstance(point, dict) or set(point) != {'item_id', 'role'}
+            if (not isinstance(point, dict) or not {'item_id', 'role'} <= set(point)
                     or not isinstance(point['item_id'], str) or point['item_id'] not in items
-                    or not isinstance(point['role'], str)
-                    or point['role'] not in ROLES[items[point['item_id']]['profile']]):
+                    or not isinstance(point['role'], str)):
                 _fail('binding_endpoint_invalid')
-            endpoints.append((point['item_id'], point['role']))
+            profile = items[point['item_id']]['profile']
+            extra = SELECTORS.get(point['role']) if profile == 'accessibility-review' else None
+            if extra is not None:
+                if (set(point) != {'item_id', 'role', *extra}
+                        or any(not _id(point[k]) for k in extra)):
+                    _fail('binding_selector_invalid')
+            elif set(point) != {'item_id', 'role'} or point['role'] not in ROLES[profile]:
+                _fail('binding_endpoint_invalid')
+            endpoints.append((point['item_id'], tuple(sorted(point.items()))))
         key = tuple(sorted(endpoints))
         if endpoints[0][0] == endpoints[1][0] or key in seen:
             _fail('binding_self_reference_or_duplicate')
@@ -133,6 +150,20 @@ def _delivery(files, directories, request):
 
 def _verify_item(item, path):
     profile, controls = item['profile'], item['controls']
+    if profile in ('accessibility-review', 'scrt-review'):
+        if profile == 'accessibility-review':
+            from .accessibility_review import verify_pack
+        else:
+            from .scrt_review import verify_pack
+        native = verify_pack(path, plan_sha256=controls['plan_sha256'])
+        if profile == 'accessibility-review':
+            status = native['recording_coverage'] + '; ' + native['recorded_outcomes']
+        else:
+            counts = native['record_counts']
+            status = (f"recorded_failures: {counts['reported_fail']}; "
+                      f"unknown_or_not_tested: {counts['unknown'] + counts['not_tested']}; "
+                      f"diagnostic_findings: {len(native['findings'])}")
+        return native, True, 'accessibility_diagnostic_not_conformance', status
     if profile == 'grader-materials':
         from .grader_materials import verify_materials_pack
         native = verify_materials_pack(path, plan_sha256=controls['plan_sha256'])
@@ -176,11 +207,36 @@ def _verify_item(item, path):
     return native, True, 'coverage_diagnostic_not_quality', native['status']
 
 
+def _endpoint_label(point):
+    return ': '.join(point[k] for k in ('item_id', 'role', 'state_id', 'check_id') if k in point)
+
+
+def _selected_hash(point, row):
+    if row['verification_status'] != 'verified':
+        return None
+    role = point['role']
+    hashes = row['captured_files_sha256']
+    if row['profile'] != 'accessibility-review' or role not in SELECTORS:
+        return hashes.get(ROLES[row['profile']][role])
+    native = row['native_report']
+    rows = native['states'] if role == 'scan' else native['manual_checks']
+    match = next((r for r in rows if r['state_id'] == point['state_id']
+                  and (role == 'scan' or r['check_id'] == point['check_id'])), None)
+    if match is None:
+        return None
+    binding = match['source_binding' if role == 'scan' else 'note_binding']
+    if binding['status'] != 'matched':
+        return None
+    expected = binding['expected_sha256']
+    member = expected + ('.json' if role == 'scan' else '.bin')
+    return expected if hashes.get(member) == expected else None
+
+
 def render_review(report):
     rows = [(r['item_id'], r['profile'], r['purpose'], r['verification_status'].replace('_', ' '),
              r['native_outcome_kind'].replace('_', ' ') if r['native_outcome_kind'] else None,
              r['native_outcome_status'].replace('_', ' ') if r['native_outcome_status'] else None) for r in report['items']]
-    bindings = [(f'{r["left"]["item_id"]}: {r["left"]["role"]}', f'{r["right"]["item_id"]}: {r["right"]["role"]}',
+    bindings = [(_endpoint_label(r['left']), _endpoint_label(r['right']),
                  r['status'].replace('_', ' ')) for r in report['bindings']]
     return ('<!doctype html><html lang="en"><head><meta charset="utf-8">'
             '<meta name="viewport" content="width=device-width,initial-scale=1"><title>Receiver evidence index</title>'
@@ -239,13 +295,15 @@ def index_payloads(request_raw, delivered_files, delivered_directories, *, reque
     bindings = []
     for binding in request['bindings']:
         hashes = []
+        unverified = False
         for side in ('left', 'right'):
             point = binding[side]
             row = by_id[point['item_id']]
-            member = ROLES[row['profile']][point['role']]
-            hashes.append(row['captured_files_sha256'].get(member) if row['verification_status'] == 'verified' else None)
+            unverified |= row['verification_status'] != 'verified'
+            hashes.append(_selected_hash(point, row))
         bindings.append({**binding, 'left_file_sha256': hashes[0], 'right_file_sha256': hashes[1],
-                         'status': 'not_checked_unverified_item' if None in hashes else
+                         'status': 'not_checked_unverified_item' if unverified else
+                         'selected_member_unavailable' if None in hashes else
                          'matched' if hashes[0] == hashes[1] else 'mismatched'})
     verified = sum(r['verification_status'] == 'verified' for r in rows)
     complete = verified == len(rows) and all(r['status'] == 'matched' for r in bindings)
@@ -257,7 +315,7 @@ def index_payloads(request_raw, delivered_files, delivered_directories, *, reque
               'items': rows, 'bindings': bindings,
               'implementation_sha256': {name: digest(Path(__file__).with_name(name).read_bytes()) for name in (
                   'evidence_index.py', 'inspect_pack.py', 'intake_review.py', 'eval_candidate_bounds.py',
-                  'agent_bom.py', 'report_html.py', 'authority_html.py')}, 'boundary': BOUNDARY}
+                  'agent_bom.py', 'grader_review.py', 'report_html.py', 'authority_html.py')}, 'boundary': BOUNDARY}
     files = {'request.json': request_raw, 'report.json': rendered(report), 'review.html': render_review(report).encode(),
              **{f'evidence/{name}': raw for name, raw in delivered_files.items()}}
     directories = ['evidence', *[f'evidence/{name}' for name in sorted(delivered_directories)]]

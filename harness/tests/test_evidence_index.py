@@ -306,7 +306,7 @@ def test_cli_synthetic_outcomes_and_replay(tmp_path, capsys):
     assert main(['evidence-index', 'demo', '--out', str(directory)]) == 2
     for packet in sorted(p for p in directory.iterdir() if p.is_dir()):
         pin = digest((packet / 'request.json').read_bytes())
-        expected = 0 if packet.name == 'complete-with-failed-policy' or packet.name.endswith('-linked-source') else 1
+        expected = 0 if packet.name in ('complete-with-failed-policy', 'accessibility-linked-recorded-failure') or packet.name.endswith('-linked-source') else 1
         assert main(['evidence-index', 'verify', str(packet), '--request-sha256', pin]) == expected
         report = json.loads((packet / 'report.json').read_bytes())
         assert report['decision_status'] == 'not_assessed'

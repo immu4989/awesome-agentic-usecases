@@ -118,6 +118,12 @@ now preserves native rule results for the same reports at two widths and expande
 Violations and incomplete results both fail its bounded gate; inapplicable rules never count as passes.
 No result replaces an agency's manual assessment, assistive-technology tests, or acceptance authority.
 
+The [accessibility evidence handoff](harness/README.md#link-accessibility-declarations-to-the-original-report)
+can bind a declared manual check's original supporting bytes to a separately reviewed SCRT export.
+It detects missing, altered, and substituted citations while preserving each packet's findings.
+A verified delivery can still contain a failed test or a disputed manual assertion; the linkage
+does not establish common product scope, test equivalence, correct judgments, or conformance.
+
 ## Why this sequence
 
 [GAO's AI acquisition review](https://files.gao.gov/reports/GAO-26-107859/index.html)

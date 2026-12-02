@@ -6,6 +6,9 @@ const { pathToFileURL } = require('node:url');
 const { chromium } = require('playwright');
 
 const REPORTS = [
+  'evidence-index/accessibility-linked-recorded-failure/review.html',
+  'evidence-index/accessibility-changed-cited-bytes/review.html',
+  'evidence-index/accessibility-missing-scrt/review.html',
   'scrt-review/positive-summary-failure/review.html',
   'scrt-review/not-tested/review.html',
   'scrt-review/planned-multiple-issues/review.html',

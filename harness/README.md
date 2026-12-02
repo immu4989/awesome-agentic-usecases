@@ -4526,7 +4526,7 @@ its local wheel; not included in the currently documented PyPI 1.6.0 release.
 
 `aau evidence-index` assembles a **verified delivery index, not an approval score**. A receiving
 team declares which policy, paired-system, condition-coverage, native-source conversion,
-source-diagnostic, reference-label, grader-audit, and grader-material packets it needs, pins their control inputs, and explicitly binds members
+source-diagnostic, reference-label, grader-audit, grader-material, accessibility, and SCRT packets it needs, pins their control inputs, and explicitly binds members
 that must be identical across reviews.
 Missing submissions, invalid packets, changed controls, and mismatched bindings stay visible.
 A valid packet documenting a failed policy or a coverage gap is not confused with corrupt evidence.
@@ -4535,7 +4535,7 @@ A valid packet documenting a failed policy or a coverage gap is not confused wit
 aau evidence-index demo --out /tmp/my-evidence-index
 ```
 
-Read the generated guide and top-level `review.html` inside each of thirteen synthetic examples.
+Read the generated guide and top-level `review.html` inside each synthetic example.
 In `complete-with-failed-policy`, all three packets verify and share exactly the same candidate
 evaluation bytes, but the policy **fails**. Paired improvement and coverage cannot cancel that
 failure. Other examples retain missing coverage, a valid coverage packet for a different
@@ -4573,10 +4573,12 @@ Each required item has an `item_id`, `profile`, reviewable `purpose`, and exactl
 | `reference-review` | `controls.plan_sha256`: independently reviewed panel-plan byte hash | `plan` → `plan.json`; `reference` → `reference.json`; `grader-plan` → `grader-plan.json` |
 | `grader-review` | `controls.plan_sha256`: independently reviewed grader-plan byte hash | `plan` → `plan.json`; `reference` → `reference.json`; `judgments` → `judgments.json` |
 | `grader-materials` | `controls.plan_sha256`: independently reviewed grader-plan byte hash; every declared material must match | `plan` → `plan.json` |
+| `accessibility-review` | `controls.plan_sha256`: independently reviewed accessibility-plan byte hash | `plan`, `manual`; state-selected `scan` or state/check-selected `manual-evidence` |
+| `scrt-review` | `controls.plan_sha256`: independently reviewed SCRT-plan byte hash | `plan` → `plan.json`; `source` → original `source.json` |
 
 The outer request pin protects the entire nested policy request; its canonical internal hash is
 computed only after the outer pin is checked. No control pin is derived from the delivered packet.
-Only the ten allowlisted installed profile verifiers are routed; a request cannot supply a path, module,
+Only the allowlisted installed profile verifiers are routed; a request cannot supply a path, module,
 command, URL, fallback profile, or alternative verifier. Existing native verification requirements
 remain unchanged, including required budget/diagnostic controls and context checks.
 
@@ -4586,6 +4588,52 @@ receiver controls before their exact member-byte hashes are compared. No binding
 association is asserted**. Baselines need not be the same: the demo explicitly separates a
 historical same-configuration policy baseline from the other system in the paired comparison.
 Never assume a shared identity merely because two files have the same filename or scenario labels.
+
+#### Link accessibility declarations to the original report
+
+An opaque manual note does not substitute for a separately requested SCRT intake. Request both
+profiles with independently retained plan pins, then bind the cited check to the original report:
+
+```json
+{
+  "left": {
+    "item_id": "accessibility", "role": "manual-evidence",
+    "state_id": "form-error", "check_id": "keyboard-path"
+  },
+  "right": { "item_id": "scrt", "role": "source" }
+}
+```
+
+These IDs are selected from the declared state/check census, not filesystem paths. The check's
+supporting bytes must be present and match its recorded hash before comparison. A `scan` endpoint
+has exactly `item_id`, `role`, and `state_id`; it selects the matching original axe recording.
+Static endpoints still have only `item_id` and `role`. Selectors are accepted only for the
+`accessibility-review` profile. No arbitrary member names, hashes, URLs, commands, or imports are accepted.
+
+Both packets must replay. An absent state/check, missing citation, missing scan, or hash-mismatching
+selected content yields `selected_member_unavailable`, even if its parent diagnostic validly replays.
+Unverified parents yield `not_checked_unverified_item`; two available but unequal originals yield
+`mismatched`. Each fails delivery with exit `1`; unknown selector syntax or extra fields rejects
+the request with exit `2`. Changing a selector requires a newly reviewed request pin.
+
+The six `accessibility-*` demo folders exercise a linked recorded failure, a substituted report
+(only whitespace changed), missing supporting bytes, changed supporting bytes, a missing required
+SCRT packet, and an unknown check. `accessibility-linked-recorded-failure` returns delivery exit `0`
+while preserving a manual `reported_pass` declaration and the cited SCRT's recorded failure. Neither
+assertion is overwritten, reconciled, or endorsed. The top-level report shows native coverage/outcomes
+separately and retains the complete findings in `report.json`. There is no averaged accessibility score.
+
+Source equality establishes only a citation relationship. It does **not** establish that tests map
+to each other, cover the same product/version/build/scope, were actually performed, or justify the
+manual judgment. Both native conformance decisions and the index decision remain `not_assessed`.
+Keep private reports private: complete original note/report bytes remain in the delivery.
+
+This engineering connection is motivated by [Section508.gov's test-report guidance](https://www.section508.gov/test/elements-of-an-accessibility-test-report/)
+on related results, methods, scope, and machine-readable integration (checked December 1, 2026).
+It is not a complete implementation of that guidance, an ACR, an official test report, or evidence
+of government adoption. Qualified reviewers still determine applicable testing and acceptance.
+
+#### Preserve native-source relationships
 
 Source-linked examples, added November 25, 2026, cover **both Inspect and Promptfoo**:
 

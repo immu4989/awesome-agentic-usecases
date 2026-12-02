@@ -61,6 +61,20 @@ def smoke(project, sdist, wheel):
         changed_check.write_bytes(changed_check.read_bytes() + b' ')
         run([*cli, 'self-check', 'verify', self_check], expected=2)
         grader_demo = root / 'grader-handoff'
+        index_demo = root / 'accessibility-handoff'
+        run([*cli, 'evidence-index', 'demo', '--out', index_demo])
+        for variant, expected in (('linked-recorded-failure', 0), ('substituted-report', 1),
+                                  ('missing-cited-report', 1), ('changed-cited-bytes', 1),
+                                  ('missing-scrt', 1), ('unknown-check', 1)):
+            import hashlib
+            packet = index_demo / ('accessibility-' + variant)
+            pin = hashlib.sha256((packet / 'request.json').read_bytes()).hexdigest()
+            run([*cli, 'evidence-index', 'verify', packet, '--request-sha256', pin], expected=expected)
+            indexed = json.loads((packet / 'report.json').read_bytes())
+            if indexed['decision_status'] != 'not_assessed':
+                raise RuntimeError('offline accessibility index invented approval')
+            if variant == 'linked-recorded-failure' and indexed['items'][1]['native_report']['record_counts']['reported_fail'] != 1:
+                raise RuntimeError('offline accessibility index hid its native failure')
         run([*cli, 'grader-pack', 'demo', '--out', grader_demo])
         for name, expected in (('linked-false-passes', 0), ('missing-provenance', 1),
                                ('substituted-reference', 1), ('changed-grader-plan', 1)):
