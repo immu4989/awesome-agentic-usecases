@@ -6142,6 +6142,97 @@ a mock evaluation, and reports success only if all four pass.
 See [LIMITATIONS.md](../LIMITATIONS.md). The short version: worlds are synthetic, which buys
 exact ground truth and zero-cost reproduction and forfeits claims about production traffic.
 
+## Review SARIF deliveries without hiding suppressed or unavailable evidence
+
+An empty findings list is not enough to establish that analysis succeeded. `aau sarif-review`
+reads an original SARIF 2.1.0 file under independently selected receiving controls. It keeps
+failed/unknown execution, unavailable results, suppression declarations and baseline assertions
+visible in a replayable offline packet. It never runs a scanner, opens source files or URLs,
+fetches external properties, applies fixes, or uploads evidence.
+
+```bash
+aau workflows show sarif-evidence
+aau sarif-review demo --out /tmp/sarif-learning
+```
+
+Nine constructed deliveries contrast an empty recorded-success run with suppressed failures,
+failed empty runs, unavailable results, baseline-absent assertions, external results, missing runs,
+an extra failing run and repeated findings. These are synthetic examples, not real security tests.
+
+For real evidence, independently prepare and retain a receiving plan such as:
+
+```json
+{
+  "plan_version": "aau-sarif-review-plan/1.0",
+  "profile": "sarif-2.1.0-receiver-census/1.0",
+  "runs": [{
+    "run_index": 0,
+    "tool_name": "Your reviewed tool name",
+    "version_field": "version",
+    "tool_version": "Your reviewed version",
+    "automation_id": null,
+    "expected_invocations": 1,
+    "required_rule_ids": []
+  }]
+}
+```
+
+Runs are an exact, ordered census starting at index zero. `version_field` is `version` or
+`semanticVersion`; no fallback silently substitutes a different field. A non-null `automation_id`
+requires an exact declared automation identifier; null means that identifier is not constrained.
+`required_rule_ids` requests driver descriptor metadata only—it does **not** prove rules were
+enabled, executed, or applicable. A descriptor-free delivery can use an independently justified
+empty list, but it still needs the requested invocation evidence. Identity matches are declarations,
+not authentication of a project, build, scope, analysis target or execution.
+
+```bash
+aau sarif-review create receiving-plan.json original.sarif --out /path/to/new-packet \
+  --plan-sha256 INDEPENDENTLY_RETAINED_PLAN_SHA256
+aau sarif-review verify /path/to/new-packet \
+  --plan-sha256 INDEPENDENTLY_RETAINED_PLAN_SHA256
+```
+
+Use the independently retained lowercase 64-character plan hash; do not derive production trust
+from a supplier-controlled plan. Output paths must be new. The five members are `plan.json`,
+`source.sarif`, `report.json`, `review.html` and `manifest.json`. Verification recomputes the whole
+packet from original bytes and the supplied pin; rewriting manifest hashes does not approve edits.
+Use the dedicated command above, not `inspect-pack`, which does not route this profile.
+
+| Evidence | Receiving behavior |
+|---|---|
+| Missing/null results versus an empty array | Distinct states; unavailable results retain review needs |
+| Failed/unknown execution, error notifications, missing planned invocations | Kept even when there are no results; process exit codes are not substituted for execution-success evidence |
+| Duplicate result occurrences | Every row remains; no deduplication or majority vote |
+| Suppressed or baseline-absent results | Retained with their declarations; never treated as approved waivers or verified fixes |
+| Result levels | Shown as declared, without severity filtering or resolving configuration overrides |
+| Additional runs or mismatched metadata | Retained and flagged; a favorable run is not selected instead |
+| External property references | Flagged as unresolved; no network or filesystem resolution |
+
+Exit **0** means only `no_diagnostic_tripwires`; **1** means `review_required`; **2** rejects
+invalid controls, unsupported outer format, resource limits or failed replay. `security_decision`
+is always `not_assessed`. A reported failure, open result or requested human review is not a
+verified vulnerability; a reported pass is not proof of security. Severity is not a cross-tool score.
+The report retains zero-based run/result indexes and parsed-record hashes without rendering original
+messages, paths, fixes or snippets. Those originals remain in `source.sarif`: **full retention is not
+sanitization or permission to share**. Protect the complete packet and use a matching trusted harness.
+
+This bounded profile handles up to 20 runs, 100 invocations per run, 1,000 driver descriptors per run
+and 2,000 result occurrences overall, with existing two-megabyte member limits. Driver `ruleId` and
+`ruleIndex` references are interpreted; other rule references remain unresolved. It is not a complete
+SARIF validator, GitHub upload validator, vulnerability triage system or deployment gate.
+
+Research basis: [OASIS SARIF 2.1.0 plus Errata 01](https://docs.oasis-open.org/sarif/sarif/v2.1.0/sarif-v2.1.0.html),
+especially §§3.14.23, 3.20.14, 3.27.9, 3.27.23–24 and 3.35, distinguishes unavailable results,
+invocation success, result kinds, suppression metadata and baseline states. Our receiver tripwires
+are engineering choices, not OASIS endorsement or a conformance claim.
+[GitHub documents its own supported SARIF subset](https://docs.github.com/en/code-security/reference/code-scanning/sarif-files/sarif-support);
+acceptance there is not the contract of this offline reviewer.
+
+The [native fixture guide](compatibility/sarif/README.md) records two actual Ruff 0.16.0 formatter
+exports. Both omit invocation evidence and therefore remain incomplete under the example receiving
+requirement, including the export with no findings. This is bounded maintainer-run interoperability,
+not a real security assessment, independent reproduction or government adoption.
+
 ## Contributing and support
 
 Bugs and methodology corrections: [open an issue](https://github.com/immu4989/awesome-agentic-usecases/issues).

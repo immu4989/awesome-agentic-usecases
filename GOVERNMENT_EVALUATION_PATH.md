@@ -70,6 +70,11 @@ through their full native verifiers. Supply your independently retained plan fin
 or agency approval, and failed/unknown evidence remains visible. OpenACR routes need the explicit
 optional parser installation; the inspector makes no network requests or installation changes.
 
+For supplier static-analysis evidence, [SARIF receiving review](harness/README.md#review-sarif-deliveries-without-hiding-suppressed-or-unavailable-evidence)
+retains suppressed findings, failed execution and unavailable result arrays under a separately pinned
+receiving plan. It is an offline evidence diagnostic, not a security approval or verified vulnerability
+assessment. Try `aau workflows show sarif-evidence` before choosing required controls for your context.
+
 The [installation self-check](harness/README.md#check-an-installation-without-a-checkout) runs nine
 fixed synthetic behaviors, including expected failures, without a checkout or development dependencies
 after installation. Its small receipt records source hashes and closed result codes, not agency data;

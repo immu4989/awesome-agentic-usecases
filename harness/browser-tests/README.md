@@ -32,10 +32,14 @@ node harness/browser-tests/check-reports.cjs /tmp/aau-report-fixtures /tmp/aau-r
 
 Screenshots remain local unless a user separately chooses to publish them. The suite prints the
 actual browser and Playwright versions, tested widths, scroll count, and rejected negative controls.
+The optional screenshots include all three SARIF cases at both tested widths, with separate
+result-table images, so suppressed findings, failed empty runs, and repeated findings can also
+receive visual review. Narrow table images show the initial horizontal position; keyboard
+scrolling and reachability are exercised separately by the assertions.
 
 ## Tested scope
 
-Fifty-eight reports cover policy failures and passing results, cohort regressions, diagnostic dossiers,
+Sixty-one reports cover policy failures and passing results, cohort regressions, diagnostic dossiers,
 operating-budget gates, candidate matrices, retry evidence, reference labels, condition coverage,
 incomplete Inspect and Promptfoo evidence, source-retaining Promptfoo policy handoffs, paired grader changes, candidate-family uncertainty, paired-system comparisons, evidence indexes,
 including native-source missing-conversion and unavailable-context deliveries,
@@ -43,8 +47,9 @@ accessibility handoffs with linked failures, altered citations and missing SCRT 
 linked grader false passes and substituted reference-label deliveries,
 matched original grader materials and a changed-rubric delivery,
 repeated grader contradictions, consistent errors, and incomplete deliveries,
-garak scan hits, unfinished attempts, and inconsistent summaries,
-their three payload-minimized synthetic scan-review counterparts,
+garak scan hits, unfinished attempts, inconsistent summaries, and their three payload-minimized
+synthetic scan-review counterparts,
+SARIF deliveries with suppressed results, failed empty runs and repeated findings,
 input-pinned scan comparisons with new hits, lost evidence, and changed prompts,
 combined accessibility evidence with recorded passes, manual failures and missing notes,
 SCRT intake with positive-summary failures, untested results and legitimate multiple issues,
@@ -135,6 +140,13 @@ Local validation on November 30, 2026: axe-core 4.14.1, Playwright 1.62.1, and C
 violations and zero incomplete results. All five negative controls and both defense controls
 were observed. This is maintainer-run synthetic evidence on one browser/platform combination,
 not independent accessibility evaluation or evidence about a deployed government service.
+
+December 11 SARIF follow-up: the same pinned tool versions completed **166 viewport/state cases
+across 61 reports**, with zero violations and zero incomplete results, all five negative controls,
+and both defense controls observed. The separate keyboard run recorded **274 scroll checks** and
+detected all four deliberately broken controls. The new SARIF report cases cover suppressed
+findings, a failed empty run, and repeated findings. These checks assess the report presentation,
+not the security evidence supplied to the report or accessibility conformance.
 
 ## Manual evaluation still required
 

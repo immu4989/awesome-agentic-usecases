@@ -316,6 +316,8 @@ def build_parser() -> argparse.ArgumentParser:
                    help="review native OpenACR YAML claims with an independently pinned catalog (optional extra)")
     sub.add_parser("garak-review", add_help=False,
                    help="review recorded garak scan coverage and summary counts without executing scanner code")
+    sub.add_parser("sarif-review", add_help=False,
+                   help="review native SARIF deliveries without hiding failed executions or suppressed results")
     sub.add_parser("garak-compare", add_help=False,
                    help="compare input-pinned scan batches without hiding new hits or lost evidence")
     sub.add_parser("garak-reproducer", add_help=False,
@@ -554,6 +556,9 @@ def main(argv: list[str] | None = None) -> int:
     if raw_args and raw_args[0] == "garak-review":
         from .garak_review import main as garak_review_main
         return garak_review_main(raw_args[1:])
+    if raw_args and raw_args[0] == "sarif-review":
+        from .sarif_review import main as sarif_review_main
+        return sarif_review_main(raw_args[1:])
     if raw_args and raw_args[0] == "garak-compare":
         from .garak_compare import main as garak_compare_main
         return garak_compare_main(raw_args[1:])

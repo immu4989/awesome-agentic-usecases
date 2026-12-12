@@ -11,6 +11,14 @@ cost-scope transparency; it does not substitute for independent reproductions or
 
 ## What leading teams are doing
 
+Native security-exchange follow-up: [offline SARIF receiving review](harness/README.md#review-sarif-deliveries-without-hiding-suppressed-or-unavailable-evidence)
+adds a consumer for original static-analysis evidence alongside the existing SARIF exports.
+Receiver-pinned run/identity/invocation controls preserve failed execution, unavailable results,
+suppressed findings, baseline assertions and duplicate occurrences without fetching external data.
+Two actual Ruff formatter captures and constructed failure contrasts test the bounded contract.
+The linked guide records OASIS/GitHub sources and distinguishes engineering tripwires from schema
+conformance, valid detection, authentic execution, verified fixes, security approval or adoption.
+
 Unified-intake follow-up: the [receiving inspector](harness/README.md#receive-accessibility-evidence-through-the-same-inspector)
 now routes four accessibility packet families alongside its existing twelve evidence families.
 Each new route requires an independently retained receiving-plan fingerprint and preserves its

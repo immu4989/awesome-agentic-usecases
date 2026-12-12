@@ -96,6 +96,17 @@ def smoke(wheel: Path) -> None:
             if json.loads((packet / "report.json").read_bytes())["conformance_decision"] != "not_assessed":
                 raise RuntimeError("installed SCRT intake invented conformance")
         run([cli, "scrt-review", "verify", packet, "--plan-sha256", "0" * 64], expected=2)
+        run([cli, "workflows", "demo", "sarif-evidence", "--out", "sarif-learning"])
+        for name, expected in (("empty-recorded-success", 0), ("suppressed-failure", 1),
+                               ("failed-empty-run", 1), ("external-results", 1), ("mixed-duplicates", 1)):
+            packet = root / "sarif-learning/example" / name
+            pin = hashlib.sha256((packet / "plan.json").read_bytes()).hexdigest()
+            run([cli, "sarif-review", "verify", packet, "--plan-sha256", pin], expected=expected)
+            if json.loads((packet / "report.json").read_bytes())["security_decision"] != "not_assessed":
+                raise RuntimeError("installed SARIF review invented security approval")
+        run([cli, "sarif-review", "verify", packet, "--plan-sha256", "0" * 64], expected=2)
+        (packet / "source.sarif").write_bytes((packet / "source.sarif").read_bytes() + b" ")
+        run([cli, "sarif-review", "verify", packet, "--plan-sha256", pin], expected=2)
         run([cli, "garak-review", "demo", "--out", "garak-review"])
         for name, expected in (("complete-with-hit", 0), ("incomplete", 1), ("changed-summary", 1)):
             packet = root / "garak-review" / name

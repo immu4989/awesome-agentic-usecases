@@ -67,6 +67,12 @@ ENTRIES = (
            ['aau', 'evaluation-design', 'demo'], 'Inspect a found design, bounded-search failure and withheld benchmark inference.',
            'Assumptions, IID sampling, subgroup feasibility, actual executions and study permissions are not established.',
            'harness/README.md#plan-a-fixed-horizon-evaluation-before-spending-on-runs'),
+    _entry('sarif-evidence', 'Does a SARIF delivery preserve failed executions and suppressed findings?', 'security sarif static analysis suppression findings execution',
+           'Original SARIF 2.1.0 bytes and a receiving-team run, identity, invocation and descriptor plan.',
+           'Independently retain the receiving-plan pin; review scope and required execution evidence.',
+           ['aau', 'sarif-review', 'demo'], 'Compare empty recorded success with failed empty runs, suppressed failures and unavailable results.',
+           'Declared metadata is not authenticated execution, verified vulnerabilities, complete coverage or security approval.',
+           'harness/README.md#review-sarif-deliveries-without-hiding-suppressed-or-unavailable-evidence'),
     _entry('scan-evidence', 'Does a recorded security scan cover the requested attempts and reconcile its counts?', 'security scan garak coverage unknown evidence',
            'A bounded native garak JSONL log and receiving-team census/threshold plan.',
            'Approve and independently retain the exact scan-plan pin; do not infer it from the delivery.',
@@ -146,6 +152,8 @@ def _run_demo(identity, directory):
         from .eval_design_demo import create_demo
     elif identity == 'scan-evidence':
         from .garak_demo import create_demo
+    elif identity == 'sarif-evidence':
+        from .sarif_demo import create_demo
     elif identity == 'scan-change':
         from .garak_compare_demo import create_demo
     elif identity == 'share-diagnostic':

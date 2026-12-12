@@ -6,6 +6,9 @@ const { pathToFileURL } = require('node:url');
 const { chromium } = require('playwright');
 
 const REPORTS = [
+  'sarif-review/suppressed-failure/review.html',
+  'sarif-review/failed-empty-run/review.html',
+  'sarif-review/mixed-duplicates/review.html',
   'accessibility-claims/supports-and-pass/review.html',
   'accessibility-claims/mixed-issues/review.html',
   'accessibility-claims/unmapped-failure/review.html',
@@ -175,6 +178,9 @@ async function main() {
         assert.ok(parseFloat(await page.locator('.scroll').first().evaluate(el => getComputedStyle(el).outlineWidth)) >= 2);
         await page.emulateMedia({ forcedColors: 'none' });
         const screenshotName = {
+          'sarif-review/suppressed-failure/review.html': 'sarif-suppressed-failure',
+          'sarif-review/failed-empty-run/review.html': 'sarif-failed-empty-run',
+          'sarif-review/mixed-duplicates/review.html': 'sarif-mixed-duplicates',
           'public/budget-matrix/matrix.html': 'matrix', 'stress/review.html': 'stress',
           'paired-review/net-gain-with-regression/review.html': 'paired',
           'evidence-index/complete-with-failed-policy/review.html': 'evidence-index',
@@ -184,6 +190,14 @@ async function main() {
         if (screenshots && screenshotName) {
           await page.evaluate(() => window.scrollTo(0, 0));
           await page.screenshot({ path: path.join(screenshots, `${screenshotName}-${width}.png`) });
+          if (screenshotName.startsWith('sarif-')) {
+            const resultTable = page.getByRole('group', {
+              name: 'Scrollable table: Every supplied result occurrence; no severity or suppression filtering',
+              exact: true,
+            });
+            await resultTable.evaluate(el => { el.scrollLeft = 0; });
+            await resultTable.screenshot({ path: path.join(screenshots, `${screenshotName}-${width}-results.png`) });
+          }
         }
       }
     }
