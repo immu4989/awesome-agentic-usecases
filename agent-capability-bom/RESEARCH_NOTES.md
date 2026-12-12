@@ -99,6 +99,13 @@ conformance claim.
 
 ## Primary sources
 
+December 11, 2026 follow-up: the older CISA 2025 draft citation below is retained as research
+history, not the current SBOM baseline. The joint
+[2026 Minimum Elements](https://www.cyber.gov.au/publication/2026-minimum-elements-for-a-software-bill-of-materials-sbom)
+are available from official coauthor ASD's ACSC. They distinguish author/producer roles and
+address generation context and explicit unknowns; they do not create new requirements.
+The AABOM projection does not establish software inventory completeness or conformance to this guidance.
+
 - IETF, [RFC 8259: The JSON Data Interchange Format](https://www.rfc-editor.org/rfc/rfc8259.html), sections 4 and 6, December 2017.
 
 - NIST, [AI Agent Standards Initiative](https://www.nist.gov/artificial-intelligence/ai-agent-standards-initiative), updated 2026-08-14.

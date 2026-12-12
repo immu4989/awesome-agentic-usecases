@@ -10,6 +10,7 @@ from aau_harness.accessibility_demo import create_demo as accessibility_demo
 from aau_harness.scrt_demo import create_demo as scrt_demo
 from aau_harness.sarif_demo import create_demo as sarif_demo
 from aau_harness.openvex_demo import create_demo as openvex_demo
+from aau_harness.sbom_demo import create_demo as sbom_demo
 from aau_harness.openacr_demo import create_demo as openacr_demo
 from aau_harness.accessibility_claims_demo import create_demo as claims_demo
 from aau_harness.candidate_bounds_demo import create_demo as candidate_bounds_demo
@@ -50,6 +51,7 @@ def create_fixtures(directory):
     scrt_demo(directory / 'scrt-review')
     sarif_demo(directory / 'sarif-review')
     openvex_demo(directory / 'openvex-review')
+    sbom_demo(directory / 'sbom-review')
     openacr_demo(directory / 'openacr-review')
     claims_demo(directory / 'accessibility-claims')
     coverage_demo(directory / 'coverage')

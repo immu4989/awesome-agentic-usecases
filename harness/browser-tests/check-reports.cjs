@@ -9,6 +9,9 @@ const REPORTS = [
   'openvex-review/complete-unknown/review.html',
   'openvex-review/conflicting-claims/review.html',
   'openvex-review/stale-inherited/review.html',
+  'sbom-review/explicit-direct-lists/review.html',
+  'sbom-review/missing-leaf-row/review.html',
+  'sbom-review/duplicate-reference/review.html',
   'sarif-review/suppressed-failure/review.html',
   'sarif-review/failed-empty-run/review.html',
   'sarif-review/mixed-duplicates/review.html',
@@ -184,6 +187,9 @@ async function main() {
           'openvex-review/complete-unknown/review.html': 'openvex-complete-unknown',
           'openvex-review/conflicting-claims/review.html': 'openvex-conflicting-claims',
           'openvex-review/stale-inherited/review.html': 'openvex-stale-inherited',
+          'sbom-review/explicit-direct-lists/review.html': 'sbom-explicit-direct-lists',
+          'sbom-review/missing-leaf-row/review.html': 'sbom-missing-leaf-row',
+          'sbom-review/duplicate-reference/review.html': 'sbom-duplicate-reference',
           'sarif-review/suppressed-failure/review.html': 'sarif-suppressed-failure',
           'sarif-review/failed-empty-run/review.html': 'sarif-failed-empty-run',
           'sarif-review/mixed-duplicates/review.html': 'sarif-mixed-duplicates',
@@ -211,6 +217,14 @@ async function main() {
             });
             await statementTable.evaluate(el => { el.scrollLeft = 0; });
             await statementTable.screenshot({ path: path.join(screenshots, `${screenshotName}-${width}-statements.png`) });
+          }
+          if (screenshotName.startsWith('sbom-')) {
+            const inventoryTable = page.getByRole('group', {
+              name: 'Scrollable table: All recognized inventory occurrences and their scopes',
+              exact: true,
+            });
+            await inventoryTable.evaluate(el => { el.scrollLeft = 0; });
+            await inventoryTable.screenshot({ path: path.join(screenshots, `${screenshotName}-${width}-inventory.png`) });
           }
         }
       }

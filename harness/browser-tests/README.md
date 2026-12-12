@@ -32,15 +32,16 @@ node harness/browser-tests/check-reports.cjs /tmp/aau-report-fixtures /tmp/aau-r
 
 Screenshots remain local unless a user separately chooses to publish them. The suite prints the
 actual browser and Playwright versions, tested widths, scroll count, and rejected negative controls.
-The optional screenshots include all three SARIF and all three OpenVEX cases at both tested widths,
-with separate result/statement-table images. Suppressed findings, failed empty runs, repeated
+The optional screenshots include all three SARIF, OpenVEX and SBOM cases at both tested widths,
+with separate result/statement/inventory-table images. Suppressed findings, failed empty runs, repeated
 findings, unresolved declarations, conflicting claims, and stale inherited timestamps can also
-receive visual review. Narrow table images show the initial horizontal position; keyboard
+receive visual review, alongside explicit SBOM graphs, missing leaf rows and duplicate references.
+Narrow table images show the initial horizontal position; keyboard
 scrolling and reachability are exercised separately by the assertions.
 
 ## Tested scope
 
-Sixty-four reports cover policy failures and passing results, cohort regressions, diagnostic dossiers,
+Sixty-seven reports cover policy failures and passing results, cohort regressions, diagnostic dossiers,
 operating-budget gates, candidate matrices, retry evidence, reference labels, condition coverage,
 incomplete Inspect and Promptfoo evidence, source-retaining Promptfoo policy handoffs, paired grader changes, candidate-family uncertainty, paired-system comparisons, evidence indexes,
 including native-source missing-conversion and unavailable-context deliveries,
@@ -52,6 +53,7 @@ garak scan hits, unfinished attempts, inconsistent summaries, and their three pa
 synthetic scan-review counterparts,
 SARIF deliveries with suppressed results, failed empty runs and repeated findings,
 OpenVEX deliveries with unresolved declarations, conflicting claims and stale inherited timestamps,
+SBOM deliveries with explicit direct lists, absent leaf graph rows and colliding component references,
 input-pinned scan comparisons with new hits, lost evidence, and changed prompts,
 combined accessibility evidence with recorded passes, manual failures and missing notes,
 SCRT intake with positive-summary failures, untested results and legitimate multiple issues,
@@ -159,6 +161,16 @@ were also inspected locally. Native-to-receiver interoperability separately met 
 expectations**, alongside the pinned validator's **21/21 exporter/control expectations**. These
 are maintainer-run synthetic checks, not authenticated supplier evidence, verified fixes,
 independent accessibility evaluation, or government adoption.
+
+December 12 SBOM follow-up: **190 viewport/state cases across 67 reports** completed with no
+violations or incomplete results, all five negative controls and both defense controls observed.
+The keyboard suite recorded **316 scroll checks** and detected all four deliberate defects.
+The three added reports cover explicit direct dependency lists, a missing leaf graph row and
+colliding component references. Desktop/narrow screenshots and inventory-table views were inspected
+locally; the narrow tables retain their own horizontal scroll area. All twelve synthetic SBOM demo
+packets replayed against the tested implementation, and all eleven axe result-contract tests passed.
+These are report-presentation observations, not verification of supplier inventories, signatures,
+software identity, minimum-elements conformance or accessibility conformance.
 
 ## Manual evaluation still required
 

@@ -79,6 +79,12 @@ ENTRIES = (
            ['aau', 'openvex-review', 'demo'], 'Contrast complete declarations with wrong versions, stale dates, contradictory claims and duplicates.',
            'A complete fixed declaration is not verified remediation, authenticated supplier evidence or permission to suppress an alert.',
            'harness/README.md#review-openvex-assertions-without-treating-them-as-verified-fixes'),
+    _entry('sbom-evidence', 'Does a software inventory cover the requested product, lifecycle and dependency declarations?', 'sbom inventory software supply chain dependencies scope cyclonedx',
+           'Original CycloneDX 1.7 JSON and independently selected root identity, lifecycle, age and minimum component controls.',
+           'Retain the receiving-plan pin independently; decide which exact product and lifecycle evidence is needed.',
+           ['aau', 'sbom-review', 'demo'], 'Contrast explicit direct-dependency lists with missing graph entries, incomplete lists and ambiguous identities.',
+           'Complete declarations do not prove complete inventory, authentic software identity, secure dependencies or standards conformance.',
+           'harness/README.md#review-sbom-scope-without-turning-missing-dependencies-into-empty-lists'),
     _entry('scan-evidence', 'Does a recorded security scan cover the requested attempts and reconcile its counts?', 'security scan garak coverage unknown evidence',
            'A bounded native garak JSONL log and receiving-team census/threshold plan.',
            'Approve and independently retain the exact scan-plan pin; do not infer it from the delivery.',
@@ -162,6 +168,8 @@ def _run_demo(identity, directory):
         from .sarif_demo import create_demo
     elif identity == 'openvex-evidence':
         from .openvex_demo import create_demo
+    elif identity == 'sbom-evidence':
+        from .sbom_demo import create_demo
     elif identity == 'scan-change':
         from .garak_compare_demo import create_demo
     elif identity == 'share-diagnostic':

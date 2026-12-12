@@ -121,6 +121,22 @@ def smoke(wheel: Path) -> None:
         run([cli, "openvex-review", "verify", packet, "--plan-sha256", "0" * 64], expected=2)
         (packet / "source.openvex.json").write_bytes((packet / "source.openvex.json").read_bytes() + b" ")
         run([cli, "openvex-review", "verify", packet, "--plan-sha256", pin], expected=2)
+        run([cli, "workflows", "demo", "sbom-evidence", "--out", "sbom-learning"])
+        for name, expected in (("explicit-direct-lists", 0), ("legitimate-cycle", 0),
+                               ("same-purl-distinct-refs", 0), ("missing-leaf-row", 1),
+                               ("implicit-list", 1), ("duplicate-reference", 1),
+                               ("noncascading-composition", 1)):
+            packet = root / "sbom-learning/example" / name
+            pin = hashlib.sha256((packet / "plan.json").read_bytes()).hexdigest()
+            run([cli, "sbom-review", "verify", packet, "--plan-sha256", pin], expected=expected)
+            report = json.loads((packet / "report.json").read_bytes())
+            if any(report[key] != "not_assessed" for key in
+                   ("security_decision", "software_identity", "inventory_completeness",
+                    "signature_validation", "minimum_elements_conformance")):
+                raise RuntimeError("installed SBOM review invented validated inventory claims")
+        run([cli, "sbom-review", "verify", packet, "--plan-sha256", "0" * 64], expected=2)
+        (packet / "source.cdx.json").write_bytes((packet / "source.cdx.json").read_bytes() + b" ")
+        run([cli, "sbom-review", "verify", packet, "--plan-sha256", pin], expected=2)
         run([cli, "garak-review", "demo", "--out", "garak-review"])
         for name, expected in (("complete-with-hit", 0), ("incomplete", 1), ("changed-summary", 1)):
             packet = root / "garak-review" / name

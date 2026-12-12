@@ -546,6 +546,26 @@ jobs:
       - name: Preparation did not mutate the reviewed dependency lock
         run: git diff --exit-code harness/compatibility/openvex
 
+  sbom-interoperability:
+    name: Native SBOM receiving interoperability
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
+        with:
+          python-version: "3.12"
+      - name: Prepare an isolated checksum-pinned Syft producer
+        run: python harness/compatibility/sbom/prepare.py --out "$RUNNER_TEMP/sbom-tools"
+      - name: Capture only three fixed synthetic lockfile inventories
+        run: python harness/compatibility/sbom/capture.py --prepared "$RUNNER_TEMP/sbom-tools" --out "$RUNNER_TEMP/sbom-capture"
+      - name: Replay native scope gaps and independent receiving controls
+        run: PYTHONPATH=harness/src python harness/tools/check_sbom_receiver.py --capture "$RUNNER_TEMP/sbom-capture" --as-of "$(date -u +%Y-%m-%dT%H:%M:%SZ)" --out "$RUNNER_TEMP/sbom-receivers"
+      - name: Native production did not rewrite reviewed inputs
+        run: git diff --exit-code harness/compatibility/sbom harness/tests/fixtures/sbom
+
   installed-runtime:
     name: Installed package / ${{ matrix.os }} / Python ${{ matrix.python }}
     runs-on: ${{ matrix.os }}

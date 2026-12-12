@@ -6328,6 +6328,99 @@ accepted but unsupported fixed assertion, plus wrong-version, stale, wrong-autho
 contrasts. This is maintainer-run interoperability, not an independent supplier evaluation.
 This workflow is not evidence of government adoption, independent evaluation or public benefit.
 
+## Review SBOM scope without turning missing dependencies into empty lists
+
+`aau sbom-review` reviews an original CycloneDX 1.7 JSON software inventory against a
+receiving team's independently chosen product, lifecycle, freshness and minimum component
+requirements. It preserves the distinction between an unknown dependency graph and a
+supplier's explicit declaration of no direct dependencies. It does not scan software or
+decide whether a product is secure.
+
+```bash
+aau workflows show sbom-evidence
+aau sbom-review demo --out /tmp/sbom-learning
+```
+
+Twelve constructed contrasts include explicit lists, legitimate cycles and distinct references
+sharing a PURL, alongside missing lists, ambiguous references, dangling edges, mismatched root
+versions and non-cascading composition claims. The first three can return 0; none verifies the
+underlying software or grants acceptance.
+
+For real evidence, independently choose a receiving plan. This example is a starting shape,
+not a recommendation for your product or a standards conformance checklist:
+
+```json
+{
+  "plan_version": "aau-sbom-review-plan/1.0",
+  "profile": "cyclonedx-1.7-receiver-scope/1.0",
+  "expected_root": {
+    "name": "your-reviewed-product",
+    "version": "1.0.0",
+    "purl": "pkg:generic/your-reviewed-product@1.0.0",
+    "sha256": null
+  },
+  "accepted_lifecycle_phases": ["post-build"],
+  "as_of": "2026-12-12T00:00:00Z",
+  "max_age_seconds": 86400,
+  "required_component_purls": [],
+  "dependency_policy": "explicit-direct-lists"
+}
+```
+
+Replace the example controls before use. Root name and version compare exactly. Optional
+PURL and SHA-256 controls set to null are unconstrained, not verified. Component PURLs are
+an exact minimum subset, not proof of complete inventory, package equivalence, or version-range
+coverage. Authoring-tool components cannot satisfy product inventory requirements. Freshness
+uses the chosen `as_of`, never the machine clock. A custom lifecycle named `build` is not
+silently interpreted as the standard `build` phase.
+
+```bash
+aau sbom-review create receiving-plan.json original.cdx.json --out /path/to/new-packet \
+  --plan-sha256 INDEPENDENTLY_RETAINED_PLAN_SHA256
+aau sbom-review verify /path/to/new-packet \
+  --plan-sha256 INDEPENDENTLY_RETAINED_PLAN_SHA256
+```
+
+Keep the lowercase 64-character plan hash separately from the supplier delivery. The packet
+retains exact `plan.json` and `source.cdx.json` bytes alongside `report.json`, `review.html`
+and `manifest.json`. Verification independently rebuilds every member. Changing a source
+or report and repairing manifest hashes is not a valid replay. Use this dedicated verifier;
+`inspect-pack` does not route the SBOM profile.
+
+| Supplied inventory condition | Receiving interpretation |
+|---|---|
+| A component has no dependency graph entry | Unknown direct-dependency declaration, not an empty list |
+| A graph entry contains `ref` but omits `dependsOn` | A schema-permitted omission that does not meet this profile's explicit-list requirement |
+| A graph entry contains `dependsOn: []` | An explicit declaration of no direct dependencies, not proof that none exist |
+| Nested `components` | Assembly hierarchy, not inferred dependency edges |
+| A composition claims completeness for one reference | Retain that exact declared scope; do not extend it to descendants |
+| Duplicate references or repeated graph rows | Preserve every occurrence and ambiguity; do not overwrite or merge them |
+| Two distinct references share one PURL | Retain both occurrences; matching package identifiers alone are not reference collisions |
+| A dependency cycle | Retain a bounded witness; a cycle alone is not an invalid software inventory |
+
+Exit **0** means only no diagnostic tripwires in this bounded receiving profile. **1** means
+review is required; **2** rejects invalid controls, unsupported formats, resource bounds or
+failed replay. Neither exit 0 nor a declared complete composition establishes inventory
+completeness, authenticated software identity, signature validity, security, minimum-elements
+conformance, procurement acceptance or deployment authorization. This is not a full
+CycloneDX schema validator. No source URL, schema, signature, package or executable is fetched.
+The profile bounds inventory declarations across all roles to 1,000, reference declarations to
+4,000, dependency rows to 2,000, combined relationship entries to 5,000, compositions to 500,
+and JSON traversal to 50,000 nodes at depth 40. Each packet member is limited to two megabytes.
+Oversized inputs or outputs are rejected, never truncated. Uninterpreted scopes remain visible.
+
+The HTML report omits source narratives, but original SBOM bytes may contain internal names,
+paths, relationships and other sensitive information. Full retention is **not sanitization**
+or permission to share. Protect the complete packet and use a matching trusted harness.
+
+Research basis: the joint [2026 Minimum Elements for a Software Bill of Materials](https://www.cyber.gov.au/publication/2026-minimum-elements-for-a-software-bill-of-materials-sbom)
+discusses inventory scope and provenance; the guidance does not itself create new requirements.
+The [CycloneDX 1.7 JSON reference](https://cyclonedx.org/docs/1.7/json/) distinguishes lifecycle,
+assembly, dependency and composition declarations. Our exact-match controls and diagnostic
+tripwires are engineering choices, not official endorsement or a conformance assessment.
+The [native producer probe](compatibility/sbom/README.md) uses only small constructed lockfiles;
+maintainer-run interoperability does not establish independent evaluation or government adoption.
+
 ## Contributing and support
 
 Bugs and methodology corrections: [open an issue](https://github.com/immu4989/awesome-agentic-usecases/issues).

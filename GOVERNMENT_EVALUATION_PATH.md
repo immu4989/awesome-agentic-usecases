@@ -81,6 +81,12 @@ production impact even when a synthetic regression passes. The [native interoper
 tests a pinned upstream implementation separately from the checks that prevent unsupported status
 claims. Format acceptance alone must not close a vulnerability or suppress a finding.
 
+For software inventories, [SBOM scope review](harness/README.md#review-sbom-scope-without-turning-missing-dependencies-into-empty-lists)
+checks receiver-selected product identity, lifecycle, freshness and explicit dependency declarations.
+Missing graph entries remain unknown; nested assemblies and completeness claims do not silently
+fill those gaps. Try `aau workflows show sbom-evidence`. Matching declarations do not establish
+complete inventory, authenticated software, minimum-elements conformance or acquisition approval.
+
 For an incoming supplier declaration, [OpenVEX receiving review](harness/README.md#review-openvex-assertions-without-treating-them-as-verified-fixes)
 checks exact requested subjects and receiver-selected assertion age while retaining duplicates,
 conflicts and missing evidence. Use `aau workflows show openvex-evidence`. A complete declaration

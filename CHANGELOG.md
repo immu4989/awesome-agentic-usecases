@@ -2,6 +2,20 @@
 
 ## Unreleased
 
+- **Receiver-controlled software inventory review** — `aau sbom-review` retains original
+  CycloneDX 1.7 bytes and distinguishes unknown dependency entries, omitted lists, and explicit
+  empty lists. Exact root identity, lifecycle, freshness and minimum component controls remain
+  separate from unverified completeness claims. Replayed packets, constructed failure contrasts,
+  installed walkthroughs and a pinned native Syft probe support review without scanning user
+  software or claiming inventory completeness, security, standards conformance or agency adoption.
+
+- **Native security evidence without invented approvals** — source-retaining `aau sarif-review`
+  preserves failed executions and suppressed findings; `aau openvex-review` retains missing,
+  stale, repeated and contradictory product assertions. Fixture-only OpenVEX exporters now use
+  `under_investigation`, never infer production remediation from a synthetic pass, and are checked
+  against a pinned upstream validator. Structural acceptance remains distinct from verified
+  vulnerability status, trustworthy execution or permission to suppress an alert.
+
 - **Agency lifecycle-cost scenarios** — `aau lifecycle-cost` accounts for explicitly supplied
   implementation, model usage, infrastructure, human review, monitoring, assurance, and exit
   costs with exact fixed-point arithmetic. Unknown active rates keep totals unknown; known

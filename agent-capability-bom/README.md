@@ -535,7 +535,8 @@ shape; cross-reference, interval, and authority-subset invariants are enforced b
 
 The design starts from the current [NIST AI Agent Standards Initiative](https://www.nist.gov/artificial-intelligence/ai-agent-standards-initiative),
 the NCCoE [agent identity and authorization concept](https://www.nccoe.nist.gov/publications/other/accelerating-adoption-software-and-ai-agent-identity-and-authorization-concept),
-CISA's [2025 SBOM Minimum Elements](https://www.cisa.gov/resources-tools/resources/2025-minimum-elements-software-bill-materials-sbom),
+the joint [2026 SBOM Minimum Elements](https://www.cyber.gov.au/publication/2026-minimum-elements-for-a-software-bill-of-materials-sbom)
+published by CISA and its coauthors (replacing the earlier 2025 draft reference here),
 and CycloneDX [AI/ML-BOM](https://cyclonedx.org/capabilities/mlbom/) and
 [1.7 JSON Schema](https://github.com/CycloneDX/specification/blob/master/schema/bom-1.7.schema.json).
 The least-authority workflow is informed by NIST SP 800-53 AC-6 and NIST SP 800-207/207A, including
@@ -549,6 +550,13 @@ and SLSA's requirement to verify that an attestation subject matches the artifac
 local unsigned observation, not SSDF or SLSA conformance and not builder or deployment provenance.
 The AABOM is an experimental AAU profile, not a NIST, CISA, OWASP, Ecma, CycloneDX, SPDX, or
 government standard and not an assertion of conformance by those organizations.
+
+The 2026 guidance distinguishes the SBOM author from the component producer and states that it
+does not create new requirements. This AABOM's CycloneDX view remains a scope-limited projection,
+not a complete inventory of software contents or a minimum-elements conformance assessment.
+In particular, an omitted dependency-graph entry for a projected child must not be interpreted
+as proof that the child has no dependencies. The `aau:agent:generation-context` extension is not
+a substitute for a standard `metadata.lifecycles` declaration or proof of build-time collection.
 
 See the [premise-checked research notes](RESEARCH_NOTES.md) for the gap analysis, design decisions,
 transfer limits, and primary-source ledger.
