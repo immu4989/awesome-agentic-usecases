@@ -6421,6 +6421,55 @@ tripwires are engineering choices, not official endorsement or a conformance ass
 The [native producer probe](compatibility/sbom/README.md) uses only small constructed lockfiles;
 maintainer-run interoperability does not establish independent evaluation or government adoption.
 
+## Receive supplier security evidence without averaging away open findings
+
+`aau evidence-index` can receive separate SARIF, OpenVEX and SBOM review packets in one
+offline handoff. Each item retains its full native report, diagnostic exit code and unresolved
+assessment fields. A verified delivery may contain failed scan evidence, unverified vulnerability
+claims and incomplete inventory at the same time. It is not an overall security pass.
+
+```bash
+aau workflows show supplier-security
+aau evidence-index supplier-demo --out /tmp/supplier-evidence-learning
+```
+
+Three fixed synthetic contrasts show a complete delivery with open findings, missing inventory,
+and substitution of a different source inside an otherwise valid review packet. The example
+pins are generated from constructed test data, not production receiving authority.
+
+For a real handoff, choose each item under your receiving process. The existing evidence-index
+request accepts three additional closed profiles: `sarif-review`, `openvex-review`, and
+`sbom-review`. Each requires exactly these independently selected controls:
+
+```json
+{
+  "plan_sha256": "YOUR_INDEPENDENTLY_RETAINED_64_CHARACTER_LOWERCASE_HEX_PLAN_HASH",
+  "source_sha256": "YOUR_INDEPENDENTLY_RETAINED_64_CHARACTER_LOWERCASE_HEX_SOURCE_HASH"
+}
+```
+
+Replace both placeholders with actual reviewed byte hashes. The outer request hash binds the
+complete request, including those nested controls; do not derive receiving authority from
+supplier-controlled copies. Each original source is matched exactly, including whitespace.
+The named source members are `source.sarif`, `source.openvex.json` and `source.cdx.json`.
+Optional explicit bindings use the closed `plan` and `source` roles, never arbitrary paths.
+No equality or common product/build association is inferred across different formats.
+
+| Delivery | Index result |
+|---|---|
+| Every requested packet replays and matches both receiving pins | Delivery verified, even when a native review returns 1 |
+| A fully regenerated valid packet has different source bytes | Receiving controls not matched; retain its native report |
+| Source/report edited and only manifest hashes repaired | Verification failed; do not substitute another favorable packet |
+| Requested inventory packet absent | Keep the required item missing; other evidence does not fill its role |
+
+Use the existing `aau evidence-index create` and `verify` commands with an independently retained
+`--request-sha256`. Exit **0** means delivery verification only; **1** preserves missing, invalid
+or mismatched deliveries; **2** rejects invalid controls, bounds or replay. The six-packet,
+sixty-file and twenty-binding limits remain unchanged. Native security, remediation, claim,
+identity, completeness, signature and conformance assessments are never upgraded by the index.
+Source matching proves byte identity, not authenticity, relevance, supplier authority or truth.
+Protect the full handoff: original files and identifiers are retained, not sanitized.
+
 ## Contributing and support
 
 Bugs and methodology corrections: [open an issue](https://github.com/immu4989/awesome-agentic-usecases/issues).

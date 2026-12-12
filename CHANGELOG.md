@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- **Pinned supplier security evidence handoffs** — receive separate SARIF, OpenVEX and SBOM
+  review packets under independently controlled plan and source hashes. Preserve open findings,
+  missing inventory and unassessed decisions without averaging them into an overall pass.
+  A valid substituted source remains a receiving mismatch, even when its own review replays.
+
 - **Receiver-controlled software inventory review** — `aau sbom-review` retains original
   CycloneDX 1.7 bytes and distinguishes unknown dependency entries, omitted lists, and explicit
   empty lists. Exact root identity, lifecycle, freshness and minimum component controls remain

@@ -121,6 +121,19 @@ def smoke(wheel: Path) -> None:
         run([cli, "openvex-review", "verify", packet, "--plan-sha256", "0" * 64], expected=2)
         (packet / "source.openvex.json").write_bytes((packet / "source.openvex.json").read_bytes() + b" ")
         run([cli, "openvex-review", "verify", packet, "--plan-sha256", pin], expected=2)
+        run([cli, "workflows", "demo", "supplier-security", "--out", "supplier-learning"])
+        for name, expected in (("complete-with-open-findings", 0), ("missing-inventory", 1),
+                               ("substituted-source", 1)):
+            packet = root / "supplier-learning/example" / name
+            pin = hashlib.sha256((packet / "request.json").read_bytes()).hexdigest()
+            run([cli, "evidence-index", "verify", packet, "--request-sha256", pin], expected=expected)
+            report = json.loads((packet / "report.json").read_bytes())
+            if name == "complete-with-open-findings":
+                if [row["native_exit_code"] for row in report["items"]] != [1, 0, 1]:
+                    raise RuntimeError("installed supplier handoff lost its separate native diagnostics")
+                if any(row["native_report"]["security_decision"] != "not_assessed" for row in report["items"]):
+                    raise RuntimeError("installed supplier handoff invented security approval")
+        run([cli, "evidence-index", "verify", packet, "--request-sha256", "0" * 64], expected=2)
         run([cli, "workflows", "demo", "sbom-evidence", "--out", "sbom-learning"])
         for name, expected in (("explicit-direct-lists", 0), ("legitimate-cycle", 0),
                                ("same-purl-distinct-refs", 0), ("missing-leaf-row", 1),

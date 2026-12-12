@@ -87,6 +87,11 @@ Missing graph entries remain unknown; nested assemblies and completeness claims 
 fill those gaps. Try `aau workflows show sbom-evidence`. Matching declarations do not establish
 complete inventory, authenticated software, minimum-elements conformance or acquisition approval.
 
+For a combined delivery, [supplier security evidence handoffs](harness/README.md#receive-supplier-security-evidence-without-averaging-away-open-findings)
+retain the three native reviews separately under independent plan and source pins. Use
+`aau workflows show supplier-security`. Verified delivery is not a security pass or evidence
+that different formats describe the same product, build or operational scope.
+
 For an incoming supplier declaration, [OpenVEX receiving review](harness/README.md#review-openvex-assertions-without-treating-them-as-verified-fixes)
 checks exact requested subjects and receiver-selected assertion age while retaining duplicates,
 conflicts and missing evidence. Use `aau workflows show openvex-evidence`. A complete declaration

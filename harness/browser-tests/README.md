@@ -41,7 +41,7 @@ scrolling and reachability are exercised separately by the assertions.
 
 ## Tested scope
 
-Sixty-seven reports cover policy failures and passing results, cohort regressions, diagnostic dossiers,
+Seventy reports cover policy failures and passing results, cohort regressions, diagnostic dossiers,
 operating-budget gates, candidate matrices, retry evidence, reference labels, condition coverage,
 incomplete Inspect and Promptfoo evidence, source-retaining Promptfoo policy handoffs, paired grader changes, candidate-family uncertainty, paired-system comparisons, evidence indexes,
 including native-source missing-conversion and unavailable-context deliveries,
@@ -54,6 +54,7 @@ synthetic scan-review counterparts,
 SARIF deliveries with suppressed results, failed empty runs and repeated findings,
 OpenVEX deliveries with unresolved declarations, conflicting claims and stale inherited timestamps,
 SBOM deliveries with explicit direct lists, absent leaf graph rows and colliding component references,
+combined supplier handoffs with open findings, missing inventory and a substituted original source,
 input-pinned scan comparisons with new hits, lost evidence, and changed prompts,
 combined accessibility evidence with recorded passes, manual failures and missing notes,
 SCRT intake with positive-summary failures, untested results and legitimate multiple issues,
@@ -171,6 +172,13 @@ locally; the narrow tables retain their own horizontal scroll area. All twelve s
 packets replayed against the tested implementation, and all eleven axe result-contract tests passed.
 These are report-presentation observations, not verification of supplier inventories, signatures,
 software identity, minimum-elements conformance or accessibility conformance.
+
+December 12 supplier-handoff follow-up: **196 viewport/state cases across 70 reports** completed
+with no violations or incomplete results; all five negative and two defense controls remained
+effective. The keyboard suite recorded **322 scroll checks** and detected all four deliberate
+defects. Added reports distinguish complete delivery with open findings, missing inventory and
+a correctly replayed but source-substituted packet. These checks assess report presentation,
+not supplier authenticity, security, inventory completeness or acquisition acceptance.
 
 ## Manual evaluation still required
 

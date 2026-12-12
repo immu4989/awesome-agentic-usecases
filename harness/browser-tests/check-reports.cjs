@@ -6,6 +6,9 @@ const { pathToFileURL } = require('node:url');
 const { chromium } = require('playwright');
 
 const REPORTS = [
+  'supplier-index/complete-with-open-findings/review.html',
+  'supplier-index/missing-inventory/review.html',
+  'supplier-index/substituted-source/review.html',
   'openvex-review/complete-unknown/review.html',
   'openvex-review/conflicting-claims/review.html',
   'openvex-review/stale-inherited/review.html',
@@ -184,6 +187,9 @@ async function main() {
         assert.ok(parseFloat(await page.locator('.scroll').first().evaluate(el => getComputedStyle(el).outlineWidth)) >= 2);
         await page.emulateMedia({ forcedColors: 'none' });
         const screenshotName = {
+          'supplier-index/complete-with-open-findings/review.html': 'supplier-complete-open-findings',
+          'supplier-index/missing-inventory/review.html': 'supplier-missing-inventory',
+          'supplier-index/substituted-source/review.html': 'supplier-substituted-source',
           'openvex-review/complete-unknown/review.html': 'openvex-complete-unknown',
           'openvex-review/conflicting-claims/review.html': 'openvex-conflicting-claims',
           'openvex-review/stale-inherited/review.html': 'openvex-stale-inherited',

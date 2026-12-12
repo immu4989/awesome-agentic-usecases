@@ -37,6 +37,12 @@ ENTRIES = (
            ['aau', 'evidence-index', 'demo'], 'Compare complete-but-failed-policy, missing coverage, substituted bytes and changed controls.',
            'Verified delivery is not acceptance; review scoring validity, source authenticity, mission scope and supplier claims.',
            'harness/README.md#hand-off-separate-reviews-with-a-receiver-pinned-evidence-index'),
+    _entry('supplier-security', 'Did the supplier deliver the exact requested scan, vulnerability-claim and inventory reviews?', 'supplier security sarif openvex sbom handoff procurement source',
+           'Separate SARIF, OpenVEX and SBOM review packets plus a receiving-team evidence-index request.',
+           'Independently retain the request pin and every nested plan/source pin; no common product or build is inferred.',
+           ['aau', 'evidence-index', 'supplier-demo'], 'Compare delivery with unresolved findings, missing inventory and a valid substituted source.',
+           'Verified delivery is not acceptance: each native diagnostic and all unassessed decisions remain separate.',
+           'harness/README.md#receive-supplier-security-evidence-without-averaging-away-open-findings'),
     _entry('grader-reliability', 'Did the grader use the intended reference labels and validation partition?', 'grader judge grading reference labels reliability provenance',
            'Reference-panel records, grader plan, reference labels and recorded judgments.',
            'Pin the receiver request and both reference/plan bindings; retain independent reference review.',
@@ -150,6 +156,10 @@ def _run_demo(identity, directory):
     if identity == 'installation':
         from .self_check import create_check
         return int(create_check(directory)['status'] != 'expected_behavior_observed')
+    if identity == 'supplier-security':
+        from .supplier_index_demo import create_demo
+        create_demo(directory)
+        return 0
     if identity == 'supplier-evidence':
         from .evidence_index_demo import create_demo
     elif identity == 'grader-reliability':
