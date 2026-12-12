@@ -78,14 +78,21 @@ def smoke(wheel: Path) -> None:
             packet = root / "accessibility-learning/example" / name
             pin = hashlib.sha256((packet / "plan.json").read_bytes()).hexdigest()
             run([cli, "accessibility-review", "verify", packet, "--plan-sha256", pin], expected=expected)
+            inspected = json.loads(run([cli, "inspect-pack", packet, "--expect", "accessibility-review",
+                                       "--plan-sha256", pin], expected=expected))
+            if inspected['assessment']['conformance_decision'] != 'not_assessed':
+                raise RuntimeError('generic accessibility intake invented conformance')
             if json.loads((packet / "report.json").read_bytes())["conformance_decision"] != "not_assessed":
                 raise RuntimeError("installed accessibility review invented conformance")
         run([cli, "accessibility-review", "verify", packet, "--plan-sha256", "0" * 64], expected=2)
+        run([cli, "inspect-pack", packet], expected=2)
+        run([cli, "inspect-pack", packet, "--plan-sha256", "0" * 64], expected=2)
         run([cli, "workflows", "demo", "scrt-evidence", "--out", "scrt-learning"])
         for name, expected in (("recorded-pass", 0), ("positive-summary-failure", 1), ("planned-multiple-issues", 0)):
             packet = root / "scrt-learning/example" / name
             pin = hashlib.sha256((packet / "plan.json").read_bytes()).hexdigest()
             run([cli, "scrt-review", "verify", packet, "--plan-sha256", pin], expected=expected)
+            run([cli, "inspect-pack", packet, "--expect", "scrt-review", "--plan-sha256", pin], expected=expected)
             if json.loads((packet / "report.json").read_bytes())["conformance_decision"] != "not_assessed":
                 raise RuntimeError("installed SCRT intake invented conformance")
         run([cli, "scrt-review", "verify", packet, "--plan-sha256", "0" * 64], expected=2)

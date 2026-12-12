@@ -11,6 +11,14 @@ cost-scope transparency; it does not substitute for independent reproductions or
 
 ## What leading teams are doing
 
+Unified-intake follow-up: the [receiving inspector](harness/README.md#receive-accessibility-evidence-through-the-same-inspector)
+now routes four accessibility packet families alongside its existing twelve evidence families.
+Each new route requires an independently retained receiving-plan fingerprint and preserves its
+native diagnostic result without converting it into conformance or policy approval. The linked
+guide distinguishes this engineering integration from GSA's guidance on machine-readable test
+reports and independent validation. Missing optional parsers, wrong pins, altered sources and
+invalid parent packets must fail closed; a favorable nested packet is never a fallback.
+
 December 1 comparison follow-up: [explicit vendor-claim/test associations](harness/README.md#put-vendor-claims-beside-separately-recorded-tests)
 replay both native OpenACR and SCRT packets under separate controls before displaying their records
 together. Every required claim slot stays in the receiver crosswalk; every mapped test occurrence

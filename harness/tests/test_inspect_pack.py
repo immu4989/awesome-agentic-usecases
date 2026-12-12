@@ -16,10 +16,22 @@ from aau_harness import eval_csv_review, eval_demo, eval_failure_demo, eval_fail
 from aau_harness import eval_retry_demo, eval_retry_review, eval_service_review, service_challenge, service_reproducer
 from aau_harness.eval_pack import create_pack
 from aau_harness.eval_import import import_observations
+from aau_harness import accessibility_demo, scrt_demo, openacr_demo, accessibility_claims_demo
 
 
 ROOT = Path(__file__).resolve().parents[2]
 EXAMPLES = ROOT / 'harness/examples/evaluation-review'
+ACCESSIBILITY_PROFILES = {
+    'accessibility-review': (accessibility_demo, 'recorded-pass'),
+    'scrt-review': (scrt_demo, 'recorded-pass'),
+    'openacr-review': (openacr_demo, 'declared-support'),
+    'accessibility-claims': (accessibility_claims_demo, 'supports-and-pass'),
+}
+
+
+def receiving_pin(profile, folder):
+    # Constructed demo pins are not production approvals; real receivers supply them independently.
+    return {'plan_sha256': digest((folder / 'plan.json').read_bytes())} if profile in ACCESSIBILITY_PROFILES else {}
 
 
 def example(name):
@@ -90,14 +102,17 @@ def packs(tmp_path_factory):
         paths[name] = root / name
         eval_failure_pack.create_failure_bound_pack(*eval_failure_demo.example_inputs()[name], paths[name])
     paths['failure-bounds'] = paths['few-scenarios']
+    for profile, (demo, positive) in ACCESSIBILITY_PROFILES.items():
+        demo.create_demo(root / profile)
+        paths[profile] = root / profile / positive
     return paths
 
 
 @pytest.mark.parametrize('profile', sorted(module.PROFILES))
 def test_every_supported_family_is_fully_verified_without_copying_source_labels(packs, profile):
     folder = packs[profile]
-    report = module.inspect_pack(folder, expect=profile)
-    assert report == module.inspect_pack(folder, expect=profile)
+    report = module.inspect_pack(folder, expect=profile, **receiving_pin(profile, folder))
+    assert report == module.inspect_pack(folder, expect=profile, **receiving_pin(profile, folder))
     assert report['verification_status'] == 'verified' and report['profile'] == profile
     assert report['file_count'] == len([p for p in folder.rglob('*') if p.is_file()])
     assert report['captured_files_sha256'] == {
@@ -175,10 +190,10 @@ def test_every_dispatch_recomputes_tampered_evidence_instead_of_trusting_manifes
     target = folder / module.PROFILES[profile][5]
     target.write_bytes(target.read_bytes() + b' ')
     manifest = load_json(folder / 'manifest.json')
-    manifest['files'][target.relative_to(folder).as_posix()] = digest(target.read_bytes())
+    manifest['files_sha256' if profile in ACCESSIBILITY_PROFILES else 'files'][target.relative_to(folder).as_posix()] = digest(target.read_bytes())
     (folder / 'manifest.json').write_bytes(rendered(manifest))
     with pytest.raises(module.InspectionError, match='full_verification_failed'):
-        module.inspect_pack(folder)
+        module.inspect_pack(folder, **receiving_pin(profile, folder))
 
 
 def test_invalid_parent_does_not_fall_back_to_valid_nested_review(tmp_path, packs):
@@ -278,7 +293,116 @@ def test_no_subprocess_or_network_is_used(packs, monkeypatch):
     monkeypatch.setattr(subprocess, 'Popen', forbidden)
     monkeypatch.setattr(socket, 'socket', forbidden)
     for profile in module.PROFILES:
-        assert module.inspect_pack(packs[profile])['verification_status'] == 'verified'
+        assert module.inspect_pack(packs[profile], **receiving_pin(profile, packs[profile]))['verification_status'] == 'verified'
+
+
+@pytest.mark.parametrize('profile', sorted(ACCESSIBILITY_PROFILES))
+def test_every_accessibility_contrast_matches_native_replay_and_is_not_conformance(packs, profile):
+    positive = packs[profile]
+    for folder in sorted(p for p in positive.parent.iterdir() if p.is_dir()):
+        pin = receiving_pin(profile, folder)
+        native = module.PROFILES[profile][2](folder, **pin)
+        result = module.inspect_pack(folder, expect=profile, **pin)
+        assert result['inspection_version'] == 'aau-recorded-pack-inspection/1.1'
+        assert result['verified_report_sha256'] == digest(native)
+        assert result['exit_code'] == native['exit_code']
+        assert result['requirements'] == {'expected_profile': profile, 'require_budget': False, **pin}
+        assert result['assessment'] == {
+            'kind': 'accessibility_diagnostics_not_conformance',
+            'status': 'review_required' if native['exit_code'] else 'no_diagnostic_tripwires',
+            'conformance_decision': 'not_assessed', 'policy_status': None,
+            'candidate_budget_status': None, 'service_status': None}
+        argv = result['specific_verification_argv'][1:]
+        assert argv[2] == 'PATH_TO_PACK'
+        argv[2] = str(folder)
+        assert main(argv) == native['exit_code']
+
+
+@pytest.mark.parametrize('profile', sorted(ACCESSIBILITY_PROFILES))
+@pytest.mark.parametrize('expected', [0, 1])
+def test_receiving_pin_is_required_independent_and_saved_requirements_are_binding(tmp_path, packs, profile, expected):
+    folder = packs[profile]
+    if expected:
+        folder = next(p for p in sorted(folder.parent.iterdir()) if p.is_dir() and load_json(p / 'report.json')['exit_code'] == 1)
+    pin = receiving_pin(profile, folder)['plan_sha256']
+    with pytest.raises(module.InspectionError, match='independent_receiving_plan_pin_required'):
+        module.inspect_pack(folder)
+    with pytest.raises(module.InspectionError, match='receiving_plan_pin_mismatch'):
+        module.inspect_pack(folder, plan_sha256='0' * 64)
+    for invalid in ('', True, 123, pin.upper(), pin + 'x'):
+        with pytest.raises(module.InspectionError, match='invalid_receiving_plan_pin'):
+            module.inspect_pack(folder, plan_sha256=invalid)
+    before, _ = module._capture(folder)
+    args = ['inspect-pack', str(folder), '--expect', profile, '--plan-sha256', pin]
+    saved = tmp_path / 'inspection.json'
+    assert main([*args, '--out', str(saved)]) == expected
+    assert main([*args, '--verify', str(saved)]) == expected
+    assert main([*args, '--out', str(saved)]) == 2
+    assert main([*args, '--out', str(folder / 'inspection.json')]) == 2
+    assert main(['inspect-pack', str(folder), '--plan-sha256', pin, '--verify', str(saved)]) == 2
+    assert main(['inspect-pack', str(folder), '--verify', str(saved)]) == 2
+    report = load_json(saved)
+    report['requirements']['plan_sha256'] = '0' * 64
+    saved.write_bytes(rendered(report))
+    assert main([*args, '--verify', str(saved)]) == 2
+    assert module._capture(folder)[0] == before
+
+
+@pytest.mark.parametrize('profile', sorted(set(module.PROFILES) - set(ACCESSIBILITY_PROFILES)))
+def test_legacy_routes_never_silently_ignore_a_receiving_plan_pin(packs, profile):
+    with pytest.raises(module.InspectionError, match='receiving_plan_pin_not_supported'):
+        module.inspect_pack(packs[profile], plan_sha256='0' * 64)
+
+
+@pytest.mark.parametrize('profile', sorted(ACCESSIBILITY_PROFILES))
+def test_accessibility_packets_are_not_policy_intake_requests(packs, profile):
+    from aau_harness.intake_review import required_inputs
+    version = load_json(packs[profile] / 'manifest.json')['pack_version']
+    with pytest.raises(module.InspectionError, match='request_requires_supported_review_profile'):
+        required_inputs(profile, version, 'recordings')
+
+
+def test_failed_crosswalk_never_falls_back_to_a_valid_nested_claim_packet(tmp_path, packs):
+    folder = tmp_path / 'packet'
+    shutil.copytree(packs['accessibility-claims'], folder)
+    (folder / 'tests/source.json').write_bytes(b'[]')
+    with pytest.raises(module.InspectionError, match='full_verification_failed'):
+        module.inspect_pack(folder, **receiving_pin('accessibility-claims', folder))
+    assert module.inspect_pack(folder / 'claims', **receiving_pin('openacr-review', folder / 'claims'))['exit_code'] == 0
+    with pytest.raises(module.InspectionError, match='unexpected_pack_profile'):
+        module.inspect_pack(folder / 'claims', expect='accessibility-claims',
+                            **receiving_pin('openacr-review', folder / 'claims'))
+
+
+@pytest.mark.parametrize('profile', sorted(ACCESSIBILITY_PROFILES))
+@pytest.mark.parametrize('member_kind', ['source', 'report', 'plan'])
+def test_rehashed_accessibility_mutations_do_not_satisfy_receiving_controls(tmp_path, packs, profile, member_kind):
+    folder = tmp_path / 'packet'
+    shutil.copytree(packs[profile], folder)
+    pin = receiving_pin(profile, folder)
+    if member_kind == 'source':
+        if profile == 'accessibility-review':
+            member = next(p.name for p in folder.glob('*.bin'))
+        else:
+            member = {'scrt-review': 'source.json', 'openacr-review': 'source.yaml',
+                      'accessibility-claims': 'tests/source.json'}[profile]
+    else:
+        member = member_kind + '.json'
+    target = folder / member
+    target.write_bytes(target.read_bytes() + b' ')
+    manifest = load_json(folder / 'manifest.json')
+    manifest['files_sha256'][member] = digest(target.read_bytes())
+    (folder / 'manifest.json').write_bytes(rendered(manifest))
+    reason = 'receiving_plan_pin_mismatch' if member_kind == 'plan' else 'full_verification_failed'
+    with pytest.raises(module.InspectionError, match=reason):
+        module.inspect_pack(folder, **pin)
+
+
+@pytest.mark.parametrize('code,conformance', [(True, 'not_assessed'), (2, 'not_assessed'),
+                                            (0, 'conformant'), ('0', 'not_assessed')])
+def test_unexpected_accessibility_verifier_results_are_never_promoted(code, conformance):
+    with pytest.raises(module.InspectionError, match='unexpected_verifier_outcome'):
+        module._outcome('accessibility', {'exit_code': code, 'conformance_decision': conformance})
 
 
 def test_cli_preserves_failure_exit_codes_verifies_reports_and_never_modifies_the_pack(tmp_path, packs, capsys):

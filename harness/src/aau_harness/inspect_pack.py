@@ -23,6 +23,27 @@ from .service_challenge import verify_challenge
 from .service_reproducer import verify_reproducer
 
 
+def _verify_accessibility(directory, *, plan_sha256):
+    # Lazy, fixed imports avoid cycles with the shared bounded-capture implementation.
+    from .accessibility_review import verify_pack
+    return verify_pack(directory, plan_sha256=plan_sha256)
+
+
+def _verify_scrt(directory, *, plan_sha256):
+    from .scrt_review import verify_pack
+    return verify_pack(directory, plan_sha256=plan_sha256)
+
+
+def _verify_openacr(directory, *, plan_sha256):
+    from .openacr_review import verify_pack
+    return verify_pack(directory, plan_sha256=plan_sha256)
+
+
+def _verify_claims(directory, *, plan_sha256):
+    from .accessibility_claims import verify_pack
+    return verify_pack(directory, plan_sha256=plan_sha256)
+
+
 # Only trusted installed implementations appear here; no module/command is imported from a manifest.
 PROFILES = {
     'evaluation-review': ('aau-evaluation-review-pack', ('1.0', '1.1', '2.0', '3.0'), verify_pack, 'review', 'evaluation-pack', 'review.html'),
@@ -37,6 +58,10 @@ PROFILES = {
     'service-challenge': ('aau-service-obligation-challenge-pack', ('1.0',), verify_challenge, 'challenge', 'service-challenge', 'README.txt'),
     'service-reproducer': ('aau-label-minimized-service-pack', ('1.0',), verify_reproducer, 'minimized_service', 'service-reproducer', 'README.txt'),
     'failure-bounds': ('aau-failure-bound-pack', ('1.0',), verify_failure_bound_pack, 'diagnostic', 'failure-bound-pack', 'review.html'),
+    'accessibility-review': ('aau-accessibility-pack', ('1.0',), _verify_accessibility, 'accessibility', 'accessibility-review', 'review.html'),
+    'scrt-review': ('aau-scrt-pack', ('1.0',), _verify_scrt, 'accessibility', 'scrt-review', 'review.html'),
+    'openacr-review': ('aau-openacr-pack', ('1.0',), _verify_openacr, 'accessibility', 'openacr-review', 'review.html'),
+    'accessibility-claims': ('aau-accessibility-claims-pack', ('1.0',), _verify_claims, 'accessibility', 'openacr-review', 'review.html'),
 }
 MAX_FILES = 64
 MAX_DIRECTORIES = 16
@@ -55,6 +80,13 @@ BOUNDARY = (
     'Summary hashes and retained source patterns can disclose information; this is not sanitization or permission '
     'to share. First-party verifier code comes from the current installed harness, not from the pack. Use a '
     'matching trusted version, retain the complete pack, and independently review full findings and limitations.'
+)
+ACCESSIBILITY_BOUNDARY = (
+    ' Accessibility routes require an independently retained receiving-plan SHA-256, never a pin inferred '
+    'from supplied evidence. A matching pin does not authenticate approval. Native diagnostic exit 0/1 is '
+    'preserved; conformance is not assessed, including when no review tripwire is found. Vendor declarations '
+    'are not independent tests. Full findings remain in the native report. OpenACR and claim/test associations '
+    'require the separately installed optional parser; this inspector never installs dependencies.'
 )
 
 
@@ -101,7 +133,15 @@ def _capture(directory):
 
 def _outcome(kind, native):
     policy = budget = service = None
-    if kind == 'review':
+    if kind == 'accessibility':
+        exit_code = native['exit_code']
+        if type(exit_code) is not int or exit_code not in (0, 1) or native['conformance_decision'] != 'not_assessed':
+            raise InspectionError('unexpected_verifier_outcome')
+        return {'kind': 'accessibility_diagnostics_not_conformance',
+                'status': 'review_required' if exit_code else 'no_diagnostic_tripwires',
+                'conformance_decision': 'not_assessed', 'policy_status': None,
+                'candidate_budget_status': None, 'service_status': None}, exit_code
+    elif kind == 'review':
         status = native['status']
         policy = native.get('policy_status', status)
         budget = native.get('candidate_budget_status')
@@ -125,11 +165,13 @@ def _outcome(kind, native):
             'service_status': service}, exit_code
 
 
-def inspect_pack(directory: Path, *, expect=None, require_budget=False):
+def inspect_pack(directory: Path, *, expect=None, require_budget=False, plan_sha256=None):
     if expect is not None and expect not in PROFILES:
         raise InspectionError('unsupported_expected_profile')
     if type(require_budget) is not bool:
         raise InspectionError('invalid_budget_requirement')
+    if plan_sha256 is not None and (not isinstance(plan_sha256, str) or re.fullmatch(r'[0-9a-f]{64}', plan_sha256) is None):
+        raise InspectionError('invalid_receiving_plan_pin')
     try:
         captured, directories = _capture(directory)
         if 'manifest.json' not in captured:
@@ -152,24 +194,39 @@ def inspect_pack(directory: Path, *, expect=None, require_budget=False):
             _, _, verifier, kind, command, document = PROFILES[profile]
             if require_budget and kind != 'review':
                 raise InspectionError('budget_layer_not_supported')
+            pinned = kind == 'accessibility'
+            if pinned and plan_sha256 is None:
+                raise InspectionError('independent_receiving_plan_pin_required')
+            if not pinned and plan_sha256 is not None:
+                raise InspectionError('receiving_plan_pin_not_supported')
+            if pinned and ('plan.json' not in captured or digest(captured['plan.json']) != plan_sha256):
+                raise InspectionError('receiving_plan_pin_mismatch')
             # The route is provisional until this exact established verifier succeeds.
             try:
-                native = verifier(snapshot, require_budget=require_budget) if kind == 'review' else verifier(snapshot)
+                if pinned:
+                    native = verifier(snapshot, plan_sha256=plan_sha256)
+                else:
+                    native = verifier(snapshot, require_budget=require_budget) if kind == 'review' else verifier(snapshot)
             except (ValueError, OSError, KeyError, TypeError, RecursionError) as exc:
                 raise InspectionError('full_verification_failed') from exc
             assessment, exit_code = _outcome(kind, native)
-            argv = ['aau', command, 'verify', 'PATH_TO_PACK']
+            subcommand = 'verify-reconciliation' if profile == 'accessibility-claims' else 'verify'
+            argv = ['aau', command, subcommand, 'PATH_TO_PACK']
+            requirements = {'expected_profile': expect, 'require_budget': require_budget}
+            if pinned:
+                argv.extend(['--plan-sha256', plan_sha256])
+                requirements['plan_sha256'] = plan_sha256
             if assessment['candidate_budget_status'] is not None:
                 argv.append('--require-budget')
             inventory = {name: digest(raw) for name, raw in sorted(captured.items())}
-            return {'inspection_version': 'aau-recorded-pack-inspection/1.0', 'verification_status': 'verified',
+            return {'inspection_version': 'aau-recorded-pack-inspection/' + ('1.1' if pinned else '1.0'), 'verification_status': 'verified',
                     'profile': profile, 'pack_version': version, 'assessment': assessment, 'exit_code': exit_code,
-                    'requirements': {'expected_profile': expect, 'require_budget': require_budget},
+                    'requirements': requirements,
                     'file_count': len(captured), 'total_bytes': sum(len(raw) for raw in captured.values()),
                     'captured_files_sha256': inventory, 'captured_inventory_sha256': digest(inventory),
                     'verified_report_sha256': digest(native), 'inspector_sha256': digest(Path(__file__).read_bytes()),
                     'read_after_verification': document, 'specific_verification_argv': argv,
-                    'boundary': BOUNDARY}
+                    'boundary': BOUNDARY + (ACCESSIBILITY_BOUNDARY if pinned else '')}
     except InspectionError:
         raise
     except (ValueError, OSError, KeyError, TypeError, RecursionError) as exc:
@@ -181,6 +238,7 @@ def main(argv=None):
     parser.add_argument('directory', type=Path)
     parser.add_argument('--expect', choices=sorted(PROFILES), help='independently require a specific supported profile')
     parser.add_argument('--require-budget', action='store_true', help='reject any pack lacking a candidate operating-budget gate')
+    parser.add_argument('--plan-sha256', help='independently retained receiving-plan pin; required for accessibility profiles only')
     output = parser.add_mutually_exclusive_group()
     output.add_argument('--out', type=Path, help='save the compact inspection outside the input pack; never overwrite')
     output.add_argument('--verify', type=Path, help='recompute a saved inspection with these same requirements')
@@ -188,7 +246,7 @@ def main(argv=None):
     try:
         if args.out and (args.out.resolve() == args.directory.resolve() or args.directory.resolve() in args.out.resolve().parents):
             raise InspectionError('output_must_be_outside_pack')
-        report = inspect_pack(args.directory, expect=args.expect, require_budget=args.require_budget)
+        report = inspect_pack(args.directory, expect=args.expect, require_budget=args.require_budget, plan_sha256=args.plan_sha256)
         if args.verify:
             if rendered(load_json(args.verify)) != rendered(report):
                 raise InspectionError('inspection_report_does_not_recompute')

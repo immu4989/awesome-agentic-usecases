@@ -54,9 +54,15 @@ def smoke(wheel, parser_wheel, lock):
             packet = root / 'examples' / variant
             pin = hashlib.sha256((packet / 'plan.json').read_bytes()).hexdigest()
             run([*cli, 'openacr-review', 'verify', packet, '--plan-sha256', pin], int(variant != 'declared-support'))
+            inspected = json.loads(run([*cli, 'inspect-pack', packet, '--expect', 'openacr-review',
+                                       '--plan-sha256', pin], int(variant != 'declared-support')))
+            if inspected['assessment']['conformance_decision'] != 'not_assessed':
+                raise RuntimeError('generic optional intake invented conformance')
             if json.loads((packet / 'report.json').read_bytes())['conformance_decision'] != 'not_assessed':
                 raise RuntimeError('optional reviewer invented conformance')
         run([*cli, 'openacr-review', 'verify', packet, '--plan-sha256', '0' * 64], 2)
+        run([*cli, 'inspect-pack', packet], 2)
+        run([*cli, 'inspect-pack', packet, '--plan-sha256', '0' * 64], 2)
         (packet / 'review.html').write_bytes((packet / 'review.html').read_bytes() + b' ')
         run([*cli, 'openacr-review', 'verify', packet, '--plan-sha256', pin], 2)
         run([*cli, 'openacr-review', 'reconciliation-demo', '--out', 'associations'])
@@ -66,12 +72,25 @@ def smoke(wheel, parser_wheel, lock):
             pin = hashlib.sha256((packet / 'plan.json').read_bytes()).hexdigest()
             run([*cli, 'openacr-review', 'verify-reconciliation', packet, '--plan-sha256', pin],
                 int(variant != 'supports-and-pass'))
+            run([*cli, 'inspect-pack', packet, '--expect', 'accessibility-claims', '--plan-sha256', pin],
+                int(variant != 'supports-and-pass'))
             if json.loads((packet / 'report.json').read_bytes())['conformance_decision'] != 'not_assessed':
                 raise RuntimeError('crosswalk invented conformance')
         run([*cli, 'openacr-review', 'verify-reconciliation', packet, '--plan-sha256', '0' * 64], 2)
         (packet / 'tests/source.json').write_bytes((packet / 'tests/source.json').read_bytes() + b' ')
         run([*cli, 'openacr-review', 'verify-reconciliation', packet, '--plan-sha256', pin], 2)
-        print('Optional OpenACR install smoke passed: absent-parser refusal, no-index hash-locked parser install, eight native-YAML demos and tamper rejection. Not an air-gap or source-authenticity attestation.')
+        run([*cli, 'inspect-pack', packet, '--plan-sha256', pin], 2)
+        # Existing packets must also fail closed if the optional parser becomes unavailable.
+        run(['-m', 'pip', '--isolated', 'uninstall', '-y', 'PyYAML', '--disable-pip-version-check'])
+        valid = root / 'examples' / 'declared-support'
+        valid_pin = hashlib.sha256((valid / 'plan.json').read_bytes()).hexdigest()
+        run([*cli, 'inspect-pack', valid, '--plan-sha256', valid_pin], 2)
+        valid = root / 'associations' / 'supports-and-pass'
+        valid_pin = hashlib.sha256((valid / 'plan.json').read_bytes()).hexdigest()
+        run([*cli, 'inspect-pack', valid, '--plan-sha256', valid_pin], 2)
+        print('Optional OpenACR install smoke passed: absent-parser refusal, no-index hash-locked parser install, '
+              'eight native-YAML and eight association demos through native and generic verifiers, '
+              'tamper rejection, and generic refusal after parser removal. Not an air-gap or source-authenticity attestation.')
 
 
 if __name__ == '__main__':

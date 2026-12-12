@@ -63,6 +63,13 @@ for build/runtime dependencies; the demo and review commands themselves work off
 features require the current checkout/local wheel, not the older public PyPI release. Do not
 install software or copy evidence onto agency systems without the necessary authorization.
 
+Receiving a complete accessibility packet? The [unified inspector](harness/README.md#receive-accessibility-evidence-through-the-same-inspector)
+routes automated/manual evidence, SCRT reports, OpenACR claims and explicit claim/test associations
+through their full native verifiers. Supply your independently retained plan fingerprint with
+`--plan-sha256`; never derive trust from the supplier's own copy. Diagnostic success is not conformance
+or agency approval, and failed/unknown evidence remains visible. OpenACR routes need the explicit
+optional parser installation; the inspector makes no network requests or installation changes.
+
 The [installation self-check](harness/README.md#check-an-installation-without-a-checkout) runs nine
 fixed synthetic behaviors, including expected failures, without a checkout or development dependencies
 after installation. Its small receipt records source hashes and closed result codes, not agency data;

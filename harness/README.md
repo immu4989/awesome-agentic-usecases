@@ -1107,10 +1107,11 @@ Use Tab to reach a table and arrow keys to scroll; native disclosure headings op
 The [reproducible browser checks and manual-test checklist](browser-tests/README.md) explain the tested
 scope and remaining limitations. These improvements are not a WCAG/Section 508 conformance claim.
 
-`aau inspect-pack` recognizes 12 supported recorded-evidence pack families and calls the
+`aau inspect-pack` recognizes 16 supported recorded-evidence pack families and calls the
 existing **full verifier** for the recognized format. It does not trust a manifest hash or a
 stored success label as the result. This lets a receiving team inspect a complete folder without
-first choosing among several conversion, handoff, scoring, or diagnostic commands.
+first choosing among several conversion, handoff, scoring, or diagnostic commands. The four
+accessibility profiles additionally require an independently retained receiving-plan fingerprint.
 
 ```bash
 # These synthetic walkthroughs need no keys or repository fixtures at runtime.
@@ -1142,7 +1143,7 @@ independently selected requirements and a fresh bounded copy of the supplied pac
 | Exit | Meaning |
 |---|---|
 | **0** | Full verification succeeded and applicable supplied policy/service checks passed, **or** the artifact is explicitly non-decision evidence |
-| **1** | Full verification succeeded, but policy/service requirements failed or the candidate budget remains unverified |
+| **1** | Full verification succeeded, but policy/service requirements failed, the candidate budget remains unverified, or accessibility diagnostics retain review needs |
 | **2** | Invalid, unsupported, incomplete, changed, unreadable, oversized, or unexpected evidence; no verified inspection is produced |
 
 Always inspect `assessment.kind` and `assessment.status`. A CSV/retry/OTLP conversion is
@@ -1166,9 +1167,13 @@ Unknown budget evidence cannot become a pass. Policy and candidate-budget outcom
 | `service-challenge` | Constructed public probes and separate expected results, **not** adapter responses |
 | `service-reproducer` | The minimized profile and scoring evidence, **not** its relationship to private originals |
 | `failure-bounds` | Conditional bounds or withheld inference, not a deployment decision |
+| `accessibility-review` | Declared automated/manual evidence and original supporting bytes under a pinned plan |
+| `scrt-review` | All original SCRT test records, planned conditions, counts, and unverified summaries |
+| `openacr-review` | Original OpenACR YAML, pinned catalog, and required claim slots; optional parser required |
+| `accessibility-claims` | Both complete native claim/test packets and the explicit receiver crosswalk; optional parser required |
 
 Supported versions are the review-pack 1.0/1.1/2.0/3.0 profiles, each handoff's 1.0/1.1 profiles,
-and the listed source/challenge/reproducer/failure-bound 1.0 profiles. Other artifact types,
+and the listed source/challenge/reproducer/failure-bound/accessibility 1.0 profiles. Other artifact types,
 standalone JSON reports, archives, demo-parent folders, and unknown future versions are rejected,
 not guessed or unpacked. Use the relevant dedicated tool for other repository artifacts.
 
@@ -1176,6 +1181,50 @@ not guessed or unpacked. Use the relevant dedicated tool for other repository ar
 a supported review profile with the budget layer; conversions and diagnostic-only packs cannot
 satisfy it. No policy pins, recording/diagnostic requirements, or independent CI approval checks
 are replaced. The returned specific command retains `--require-budget` when that layer is present.
+
+### Receive accessibility evidence through the same inspector
+
+The same command now handles four accessibility packet types. Obtain the plan fingerprint through
+your own controlled review process, **not by hashing whatever plan arrived with a supplier packet**.
+Replace `INDEPENDENTLY_RETAINED_PLAN_SHA256` below with that independently retained 64-character
+lowercase SHA-256. This is an exact byte binding, not a signature or proof that approval occurred.
+
+```bash
+aau inspect-pack /path/to/complete-scrt-packet --expect scrt-review \
+  --plan-sha256 INDEPENDENTLY_RETAINED_PLAN_SHA256 --out /path/to/inspection.json
+aau inspect-pack /path/to/complete-scrt-packet --expect scrt-review \
+  --plan-sha256 INDEPENDENTLY_RETAINED_PLAN_SHA256 --verify /path/to/inspection.json
+```
+
+Select `accessibility-review`, `openacr-review`, or `accessibility-claims` for their corresponding
+complete packets. For associations, supply the **crosswalk** plan pin; replay also checks both
+native parent-plan pins and source-byte pins recorded in that independently controlled crosswalk.
+Never substitute a valid nested packet for a failed outer packet. The returned specific replay
+command uses `openacr-review verify-reconciliation` for associations.
+
+These inspections use `aau-recorded-pack-inspection/1.1` and bind the supplied pin in `requirements`.
+Legacy routes retain their 1.0 shape and reject an unused `--plan-sha256`. A missing, wrong, or
+malformed pin cannot produce a verified inspection. `--require-budget` rejects all four accessibility
+profiles, and `review-intake` remains limited to its existing policy/budget request families.
+Keep the complete packet and a matching trusted harness; implementation fingerprints bind replay
+to code, so an older packet may need its original trusted version rather than edited hashes.
+
+Their assessment is always `accessibility_diagnostics_not_conformance`, with
+`conformance_decision: not_assessed`. Exit 0 means only `no_diagnostic_tripwires`; exit 1 preserves
+`review_required`, including absent tests, unknown outcomes or adverse records. Full findings stay
+in the native report, not the compact inspection. No majority vote, overall accessibility score,
+authenticity, independent test, or procurement approval is inferred.
+
+OpenACR and associations require the separately installed [optional parser](#review-native-openacr-vendor-claims-without-assuming-conformance).
+The inspector never downloads or installs it. Core accessibility/SCRT intake works without that
+extra. Synthetic demos and fresh-install probes exercise both clean and adverse cases; they are
+not tests of an agency product or evidence of agency adoption.
+
+This integration is our engineering response to the machine-readable exchange needs discussed in
+[GSA's test-report guidance](https://www.section508.gov/test/elements-of-an-accessibility-test-report/).
+[GSA's vendor-claim guidance](https://www.section508.gov/buy/understand-claims/) also recommends
+independent validation where possible. This dispatcher performs neither conformance testing nor
+that independent validation; it replays the supplied evidence under explicit receiving controls.
 
 Verification is scoped to the folder you supplied. A failed parent never falls back to its valid
 nested `review/`. Explicitly inspecting only that nested review cannot establish a relationship
