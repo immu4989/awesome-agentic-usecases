@@ -541,8 +541,8 @@ jobs:
           python-version: "3.12"
       - name: Prepare a checksum-verified isolated toolchain and locked validator
         run: python harness/compatibility/openvex/prepare.py --out "$RUNNER_TEMP/openvex-tools"
-      - name: Preserve native errors and warnings across real exports and negative controls
-        run: python harness/tools/check_openvex_exports.py --validator "$RUNNER_TEMP/openvex-tools/openvex-check" --out "$RUNNER_TEMP/openvex-results"
+      - name: Preserve native controls and replay exports through independent receiving controls
+        run: PYTHONPATH=harness/src python harness/tools/check_openvex_receiver.py --validator "$RUNNER_TEMP/openvex-tools/openvex-check" --out "$RUNNER_TEMP/openvex-receivers"
       - name: Preparation did not mutate the reviewed dependency lock
         run: git diff --exit-code harness/compatibility/openvex
 

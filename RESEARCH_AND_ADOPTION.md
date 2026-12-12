@@ -11,6 +11,12 @@ cost-scope transparency; it does not substitute for independent reproductions or
 
 ## What leading teams are doing
 
+Receiving-assertion follow-up: [source-retaining OpenVEX review](harness/README.md#review-openvex-assertions-without-treating-them-as-verified-fixes)
+checks an independently pinned exact-subject census and explicit freshness controls. Every source
+occurrence survives, including conflicting or repeated claims and unrequested products. A recent
+document update cannot renew an old assertion. All status labels remain declarations even when
+the bounded receiving diagnostic has no findings; no remediation or alert suppression is authorized.
+
 OpenVEX interoperability follow-up: the [Incident Exchange](agent-incident-exchange/README.md)
 and [Verified Fix Commons](verified-fix-commons/README.md) preserve fixture observations without
 turning them into machine-readable production remediation claims. The original product/version

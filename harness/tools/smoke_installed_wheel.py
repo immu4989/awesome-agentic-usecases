@@ -107,6 +107,20 @@ def smoke(wheel: Path) -> None:
         run([cli, "sarif-review", "verify", packet, "--plan-sha256", "0" * 64], expected=2)
         (packet / "source.sarif").write_bytes((packet / "source.sarif").read_bytes() + b" ")
         run([cli, "sarif-review", "verify", packet, "--plan-sha256", pin], expected=2)
+        run([cli, "workflows", "demo", "openvex-evidence", "--out", "openvex-learning"])
+        for name, expected in (("complete-unknown", 0), ("supplier-fixed-not-verified", 0),
+                               ("wrong-version", 1), ("stale-inherited", 1), ("conflicting-claims", 1),
+                               ("duplicate-claims", 1)):
+            packet = root / "openvex-learning/example" / name
+            pin = hashlib.sha256((packet / "plan.json").read_bytes()).hexdigest()
+            run([cli, "openvex-review", "verify", packet, "--plan-sha256", pin], expected=expected)
+            report = json.loads((packet / "report.json").read_bytes())
+            if any(report[key] != "not_assessed" for key in
+                   ("security_decision", "remediation_decision", "claim_validation")):
+                raise RuntimeError("installed OpenVEX review invented validated security claims")
+        run([cli, "openvex-review", "verify", packet, "--plan-sha256", "0" * 64], expected=2)
+        (packet / "source.openvex.json").write_bytes((packet / "source.openvex.json").read_bytes() + b" ")
+        run([cli, "openvex-review", "verify", packet, "--plan-sha256", pin], expected=2)
         run([cli, "garak-review", "demo", "--out", "garak-review"])
         for name, expected in (("complete-with-hit", 0), ("incomplete", 1), ("changed-summary", 1)):
             packet = root / "garak-review" / name

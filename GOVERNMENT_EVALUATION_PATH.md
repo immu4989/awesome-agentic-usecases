@@ -81,6 +81,11 @@ production impact even when a synthetic regression passes. The [native interoper
 tests a pinned upstream implementation separately from the checks that prevent unsupported status
 claims. Format acceptance alone must not close a vulnerability or suppress a finding.
 
+For an incoming supplier declaration, [OpenVEX receiving review](harness/README.md#review-openvex-assertions-without-treating-them-as-verified-fixes)
+checks exact requested subjects and receiver-selected assertion age while retaining duplicates,
+conflicts and missing evidence. Use `aau workflows show openvex-evidence`. A complete declaration
+can have no diagnostic tripwires while its truth, supplier identity and remediation remain unassessed.
+
 The [installation self-check](harness/README.md#check-an-installation-without-a-checkout) runs nine
 fixed synthetic behaviors, including expected failures, without a checkout or development dependencies
 after installation. Its small receipt records source hashes and closed result codes, not agency data;

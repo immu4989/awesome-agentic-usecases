@@ -6233,6 +6233,101 @@ exports. Both omit invocation evidence and therefore remain incomplete under the
 requirement, including the export with no findings. This is bounded maintainer-run interoperability,
 not a real security assessment, independent reproduction or government adoption.
 
+## Review OpenVEX assertions without treating them as verified fixes
+
+`aau openvex-review` checks an original standalone OpenVEX v0.2.0 delivery against a
+receiving team's exact product/vulnerability list and explicit freshness controls. A statement
+about version `1.0.1` cannot silently satisfy a request for `1.0.0`. Contradictory statements,
+unrequested products, missing subjects and stale assertions remain visible; no newest or most
+favorable claim is selected. It does not close vulnerabilities or suppress scanner findings.
+
+```bash
+aau workflows show openvex-evidence
+aau openvex-review demo --out /tmp/openvex-learning
+```
+
+Nine constructed examples include a complete unknown disposition, a supplier's unverified
+`fixed` declaration, missing/wrong-version subjects, stale inherited dates, explicit null dates,
+conflicting claims, extra products and duplicates. **Both complete declarations can return 0**:
+that means only no diagnostic tripwires, not that the product is secure, fixed, unaffected, or
+actually under investigation. `security_decision`, `remediation_decision` and `claim_validation`
+are always `not_assessed`. A format checker cannot establish whether an assertion is true.
+
+For real evidence, independently select and retain a plan such as:
+
+```json
+{
+  "plan_version": "aau-openvex-review-plan/1.0",
+  "profile": "openvex-0.2.0-receiver-census/1.0",
+  "as_of": "2026-12-11T12:00:00Z",
+  "max_age_seconds": 86400,
+  "expected_document_id": null,
+  "expected_author": null,
+  "subjects": [{
+    "product_id": "pkg:generic/your-reviewed-product@1.0.0",
+    "vulnerability_name": "YOUR-REVIEWED-IDENTIFIER"
+  }]
+}
+```
+
+Replace the example identifiers, time and age limit with your receiving controls. The plan's
+as-of timestamp must use UTC `Z`; review uses that timestamp, never the current machine clock.
+Identity controls set to null are unconstrained. Non-null values compare declarations exactly;
+even a match does not authenticate the author, document, signature, supplier or tested software.
+Subjects are unique exact pairs of product `@id` and vulnerability `name`. There is no alias,
+version-range, URI-normalization, hash, subcomponent or embedded-SBOM matching.
+
+```bash
+aau openvex-review create receiving-plan.json original.openvex.json --out /path/to/new-packet \
+  --plan-sha256 INDEPENDENTLY_RETAINED_PLAN_SHA256
+aau openvex-review verify /path/to/new-packet \
+  --plan-sha256 INDEPENDENTLY_RETAINED_PLAN_SHA256
+```
+
+Keep the lowercase 64-character plan hash independently; do not obtain receiving authority
+from a supplier-controlled copy. The new output directory contains exact `plan.json` and
+`source.openvex.json` bytes plus `report.json`, `review.html` and `manifest.json`. Replay rebuilds
+all five members; changing a source or report and repairing manifest hashes does not pass.
+Use the dedicated verifier above: `inspect-pack` does not route this profile.
+
+| Delivery condition | Receiving behavior |
+|---|---|
+| Statement timestamp absent | Inherit the document timestamp; an explicit null or invalid value is not absence |
+| Old assertion plus recent `last_updated` | Keep the old assertion age; document maintenance does not renew it |
+| Timestamp on the age boundary | Compare exact instants; later/future and older-than-limit evidence remain distinct |
+| Repeated product/vulnerability pair | Retain every occurrence and flag repetition; it is not independent corroboration |
+| Conflicting statuses, including a newer favorable claim | Preserve the conflict; no automatic supersession or majority vote |
+| Different `@id` and `identifiers.purl` for a package subject | Flag identity ambiguity rather than infer equivalent products |
+| `not_affected` or `affected` declaration | Check required rationale/action presence, not its truth or adequacy |
+| Missing, unaddressable or additional subjects | Keep the receiver's missing slots and all supplied occurrences visible |
+
+Exit **0** means `no_diagnostic_tripwires`; **1** means `review_required`; **2** rejects invalid
+controls, unsupported formats/resource limits or failed replay. This is an engineering receiving
+profile, not a complete OpenVEX schema validator, vulnerability assessment or approval gate.
+It accepts up to 500 requested subjects, 500 statements and 2,000 total product occurrences,
+with two-megabyte input/output member limits. Larger deliveries are rejected, never truncated.
+RFC3339 source timestamps with known UTC offsets and up to nine fractional digits are interpreted;
+leap seconds, unknown `-00:00` offsets and greater precision remain unsupported.
+The displayed age and `age_nanoseconds` use exact integer arithmetic; `age_seconds` is only
+an approximate convenience field and is not used for freshness decisions. Supplementary identity
+metadata is shape-checked and its presence displayed, not authenticated or used as matching aliases.
+
+The report displays identifiers and status metadata but not source notes, action text or impact
+text. **Original bytes still contain those fields and may be sensitive.** Retention is not
+sanitization or permission to share. No JSON-LD context, URL, signature, source file, model or
+scanner is fetched or executed. The core reviewer needs no Go installation or optional parser.
+
+The [OpenVEX specification](https://github.com/openvex/spec/blob/main/OPENVEX-SPEC.md) defines
+product/vulnerability declarations, status fields and timestamp inheritance. Our census,
+freshness, repetition and conflict tripwires are explicit engineering choices, not an official
+trust policy or endorsement. The separate [upstream compatibility probe](compatibility/openvex/README.md)
+demonstrates why native format acceptance and verified remediation must remain separate.
+The [native-to-receiver probe](tools/check_openvex_receiver.py) replays the repository's original
+example exports under explicitly enumerated test subjects and dates. It includes a structurally
+accepted but unsupported fixed assertion, plus wrong-version, stale, wrong-author and conflicting
+contrasts. This is maintainer-run interoperability, not an independent supplier evaluation.
+This workflow is not evidence of government adoption, independent evaluation or public benefit.
+
 ## Contributing and support
 
 Bugs and methodology corrections: [open an issue](https://github.com/immu4989/awesome-agentic-usecases/issues).

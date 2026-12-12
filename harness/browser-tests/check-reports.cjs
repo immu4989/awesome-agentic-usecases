@@ -6,6 +6,9 @@ const { pathToFileURL } = require('node:url');
 const { chromium } = require('playwright');
 
 const REPORTS = [
+  'openvex-review/complete-unknown/review.html',
+  'openvex-review/conflicting-claims/review.html',
+  'openvex-review/stale-inherited/review.html',
   'sarif-review/suppressed-failure/review.html',
   'sarif-review/failed-empty-run/review.html',
   'sarif-review/mixed-duplicates/review.html',
@@ -178,6 +181,9 @@ async function main() {
         assert.ok(parseFloat(await page.locator('.scroll').first().evaluate(el => getComputedStyle(el).outlineWidth)) >= 2);
         await page.emulateMedia({ forcedColors: 'none' });
         const screenshotName = {
+          'openvex-review/complete-unknown/review.html': 'openvex-complete-unknown',
+          'openvex-review/conflicting-claims/review.html': 'openvex-conflicting-claims',
+          'openvex-review/stale-inherited/review.html': 'openvex-stale-inherited',
           'sarif-review/suppressed-failure/review.html': 'sarif-suppressed-failure',
           'sarif-review/failed-empty-run/review.html': 'sarif-failed-empty-run',
           'sarif-review/mixed-duplicates/review.html': 'sarif-mixed-duplicates',
@@ -197,6 +203,14 @@ async function main() {
             });
             await resultTable.evaluate(el => { el.scrollLeft = 0; });
             await resultTable.screenshot({ path: path.join(screenshots, `${screenshotName}-${width}-results.png`) });
+          }
+          if (screenshotName.startsWith('openvex-')) {
+            const statementTable = page.getByRole('group', {
+              name: 'Scrollable table: Every statement, including unverified fixed and not_affected claims',
+              exact: true,
+            });
+            await statementTable.evaluate(el => { el.scrollLeft = 0; });
+            await statementTable.screenshot({ path: path.join(screenshots, `${screenshotName}-${width}-statements.png`) });
           }
         }
       }

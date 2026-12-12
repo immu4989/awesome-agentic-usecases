@@ -73,6 +73,12 @@ ENTRIES = (
            ['aau', 'sarif-review', 'demo'], 'Compare empty recorded success with failed empty runs, suppressed failures and unavailable results.',
            'Declared metadata is not authenticated execution, verified vulnerabilities, complete coverage or security approval.',
            'harness/README.md#review-sarif-deliveries-without-hiding-suppressed-or-unavailable-evidence'),
+    _entry('openvex-evidence', 'Do vulnerability assertions cover the exact products requested without hiding uncertainty?', 'security openvex vulnerability assertions product freshness',
+           'Original standalone OpenVEX bytes and independently selected exact subjects, dates and declared-identity controls.',
+           'Retain the receiving-plan pin independently; choose the as-of time and maximum assertion age.',
+           ['aau', 'openvex-review', 'demo'], 'Contrast complete declarations with wrong versions, stale dates, contradictory claims and duplicates.',
+           'A complete fixed declaration is not verified remediation, authenticated supplier evidence or permission to suppress an alert.',
+           'harness/README.md#review-openvex-assertions-without-treating-them-as-verified-fixes'),
     _entry('scan-evidence', 'Does a recorded security scan cover the requested attempts and reconcile its counts?', 'security scan garak coverage unknown evidence',
            'A bounded native garak JSONL log and receiving-team census/threshold plan.',
            'Approve and independently retain the exact scan-plan pin; do not infer it from the delivery.',
@@ -154,6 +160,8 @@ def _run_demo(identity, directory):
         from .garak_demo import create_demo
     elif identity == 'sarif-evidence':
         from .sarif_demo import create_demo
+    elif identity == 'openvex-evidence':
+        from .openvex_demo import create_demo
     elif identity == 'scan-change':
         from .garak_compare_demo import create_demo
     elif identity == 'share-diagnostic':

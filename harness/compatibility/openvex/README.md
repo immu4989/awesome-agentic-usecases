@@ -23,7 +23,7 @@ Any source/lock-byte change during dependency preparation fails the build.
 The bootstrap supports **Linux x86_64 and macOS arm64**. It needs Python 3.10+ and HTTPS access
 to `go.dev`, its download destination, `proxy.golang.org`, and `sum.golang.org` during preparation.
 It does not modify global installations, use an existing Go installation, fetch an automatic
-toolchain, redeem credits, contact a model, or publish anything.
+toolchain, contact a model, or publish anything.
 
 ```bash
 python3 harness/compatibility/openvex/prepare.py --out /tmp/aau-openvex-tools
@@ -100,3 +100,7 @@ python -m pytest harness/tests/test_openvex_interoperability.py -q
 Upstream code is Apache-2.0 licensed; it is fetched as a pinned optional test dependency rather
 than vendored into the Python runtime. The helper does not use `vexctl merge`, scanner filtering,
 or any mechanism that suppresses findings based on the supplied assertions.
+
+For receiver-selected exact subjects and assertion-age controls, see the separate
+[OpenVEX receiving review](../../README.md#review-openvex-assertions-without-treating-them-as-verified-fixes).
+That core offline command does not require this optional Go validator or authenticate supplier claims.

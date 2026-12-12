@@ -32,14 +32,15 @@ node harness/browser-tests/check-reports.cjs /tmp/aau-report-fixtures /tmp/aau-r
 
 Screenshots remain local unless a user separately chooses to publish them. The suite prints the
 actual browser and Playwright versions, tested widths, scroll count, and rejected negative controls.
-The optional screenshots include all three SARIF cases at both tested widths, with separate
-result-table images, so suppressed findings, failed empty runs, and repeated findings can also
+The optional screenshots include all three SARIF and all three OpenVEX cases at both tested widths,
+with separate result/statement-table images. Suppressed findings, failed empty runs, repeated
+findings, unresolved declarations, conflicting claims, and stale inherited timestamps can also
 receive visual review. Narrow table images show the initial horizontal position; keyboard
 scrolling and reachability are exercised separately by the assertions.
 
 ## Tested scope
 
-Sixty-one reports cover policy failures and passing results, cohort regressions, diagnostic dossiers,
+Sixty-four reports cover policy failures and passing results, cohort regressions, diagnostic dossiers,
 operating-budget gates, candidate matrices, retry evidence, reference labels, condition coverage,
 incomplete Inspect and Promptfoo evidence, source-retaining Promptfoo policy handoffs, paired grader changes, candidate-family uncertainty, paired-system comparisons, evidence indexes,
 including native-source missing-conversion and unavailable-context deliveries,
@@ -50,6 +51,7 @@ repeated grader contradictions, consistent errors, and incomplete deliveries,
 garak scan hits, unfinished attempts, inconsistent summaries, and their three payload-minimized
 synthetic scan-review counterparts,
 SARIF deliveries with suppressed results, failed empty runs and repeated findings,
+OpenVEX deliveries with unresolved declarations, conflicting claims and stale inherited timestamps,
 input-pinned scan comparisons with new hits, lost evidence, and changed prompts,
 combined accessibility evidence with recorded passes, manual failures and missing notes,
 SCRT intake with positive-summary failures, untested results and legitimate multiple issues,
@@ -148,6 +150,16 @@ detected all four deliberately broken controls. The new SARIF report cases cover
 findings, a failed empty run, and repeated findings. These checks assess the report presentation,
 not the security evidence supplied to the report or accessibility conformance.
 
+December 11 OpenVEX follow-up: the expanded inventory completed **178 viewport/state cases
+across 64 reports** with zero violations/incomplete results, all five negative controls and both
+defense controls observed. The keyboard suite recorded **292 scroll checks** and detected all
+four deliberate defects. The three new reports cover unresolved declarations, contradictory
+statuses and stale inherited timestamps; desktop/mobile screenshots and statement-table views
+were also inspected locally. Native-to-receiver interoperability separately met **14/14 case
+expectations**, alongside the pinned validator's **21/21 exporter/control expectations**. These
+are maintainer-run synthetic checks, not authenticated supplier evidence, verified fixes,
+independent accessibility evaluation, or government adoption.
+
 ## Manual evaluation still required
 
 December 1 SCRT follow-up: **124 viewport/state cases across 49 reports** completed with no
@@ -181,6 +193,33 @@ JSON for mixed outcomes, all-reported-pass records, and a legitimate added issue
 no accessibility testing. Its upstream browser runtime is not an AAU runtime dependency or a
 deployment recommendation. CI runs the five source-capture rejection/identity unit checks and
 Python tests against retained native exports; running the upstream application is optional.
+
+## Optional native OpenVEX receiving check
+
+After the separate [pinned native-validator preparation](../compatibility/openvex/README.md),
+the receiving probe sends actual public/synthetic AAU exports through the native validator and
+then through the source-retaining OpenVEX receiver:
+
+```bash
+PYTHONPATH=harness/src python harness/tools/check_openvex_receiver.py \
+  --validator /tmp/aau-openvex-tools/openvex-check \
+  --out /tmp/aau-openvex-receiver-check
+```
+
+Use a new output directory. The probe first retains the existing 21-case native exporter check,
+then records 14 receiver cases with full source/plan/report/HTML packets and native findings.
+The receiving subject list, author expectation and fixed as-of time are explicit constructed
+test controls, not inferred from a delivered document and not real acquisition requirements.
+Ten declarations have no receiving diagnostic tripwires; a wrong expected version, stale
+assertion, wrong declared author and conflicting claims each remain native-valid but require
+receiving review. The report retains every native error/warning and verifies each receiver packet.
+
+One intentional control is a structurally accepted `fixed` claim derived from a failed-fixture
+document. Both tools can accept that declaration's shape; **neither establishes remediation**.
+Security, remediation and claim validation must remain `not_assessed` in every receiver result.
+This is maintainer-run interoperability, not independent reproduction, authenticated publisher
+identity, verified vulnerability status, government adoption, or deployment approval. It does
+not suppress scanner findings, fetch links, run models, or publish the locally generated evidence.
 
 Report HTML and manifest bytes do change. Verify older packets with the matching earlier trusted
 harness. Do not modify approved or historical evidence in place to make a newer verifier accept it.
