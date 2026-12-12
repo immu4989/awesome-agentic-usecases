@@ -5,7 +5,6 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
-import shutil
 import sys
 from datetime import date
 from pathlib import Path
@@ -57,6 +56,16 @@ def digest(value: Any) -> str:
     return hashlib.sha256(payload).hexdigest()
 
 
+def _bounded_json(value: Any, label: str) -> bytes:
+    try:
+        data = (json.dumps(value, indent=2) + "\n").encode()
+    except (TypeError, ValueError, RecursionError, OverflowError) as exc:
+        raise FixError(f"{label} cannot be serialized as bounded JSON") from exc
+    if len(data) > MAX_BYTES:
+        raise FixError(f"{label} exceeds the {MAX_BYTES}-byte rendered JSON limit")
+    return data
+
+
 def load_json(source: Path) -> dict[str, Any]:
     if source.is_symlink():
         raise FixError(f"refusing symbolic link: {source}")
@@ -74,8 +83,10 @@ def load_json(source: Path) -> dict[str, Any]:
 def write_json(value: dict[str, Any], out: Path) -> None:
     if out.exists() or out.is_symlink():
         raise FixError(f"refusing to overwrite: {out}")
+    data = _bounded_json(value, "output")
     out.parent.mkdir(parents=True, exist_ok=True)
-    out.write_text(json.dumps(value, indent=2) + "\n")
+    with out.open("xb") as stream:
+        stream.write(data)
 
 
 def _text(value: Any, label: str, limit: int = 500) -> str:
@@ -318,7 +329,7 @@ def evaluate_contract(contract: dict[str, Any]) -> dict[str, Any]:
 
 
 def verify_receipt(receipt: dict[str, Any], contract: dict[str, Any] | None = None) -> None:
-    if receipt.get("receipt_version") != RECEIPT_VERSION:
+    if not isinstance(receipt, dict) or receipt.get("receipt_version") != RECEIPT_VERSION:
         raise FixError("unsupported receipt_version")
     supplied = receipt.get("receipt_sha256")
     unsigned = dict(receipt)
@@ -330,6 +341,8 @@ def verify_receipt(receipt: dict[str, Any], contract: dict[str, Any] | None = No
     if not isinstance(rows, list) or not rows:
         raise FixError("receipt cases are missing")
     for row in rows:
+        if not isinstance(row, dict):
+            raise FixError("receipt case must be an object")
         if row.get("previous_result_sha256") != previous:
             raise FixError("receipt result chain is broken")
         unsigned_row = dict(row)
@@ -344,24 +357,39 @@ def verify_receipt(receipt: dict[str, Any], contract: dict[str, Any] | None = No
 
 
 def build_openvex(contract: dict[str, Any], receipt: dict[str, Any]) -> dict[str, Any]:
-    status = "fixed" if receipt["summary"]["vulnerability_closed_rate"] == 1.0 else "under_investigation"
-    return {
+    _bounded_json(contract, "fix contract input")
+    _bounded_json(receipt, "fix receipt input")
+    verify_receipt(receipt, contract)
+    document = {
         "@context": "https://openvex.dev/ns/v0.2.0",
         "@id": f"https://immu4989.github.io/awesome-agentic-usecases/fixes/{contract['fix_id']}/{receipt['receipt_sha256']}",
         "author": contract["evidence"]["producer"],
         "role": "Document Creator",
         "timestamp": f"{contract['evidence']['tested_on']}T00:00:00Z",
-        "version": 1,
+        "version": 2,
+        "tooling": "AAU Verified Fix Commons OpenVEX 1.1",
         "statements": [
             {
                 "vulnerability": {"name": contract["vulnerability"]["identifier"]},
                 "products": [{"@id": contract["vulnerability"]["affected_component"]}],
-                "status": status,
-                "status_notes": "Derived from an AAU safe-fixture receipt; not a production exploitability determination.",
-                "action_statement": contract["change"]["description"],
+                "status": "under_investigation",
+                "status_notes": (
+                    "Derived from an AAU safe-fixture receipt; not a production exploitability determination. "
+                    "The OpenVEX status represents unresolved production disposition, not an attested "
+                    "production investigation, fix, or lack of impact. The original affected subject is "
+                    "retained; a changed product identity is not inferred. "
+                    f"Fixture scope: {contract['vulnerability']['fixture_scope']}. "
+                    f"Fixture receipt: {receipt['receipt_sha256']}. "
+                    f"Fixture evidence level: {receipt['evidence_level']}. "
+                    f"Fixture summary: {json.dumps(receipt['summary'], sort_keys=True, separators=(',', ':'))}. "
+                    f"Proposed change ({contract['change']['kind']}): {contract['change']['description']}. "
+                    f"Human authority: {contract['change']['accountable_owner']}"
+                ),
             }
         ],
     }
+    _bounded_json(document, "OpenVEX output")
+    return document
 
 
 def build_sarif(contract: dict[str, Any], receipt: dict[str, Any]) -> dict[str, Any]:
@@ -399,23 +427,26 @@ def build_pack(contract_path: Path, receipt_path: Path, out: Path) -> None:
     receipt = load_json(receipt_path)
     validate_contract(contract)
     verify_receipt(receipt, contract)
-    out.mkdir(parents=True)
-    shutil.copyfile(contract_path, out / "fix-contract.json")
-    shutil.copyfile(receipt_path, out / "fix-receipt.json")
-    (out / "openvex.json").write_text(json.dumps(build_openvex(contract, receipt), indent=2) + "\n")
-    (out / "results.sarif.json").write_text(json.dumps(build_sarif(contract, receipt), indent=2) + "\n")
-    (out / "README.md").write_text(
+    payloads = {
+        "fix-contract.json": contract_path.read_bytes(),
+        "fix-receipt.json": receipt_path.read_bytes(),
+        "openvex.json": _bounded_json(build_openvex(contract, receipt), "OpenVEX output"),
+        "results.sarif.json": _bounded_json(build_sarif(contract, receipt), "SARIF output"),
+    }
+    payloads["README.md"] = (
         "# AAU Verified Fix evidence pack\n\n"
         "This pack contains public or synthetic fixture evidence, an OpenVEX-style statement, "
         "and SARIF results. It is not a production exploitability determination, certification, "
         "compliance finding, or authorization to change a system.\n"
-    )
-    files = []
-    for path in sorted(out.iterdir()):
-        if path.name == "manifest.json":
-            continue
-        files.append({"path": path.name, "sha256": digest(path.read_bytes()), "bytes": path.stat().st_size})
-    (out / "manifest.json").write_text(json.dumps({"manifest_version": PACK_VERSION, "files": files}, indent=2) + "\n")
+    ).encode()
+    if any(len(data) > MAX_BYTES for data in payloads.values()):
+        raise FixError("fix pack member exceeds the byte limit")
+    files = [{"path": name, "sha256": digest(data), "bytes": len(data)} for name, data in sorted(payloads.items())]
+    payloads["manifest.json"] = _bounded_json({"manifest_version": PACK_VERSION, "files": files}, "manifest")
+    out.mkdir(parents=True)
+    for name, data in payloads.items():
+        with (out / name).open("xb") as stream:
+            stream.write(data)
 
 
 def parser() -> argparse.ArgumentParser:

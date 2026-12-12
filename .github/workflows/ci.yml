@@ -528,6 +528,24 @@ jobs:
           python docs/make_next_impact_reports.py
           git diff --exit-code RIGHTS_CONTINUITY_REPORT.md CRITICAL_EVENT_FANOUT_REPORT.md
 
+  openvex-interoperability:
+    name: Native OpenVEX interoperability
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
+        with:
+          python-version: "3.12"
+      - name: Prepare a checksum-verified isolated toolchain and locked validator
+        run: python harness/compatibility/openvex/prepare.py --out "$RUNNER_TEMP/openvex-tools"
+      - name: Preserve native errors and warnings across real exports and negative controls
+        run: python harness/tools/check_openvex_exports.py --validator "$RUNNER_TEMP/openvex-tools/openvex-check" --out "$RUNNER_TEMP/openvex-results"
+      - name: Preparation did not mutate the reviewed dependency lock
+        run: git diff --exit-code harness/compatibility/openvex
+
   installed-runtime:
     name: Installed package / ${{ matrix.os }} / Python ${{ matrix.python }}
     runs-on: ${{ matrix.os }}

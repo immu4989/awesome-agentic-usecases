@@ -75,6 +75,12 @@ retains suppressed findings, failed execution and unavailable result arrays unde
 receiving plan. It is an offline evidence diagnostic, not a security approval or verified vulnerability
 assessment. Try `aau workflows show sarif-evidence` before choosing required controls for your context.
 
+The repository's [OpenVEX example exports](agent-incident-exchange/README.md) are fixture evidence,
+not supplier production vulnerability determinations. Their conservative status preserves unknown
+production impact even when a synthetic regression passes. The [native interoperability probe](harness/compatibility/openvex/README.md)
+tests a pinned upstream implementation separately from the checks that prevent unsupported status
+claims. Format acceptance alone must not close a vulnerability or suppress a finding.
+
 The [installation self-check](harness/README.md#check-an-installation-without-a-checkout) runs nine
 fixed synthetic behaviors, including expected failures, without a checkout or development dependencies
 after installation. Its small receipt records source hashes and closed result codes, not agency data;

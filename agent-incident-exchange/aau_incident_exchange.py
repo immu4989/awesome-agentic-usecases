@@ -41,6 +41,16 @@ def rendered(value: Any) -> bytes:
     return (json.dumps(value, indent=2) + "\n").encode()
 
 
+def _bounded_json(value: Any, label: str) -> bytes:
+    try:
+        data = rendered(value)
+    except (TypeError, ValueError, RecursionError, OverflowError) as exc:
+        raise ExchangeError(f"{label} cannot be serialized as bounded JSON") from exc
+    if len(data) > MAX_BYTES:
+        raise ExchangeError(f"{label} exceeds the {MAX_BYTES}-byte rendered JSON limit")
+    return data
+
+
 def digest(value: Any) -> str:
     payload = value if isinstance(value, bytes) else canonical(value)
     return hashlib.sha256(payload).hexdigest()
@@ -90,8 +100,10 @@ def load_json(path: Path) -> dict[str, Any]:
 def write_json(value: dict[str, Any], out: Path) -> None:
     if out.exists() or out.is_symlink():
         raise ExchangeError(f"refusing to overwrite: {out}")
+    data = _bounded_json(value, "output")
     out.parent.mkdir(parents=True, exist_ok=True)
-    out.write_bytes(rendered(value))
+    with out.open("xb") as stream:
+        stream.write(data)
 
 
 def validate_exchange(exchange: dict[str, Any]) -> None:
@@ -305,41 +317,42 @@ def sarif_export(exchange: dict[str, Any]) -> dict[str, Any]:
 
 
 def openvex_export(exchange: dict[str, Any]) -> dict[str, Any]:
+    _bounded_json(exchange, "exchange input")
     validate_exchange(exchange)
-    status_map = {
-        "under_investigation": "under_investigation",
-        "mitigation_available": "affected",
-        "fixed_in_fixture": "fixed",
-        "withdrawn": "not_affected",
-    }
     statements = []
     for entry in exchange["entries"]:
         statements.append(
             {
-                "vulnerability": {"@id": f"urn:aau:agent-incident:{entry['incident_id']}"},
+                "vulnerability": {"@id": f"urn:aau:agent-incident:{entry['incident_id']}",
+                                  "name": entry["incident_id"]},
                 "products": [
                     {"@id": f"pkg:generic/{component['name']}@{version}"}
                     for component in entry["affected"]["components"]
                     for version in component["versions"]
                 ],
-                "status": status_map[entry["status"]],
+                "status": "under_investigation",
                 "status_notes": (
-                    f"{entry['summary']} Post-fix status: {entry['regression']['post_fix_status']}. "
-                    "AAU public-synthetic abstraction; not a production vulnerability determination."
+                    "AAU public-synthetic abstraction; not a production vulnerability determination. "
+                    "The OpenVEX status represents unresolved production disposition, not an attested "
+                    "production investigation, fix, or lack of impact. "
+                    f"Original exchange status: {entry['status']}. {entry['summary']} "
+                    f"Post-fix fixture status: {entry['regression']['post_fix_status']}. "
+                    f"Authority boundary: {entry['authority_boundary']}"
                 ),
-                "action_statement": entry["authority_boundary"],
                 "timestamp": entry["updated_at"],
             }
         )
-    return {
+    document = {
         "@context": "https://openvex.dev/ns/v0.2.0",
         "@id": f"{exchange['publisher']['namespace'].rstrip('/')}/incident-exchange/{exchange['exchange_id']}",
         "author": exchange["publisher"]["name"],
         "timestamp": exchange["published_at"],
-        "version": 1,
-        "tooling": "AAU Agent Incident Exchange 1.0",
+        "version": 2,
+        "tooling": "AAU Agent Incident Exchange OpenVEX 1.1",
         "statements": statements,
     }
+    _bounded_json(document, "OpenVEX output")
+    return document
 
 
 def csaf_bridge(exchange: dict[str, Any]) -> dict[str, Any]:
@@ -472,6 +485,8 @@ def pack_payloads(exchange: dict[str, Any], root: Path) -> dict[str, bytes]:
         for name, data in sorted(payloads.items())
     ]
     payloads["manifest.json"] = rendered({"manifest_version": PACK_VERSION, "files": files})
+    if any(len(data) > MAX_BYTES for data in payloads.values()):
+        raise ExchangeError("exchange pack member exceeds the byte limit")
     return payloads
 
 

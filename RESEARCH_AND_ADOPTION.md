@@ -11,6 +11,14 @@ cost-scope transparency; it does not substitute for independent reproductions or
 
 ## What leading teams are doing
 
+OpenVEX interoperability follow-up: the [Incident Exchange](agent-incident-exchange/README.md)
+and [Verified Fix Commons](verified-fix-commons/README.md) preserve fixture observations without
+turning them into machine-readable production remediation claims. The original product/version
+remains the subject; synthetic success, withdrawal and compensating controls do not establish
+`fixed` or `not_affected`. The [pinned upstream compatibility probe](harness/compatibility/openvex/README.md)
+checks export structure separately from semantic regression tests. Acceptance by that implementation
+does not authenticate the author, validate a fixture's real-world applicability, or approve security.
+
 Native security-exchange follow-up: [offline SARIF receiving review](harness/README.md#review-sarif-deliveries-without-hiding-suppressed-or-unavailable-evidence)
 adds a consumer for original static-analysis evidence alongside the existing SARIF exports.
 Receiver-pinned run/identity/invocation controls preserve failed execution, unavailable results,

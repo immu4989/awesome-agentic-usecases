@@ -33,6 +33,32 @@ SARIF results, a human-readable boundary, and a SHA-256 byte manifest. The three
 cover an AI-generated dependency upgrade, a least-privilege configuration change, and an
 essential-service compensating control.
 
+## What the OpenVEX export means
+
+Export profile **1.1** uses the OpenVEX 0.2.0 context and document `version: 2`.
+Every current safe-fixture result exports `under_investigation`, including an exact passing
+fixture. This means production disposition remains unresolved; it does not attest that a
+supplier or agency has opened an investigation. A successful synthetic test, dependency upgrade,
+or temporary compensating control is not proof that the named product is fixed or unaffected.
+
+The exact original `affected_component` remains the statement's product. For example, a proposed
+upgrade from `1.4.0` to `1.4.1` does not silently turn the export into a claim about the new version,
+or label the original version fixed. `status_notes` retains the fixture scope, receipt hash,
+fixture results, proposed change, and accountable human role. No `action_statement` is emitted;
+the notes are evidence context, not permission to deploy or suppress a security alert.
+
+The exporter replays the receipt against its supplied contract before producing the statement.
+A forged summary with a recalculated hash is not enough. This checks local consistency, not
+the truth of supplied fixture inputs, producer identity, or independent execution. Format-validator
+acceptance also cannot establish production impact or repair effectiveness.
+The [native OpenVEX compatibility guide](../harness/compatibility/openvex/README.md) separates
+the pinned validator's checks from these fixture-evidence limits.
+
+Profile and document versions identify changed export behavior, not a new security assessment.
+The recorded evidence date is preserved; regeneration does not make that evidence newly observed.
+Retain historical packs unchanged and use their matching trusted code version for verification.
+Do not rewrite an approved or historical pack to make it match a newer exporter.
+
 ## Publication boundary
 
 Use only authorized public or synthetic fixtures in this repository. Do not contribute exploit

@@ -8,7 +8,7 @@ hashes, and post-fix evidence status. It exports four machine-readable views wit
 are interchangeable:
 
 - SARIF 2.1.0 findings for developer and security workflows;
-- OpenVEX statements for affected/fixed/under-investigation status exchange;
+- conservative OpenVEX statements that preserve unresolved production disposition;
 - an experimental CSAF 2.0 bridge for advisory-system exploration; and
 - an experimental OCSF 1.4 field bridge for event-pipeline exploration.
 
@@ -52,6 +52,32 @@ python agent-incident-exchange/aau_incident_exchange.py export \
 ```
 
 Replace `sarif` with `openvex`, `csaf-bridge`, or `ocsf-bridge`.
+
+## OpenVEX claim boundary
+
+Export profile **1.1** uses the OpenVEX 0.2.0 context and document `version: 2`.
+All current public-synthetic records export `under_investigation`, including internal statuses
+`mitigation_available`, `fixed_in_fixture`, and `withdrawn`. These lifecycle labels are retained
+in `status_notes`; none establishes that a real product is affected, fixed, or unaffected.
+`under_investigation` expresses unresolved production disposition, not an attested operational
+investigation by a supplier or government agency.
+
+The export preserves every declared product/version, the incident identifier, original fixture
+outcome, summary, and human authority boundary. It does not select a favorable product version or
+replace the original subject with a proposed upgrade. Authority and proposed handling remain notes,
+not an `action_statement`, a deployment approval, or an instruction to suppress scanner findings.
+
+The OpenVEX profile and document versions identify corrected export behavior, not a newly completed
+assessment. Existing evidence timestamps remain unchanged. Passing a format validator cannot prove
+that the product-impact assertions are true or that a source is authentic. The experimental CSAF
+and OCSF bridges are separate mappings; this OpenVEX policy does not validate their semantics.
+See the [native OpenVEX compatibility guide](../harness/compatibility/openvex/README.md) for the
+pinned implementation profile and its limits.
+
+The committed reference pack is a regenerated public-synthetic example. Retain historical packs
+unchanged and verify them with their matching trusted code version. A newer verifier recomputes
+the new export bytes and will not treat an older pack as equivalent; do not repair old manifests
+or rewrite approved evidence to make that check pass.
 
 ## Sharing boundary
 
