@@ -63,6 +63,13 @@ for build/runtime dependencies; the demo and review commands themselves work off
 features require the current checkout/local wheel, not the older public PyPI release. Do not
 install software or copy evidence onto agency systems without the necessary authorization.
 
+Before relying on an exit promise, try the [executable continuity rehearsal](harness/README.md#rehearse-export-restore-and-workflow-continuation):
+`aau exit-rehearsal demo --out /tmp/agency-exit-learning`. This explicit command runs trusted
+local subprocesses against synthetic SQLite and JSONL state, checks retained records and actual
+resumed effects, and records measured stage timings. It needs no vendor account or agency data.
+Treat it as a reference experiment for your own reviewed procedures, not evidence that your
+production vendor migration, recovery objectives, access revocation or records obligations are met.
+
 Receiving a complete accessibility packet? The [unified inspector](harness/README.md#receive-accessibility-evidence-through-the-same-inspector)
 routes automated/manual evidence, SCRT reports, OpenACR claims and explicit claim/test associations
 through their full native verifiers. Supply your independently retained plan fingerprint with

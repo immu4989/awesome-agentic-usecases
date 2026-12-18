@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+- **Executable exit and continuity rehearsal** — `aau exit-rehearsal` transfers bounded
+  workflow state from SQLite through neutral JSON to a fresh JSONL backend, inspects persisted
+  records independently, and runs synthetic continuation twice. Missing or changed records,
+  lost receipts, no-op continuation and duplicate effects remain failures even when a worker
+  reports success. Actual stage timing stays separate from logical case deadlines; passive
+  packet verification and a fresh rerun make different claims. No production recovery,
+  vendor migration, compliance or government adoption is established.
+
 - **Signed artifact receiving, separate from build trust** — `aau artifact-review` invokes an
   explicitly prepared checksum-pinned Cosign verifier, retains exact artifact/key/bundle bytes,
   and compares independent receiving controls with signed build declarations. Valid signatures

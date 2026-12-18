@@ -121,6 +121,25 @@ reference/plan contracts. The offline HTML packet and no-key demo connect label 
 grader audit. This is not a human study, verified expertise, an inter-rater reliability estimate, or
 proof of reference correctness. The linked guide records the primary sources and our interpretation.
 
+## Executable exit and continuity evidence
+
+[The exit rehearsal](harness/README.md#rehearse-export-restore-and-workflow-continuation)
+turns part of the existing pilot exit checklist into an executable reference experiment:
+SQLite source, neutral export, fresh JSONL target, independent persisted-state inspection,
+then actual synthetic workflow continuation and a second run checking duplicate effects.
+The receiving plan pins the scenario and controls; real monotonic elapsed times stay separate
+from the scenario's logical deadlines. Reviewing a saved packet does not recreate its timing
+or authenticate the historical execution. A rerun is a new experiment with new timings.
+
+Research basis: [OMB M-25-22, pages 9–10](https://www.whitehouse.gov/wp-content/uploads/2025/02/M-25-22-Driving-Efficient-Acquisition-of-Artificial-Intelligence-in-Government.pdf)
+discusses portability and independently checkable evaluation; [NIST MANAGE 2.4](https://airc.nist.gov/airmf-resources/playbook/manage/)
+addresses continuity when systems are bypassed or retired. The NIST page notes an ongoing AI RMF
+revision. [CMS's exercise handbook](https://security.cms.gov/learn/information-system-contingency-plan-iscp-exercise-handbook)
+distinguishes restored data from functional recovery and backlog work. Our engineering inference
+is to test both state preservation and resumed behavior, rather than accept a successful export
+exit code. This reference experiment is not a vendor migration, an official contingency exercise,
+legal compliance, independently attested execution, production recovery assurance or agency adoption.
+
 ## Next investments, in order
 
 December 1 runtime follow-up: [fresh installed-package compatibility checks](harness/README.md#runtime-compatibility-checks)

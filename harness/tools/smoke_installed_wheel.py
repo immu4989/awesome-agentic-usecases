@@ -52,6 +52,24 @@ def smoke(wheel: Path) -> None:
         run([cli, "artifact-review", "demo", "--out", "requires-explicit-verifier"], expected=2)
         if (root / "requires-explicit-verifier").exists():
             raise RuntimeError("optional native artifact review wrote output without an explicit verifier")
+        run([cli, "exit-rehearsal", "demo", "--out", "exit-learning"])
+        for name in ('clean', 'drop-case', 'changed-deadline', 'changed-review', 'reordered-events',
+                     'lost-receipt', 'partial-restore', 'lying-success', 'readable-unusable',
+                     'duplicate-effect', 'workflow-no-op', 'unknown-budget'):
+            packet = root / 'exit-learning' / name
+            pin = hashlib.sha256((packet / 'plan.json').read_bytes()).hexdigest()
+            expected = 0 if name == 'clean' else 1
+            run([cli, 'exit-rehearsal', 'verify', packet, '--plan-sha256', pin], expected=expected)
+        packet = root / 'exit-learning' / 'clean'
+        pin = hashlib.sha256((packet / 'plan.json').read_bytes()).hexdigest()
+        run([cli, 'exit-rehearsal', 'verify', packet, '--plan-sha256', '0' * 64], expected=2)
+        run([cli, 'exit-rehearsal', 'rerun', packet, '--plan-sha256', pin, '--out', 'exit-rerun'])
+        run([cli, 'exit-rehearsal', 'verify', 'exit-rerun', '--plan-sha256', pin])
+        run([cli, 'exit-rehearsal', 'run', packet / 'plan.json', packet / 'scenario.json',
+             '--plan-sha256', pin, '--out', 'exit-explicit'])
+        run([cli, 'exit-rehearsal', 'demo', '--out', 'exit-learning'], expected=2)
+        (packet / 'report.json').write_bytes((packet / 'report.json').read_bytes() + b' ')
+        run([cli, 'exit-rehearsal', 'verify', packet, '--plan-sha256', pin], expected=2)
         identity = json.loads((root / "runtime.json").read_text())
         if "runtime_info.py" not in identity["source_files"] or str(root) in json.dumps(identity):
             raise RuntimeError("installed source receipt is incomplete or exposes local paths")

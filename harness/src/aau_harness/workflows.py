@@ -97,6 +97,12 @@ ENTRIES = (
            None, 'After explicit optional tool preparation, run aau artifact-review demo --cosign PREPARED_BINARY --out NEW_DIRECTORY; compare valid signatures with changed bytes, keys and signed build controls.',
            'Signature verification under a supplied key does not authenticate its owner or establish provenance truth, SLSA level, software security or approval.',
            'harness/README.md#verify-signed-artifact-deliveries-against-independent-controls', runnable=False),
+    _entry('exit-rehearsal', 'Can exported workflow state be restored and resumed without losing work or duplicating effects?', 'exit portability continuity recovery restore export migration sqlite jsonl',
+           'An approved bounded scenario and independently pinned rehearsal plan; the trusted installed first-party workers.',
+           'Retain the plan and scenario-byte pins independently; select the logical case clock and measured recovery-time limit explicitly.',
+           None, 'Explicitly run aau exit-rehearsal demo --out NEW_DIRECTORY; inspect persisted state, resumed effects, replay behavior and actual stage timings.',
+           'A local reference-backend rehearsal is not a vendor migration, production recovery exercise, authenticated execution or approval.',
+           'harness/README.md#rehearse-export-restore-and-workflow-continuation', runnable=False),
     _entry('scan-evidence', 'Does a recorded security scan cover the requested attempts and reconcile its counts?', 'security scan garak coverage unknown evidence',
            'A bounded native garak JSONL log and receiving-team census/threshold plan.',
            'Approve and independently retain the exact scan-plan pin; do not infer it from the delivery.',
@@ -211,7 +217,8 @@ def render_entry(entry):
         lines.extend(['', 'Optional-tooling guide: follow explicit setup in the documentation, then use the native command. '
                       'This finder does not install dependencies or create this optional walkthrough.'])
     else:
-        lines.extend(['', 'Checkout-only workflow: follow the documentation; nothing is installed or executed automatically.'])
+        lines.extend(['', 'Separate setup or explicit native execution required: follow the documentation; '
+                      'nothing is installed or executed automatically.'])
     return '\n'.join(lines) + '\n\n' + BOUNDARY
 
 

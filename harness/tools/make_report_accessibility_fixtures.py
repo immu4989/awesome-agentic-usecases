@@ -12,6 +12,7 @@ from aau_harness.sarif_demo import create_demo as sarif_demo
 from aau_harness.openvex_demo import create_demo as openvex_demo
 from aau_harness.supplier_index_demo import create_demo as supplier_index_demo
 from aau_harness.sbom_demo import create_demo as sbom_demo
+from aau_harness.exit_demo import create_demo as exit_demo
 from aau_harness.openacr_demo import create_demo as openacr_demo
 from aau_harness.accessibility_claims_demo import create_demo as claims_demo
 from aau_harness.candidate_bounds_demo import create_demo as candidate_bounds_demo
@@ -54,6 +55,7 @@ def create_fixtures(directory):
     openvex_demo(directory / 'openvex-review')
     supplier_index_demo(directory / 'supplier-index')
     sbom_demo(directory / 'sbom-review')
+    exit_demo(directory / 'exit-rehearsal')
     openacr_demo(directory / 'openacr-review')
     claims_demo(directory / 'accessibility-claims')
     coverage_demo(directory / 'coverage')
@@ -91,7 +93,7 @@ def main():
     parser.add_argument('--out', type=Path, required=True)
     args = parser.parse_args()
     create_fixtures(args.out)
-    print('Created fixed synthetic browser fixtures; no user data or external execution.')
+    print('Created fixed synthetic browser fixtures; local reference workers only, no user data or network access.')
 
 
 if __name__ == '__main__':

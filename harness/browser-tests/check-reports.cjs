@@ -6,6 +6,9 @@ const { pathToFileURL } = require('node:url');
 const { chromium } = require('playwright');
 
 const REPORTS = [
+  'exit-rehearsal/clean/review.html',
+  'exit-rehearsal/lost-receipt/review.html',
+  'exit-rehearsal/unknown-budget/review.html',
   'supplier-index/complete-with-open-findings/review.html',
   'supplier-index/missing-inventory/review.html',
   'supplier-index/substituted-source/review.html',
@@ -187,6 +190,9 @@ async function main() {
         assert.ok(parseFloat(await page.locator('.scroll').first().evaluate(el => getComputedStyle(el).outlineWidth)) >= 2);
         await page.emulateMedia({ forcedColors: 'none' });
         const screenshotName = {
+          'exit-rehearsal/clean/review.html': 'exit-clean',
+          'exit-rehearsal/lost-receipt/review.html': 'exit-lost-receipt',
+          'exit-rehearsal/unknown-budget/review.html': 'exit-unknown-budget',
           'supplier-index/complete-with-open-findings/review.html': 'supplier-complete-open-findings',
           'supplier-index/missing-inventory/review.html': 'supplier-missing-inventory',
           'supplier-index/substituted-source/review.html': 'supplier-substituted-source',

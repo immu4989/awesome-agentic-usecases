@@ -6558,6 +6558,95 @@ are engineering choices, not standards conformance or government approval. The
 [native compatibility probe](compatibility/artifact/README.md) records the pinned source,
 reproduction commands, actual native controls and remaining limitations.
 
+## Rehearse export, restore and workflow continuation
+
+A successful export command does not show that records survived or that work can resume.
+`aau exit-rehearsal` executes a local reference transfer from a newly seeded SQLite database,
+through neutral JSON, into a fresh JSONL backend. It independently inspects persisted state
+and resumes a bounded synthetic acknowledgement workflow twice. The second run checks that
+committed actions are not repeated. No vendor account, model key, network call or package
+installation is needed after installing the trusted current harness.
+
+```bash
+aau workflows show exit-rehearsal
+aau exit-rehearsal demo --out /tmp/exit-learning
+```
+
+This command explicitly starts trusted first-party Python subprocesses. The workflow finder
+does not automatically launch it. The two backends are real local storage implementations,
+but the acknowledgement effects and case clocks are synthetic—not messages, payments,
+production changes or evidence of a vendor's recovery capability.
+
+For a new approved rehearsal, supply a bounded scenario and independently reviewed plan:
+
+```bash
+aau exit-rehearsal run receiving-plan.json scenario.json \
+  --plan-sha256 INDEPENDENT_PLAN_HASH --out /path/to/new-rehearsal
+aau exit-rehearsal verify /path/to/new-rehearsal --plan-sha256 INDEPENDENT_PLAN_HASH
+aau exit-rehearsal rerun /path/to/new-rehearsal \
+  --plan-sha256 INDEPENDENT_PLAN_HASH --out /path/to/separate-rerun
+```
+
+Use the demo's documented plan/scenario as a format example, not as receiving approval. The
+plan binds the exact scenario bytes and the `sqlite-jsonl-continuity/1.0` profile, supplies a
+logical `as_of_s` for case deadlines, declares closed fault-injection controls, and selects
+`max_elapsed_ms` (a positive integer or `null`). Review and retain the actual plan SHA-256
+outside the packet. The scenario format is `aau-exit-scenario/1.0`; the plan format is
+`aau-exit-plan/1.0`. Keep fault controls at `none` for a clean reference run.
+
+Cases retain their identity, status, review/approval flags, deadline, channel, nullable note,
+ordered events, pending work and committed receipts. The separate effects ledger retains
+action identity and intent bindings. Unicode, nulls, JSON types, record identity and meaningful
+event order must survive; equal row counts or a favorable worker message cannot establish this.
+Inputs are bounded to 32 cases, 256 events, 64 pending work items, 64 receipts, 64 effects and
+2 MB. Only the declared scenario schema is accepted. No supplied SQL, import path, shell
+command, script or external endpoint is executed.
+
+| Check | What the experiment inspects |
+|---|---|
+| Source creation | Actual SQLite state against the independently pinned scenario |
+| Export | Neutral exported content against the source, not just process exit status |
+| Restore | Fresh on-disk JSONL state, without relying on the restorer's summary |
+| First continuation | Persisted transitions and synthetic effects, including held and already-committed work |
+| Second continuation | Retained committed work without a new duplicate effect |
+| Timing | Actual local monotonic observations, separately from the logical case clock |
+
+Exact snapshot preservation is required: missing, extra or altered records are failures, not
+an inferred acceptable recovery point. A complete restore with a nonfunctional workflow also
+fails. Fault-injection demonstrations exercise these distinctions; their expected adverse
+outcomes are not silently converted into a successful real receiving result.
+
+Each packet has 14 flat files: original plan/scenario, generated `source.sqlite3`, `export.json`,
+state/effect JSONL pairs before continuation, after the first continuation and after the second,
+`observations.json`, `report.json`, `review.html` and `manifest.json`. The SQLite member is bounded
+to 32 MB and every other member to 2 MB. Missing worker outputs have explicit unavailable
+observations; an empty placeholder is never interpreted as a successful empty restored state.
+
+`verify` checks retained evidence, duration arithmetic and recomputed diagnostics. It does
+not authenticate a past process execution or prove that stored timing observations are genuine.
+`rerun` executes a new experiment with new timings in a separate directory; it does not require
+nondeterministic elapsed times to equal the earlier run. The time limit concerns this bounded
+local rehearsal, not a production recovery-time objective. A `null` limit remains unknown,
+not satisfied. Retain the full packet, including original controls and persisted-state evidence;
+changing manifest hashes cannot validate a report that no longer recomputes.
+
+Exit **0** means this bounded rehearsal met its checks and known time limit; **1** retains
+observed mismatches or an unknown/unmet limit; **2** rejects invalid controls, unsafe input,
+unavailable execution, overwritten output or failed packet verification. Inspect the complete
+report rather than treating the exit code as a general approval.
+
+This is single-writer, quiesced reference storage, not live-vendor migration, concurrent cutover,
+power-loss durability, exactly-once production delivery, operating-system isolation, authenticated
+execution, disaster-recovery certification or an official government exercise. Access revocation,
+deletion, records obligations, rights to exported data and mission-specific workflow acceptance
+still require authorized owners. Data stays local but is not sanitized; review retained material
+before sharing. Use synthetic or separately authorized data, never upload agency records here.
+
+The [research notes](../RESEARCH_AND_ADOPTION.md#executable-exit-and-continuity-evidence) link
+the primary OMB, NIST and CMS guidance motivating this experiment. The existing
+[pilot exit checklist](../federal-pilot-kit/pilot-launch/08-exit-portability-checklist.md)
+covers the broader operational and human decisions this software does not establish.
+
 ## Contributing and support
 
 Bugs and methodology corrections: [open an issue](https://github.com/immu4989/awesome-agentic-usecases/issues).

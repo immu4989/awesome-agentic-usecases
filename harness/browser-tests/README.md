@@ -41,10 +41,11 @@ scrolling and reachability are exercised separately by the assertions.
 
 ## Tested scope
 
-Seventy reports cover policy failures and passing results, cohort regressions, diagnostic dossiers,
+Seventy-three reports cover policy failures and passing results, cohort regressions, diagnostic dossiers,
 operating-budget gates, candidate matrices, retry evidence, reference labels, condition coverage,
 incomplete Inspect and Promptfoo evidence, source-retaining Promptfoo policy handoffs, paired grader changes, candidate-family uncertainty, paired-system comparisons, evidence indexes,
 including native-source missing-conversion and unavailable-context deliveries,
+executed SQLite-to-JSONL reference rehearsals with clean transfer, lost receipts and unknown time limits,
 accessibility handoffs with linked failures, altered citations and missing SCRT reviews,
 linked grader false passes and substituted reference-label deliveries,
 matched original grader materials and a changed-rubric delivery,

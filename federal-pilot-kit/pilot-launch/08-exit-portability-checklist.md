@@ -2,6 +2,12 @@
 
 Rehearse exit before the Day-30 decision. A written promise is not a portability result.
 
+The [executable reference rehearsal](../../harness/README.md#rehearse-export-restore-and-workflow-continuation)
+provides a local SQLite-to-JSONL example with persisted-state checks, resumed synthetic work,
+duplicate-effect checks and measured stage timings. Use it to learn and challenge the evidence
+mechanics, not as proof that your vendor or production workflow satisfies this checklist.
+Run it explicitly with approved synthetic inputs; no agency data or vendor accounts are needed.
+
 - [ ] Inventory agency data, prompts, outputs, tests, evaluation results, configurations, logs,
   documentation, model/provider identifiers, access grants, and integrations.
 - [ ] Export each required artifact in the declared format and verify completeness, schema,
