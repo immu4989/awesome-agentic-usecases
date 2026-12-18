@@ -804,12 +804,27 @@ def verify_pack(pack: Path) -> dict[str, Any]:
     if load_json(pack / "cyclonedx-1.7.json") != to_cyclonedx(bom):
         raise AgentBomError("CycloneDX projection does not recompute")
     statement = load_json(pack / "provenance.intoto.json")
-    if statement["predicateType"] != PREDICATE_TYPE or statement["predicate"]["unsigned"] is not True:
-        raise AgentBomError("provenance boundary is invalid")
-    subjects = {row["name"]: row["digest"]["sha256"] for row in statement["subject"]}
-    for name in ("agent-capability-bom.json", "authority-review.json", "cyclonedx-1.7.json"):
-        if subjects.get(name) != digest((pack / name).read_bytes()):
-            raise AgentBomError(f"provenance subject mismatch: {name}")
+    _exact(statement, {"_type", "subject", "predicateType", "predicate"}, "provenance statement")
+    expected_predicate = {
+        "pack_version": PACK_VERSION,
+        "bom_id": bom["bom_id"],
+        "status": review["status"],
+        "unsigned": True,
+        "boundary": "Integrity binding only; not identity, authorization, or deployment approval.",
+    }
+    # Canonical JSON compares every field and distinguishes true from the integer 1.
+    if (statement["_type"] != STATEMENT_TYPE or statement["predicateType"] != PREDICATE_TYPE
+            or canonical(statement["predicate"]) != canonical(expected_predicate)):
+        raise AgentBomError("provenance statement does not recompute")
+    expected_subjects = [
+        {"name": name, "digest": {"sha256": digest((pack / name).read_bytes())}}
+        for name in ("agent-capability-bom.json", "authority-review.json", "cyclonedx-1.7.json")
+    ]
+    subjects = statement["subject"]
+    # Subject order is immaterial, but retain every occurrence: never collapse duplicates.
+    if (not isinstance(subjects, list)
+            or sorted(canonical(row) for row in subjects) != sorted(canonical(row) for row in expected_subjects)):
+        raise AgentBomError("provenance subjects do not bind the exact artifact census")
     return review
 
 

@@ -918,9 +918,19 @@ def verify_pack(pack: Path) -> dict[str, Any]:
     if load_json(pack / "assessment-results.oscal.json") != oscal_assessment_results(expected):
         raise ReleaseGateError("OSCAL assessment mapping does not recompute")
     statement = load_json(pack / "provenance.intoto.json")
-    if statement.get("_type") != STATEMENT_TYPE or statement.get("predicateType") != PREDICATE_TYPE:
-        raise ReleaseGateError("release provenance statement is invalid")
-    if statement.get("subject") != [
+    _exact(statement, {"_type", "subject", "predicateType", "predicate"}, "release provenance statement")
+    expected_predicate = {
+        "baselineSnapshotSha256": baseline["snapshot_sha256"],
+        "candidateSnapshotSha256": candidate["snapshot_sha256"],
+        "diffSha256": change["diff_sha256"],
+        "policySha256": digest(policy),
+        "planSha256": digest(plan),
+        "signatureStatus": "unsigned-local-statement",
+    }
+    if (statement["_type"] != STATEMENT_TYPE or statement["predicateType"] != PREDICATE_TYPE
+            or canonical(statement["predicate"]) != canonical(expected_predicate)):
+        raise ReleaseGateError("release provenance statement does not recompute")
+    if statement["subject"] != [
         {
             "name": "release-decision.json",
             "digest": {"sha256": digest(_load_bytes(pack / "release-decision.json"))},

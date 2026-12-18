@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+- **Complete unsigned-provenance replay** — capability BOM and release-gate verifiers now
+  check every producer-defined statement and predicate field, including snapshot, policy and
+  plan bindings. Duplicate or substituted subjects fail even when manifest hashes are repaired;
+  harmless statement ordering remains valid. The statements still do not authenticate authors
+  or authorize deployment. Added 68 regression cases, including exact stored-byte checks.
+
 - **Pinned supplier security evidence handoffs** — receive separate SARIF, OpenVEX and SBOM
   review packets under independently controlled plan and source hashes. Preserve open findings,
   missing inventory and unassessed decisions without averaging them into an overall pass.

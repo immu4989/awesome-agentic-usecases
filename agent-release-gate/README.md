@@ -122,7 +122,10 @@ control determination, FedRAMP authorization, FISMA determination, or Authority 
 
 `aau release verify` checks the file set, rejects symlinks and unmanifested files, verifies every
 byte digest, recomputes snapshots' embedded hashes, recomputes the diff and decision, regenerates
-the OSCAL mapping, and checks that the in-toto subject binds the exact decision bytes.
+the OSCAL mapping, and checks that the in-toto subject binds the exact decision bytes. It also
+recomputes every provenance predicate field: baseline and candidate snapshots, diff, policy,
+plan, and the unsigned signature status. Updating a manifest hash cannot validate a substituted
+predicate. This unsigned integrity check does not authenticate a builder or approver.
 
 ## Adopt it safely
 

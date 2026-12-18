@@ -484,7 +484,9 @@ The pack contains:
 | `manifest.json` | Byte length and SHA-256 of every other file |
 
 `verify` rejects symlinks, extra or missing files, byte drift, stale review output, stale CycloneDX
-projection, and mismatched provenance subjects. The unsigned statement establishes integrity
+projection, and missing, extra, duplicate or mismatched provenance subjects. Every producer-defined
+statement and predicate field must recompute, even if manifest hashes have been updated. Subject
+order and JSON object-key order do not affect statement meaning. The unsigned statement establishes integrity
 linkage only—not who generated, reviewed, or authorized the deployment.
 
 ## What fails closed
