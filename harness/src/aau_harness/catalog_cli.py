@@ -322,6 +322,8 @@ def build_parser() -> argparse.ArgumentParser:
                    help="review exact-subject OpenVEX declarations without inferring verified fixes")
     sub.add_parser("sbom-review", add_help=False,
                    help="review native CycloneDX inventory scope without treating missing graphs as empty")
+    sub.add_parser("artifact-review", add_help=False,
+                   help="verify signed artifact bytes with a pinned local Cosign tool and independent receiving controls")
     sub.add_parser("garak-compare", add_help=False,
                    help="compare input-pinned scan batches without hiding new hits or lost evidence")
     sub.add_parser("garak-reproducer", add_help=False,
@@ -569,6 +571,9 @@ def main(argv: list[str] | None = None) -> int:
     if raw_args and raw_args[0] == "sbom-review":
         from .sbom_review import main as sbom_review_main
         return sbom_review_main(raw_args[1:])
+    if raw_args and raw_args[0] == "artifact-review":
+        from .artifact_review import main as artifact_review_main
+        return artifact_review_main(raw_args[1:])
     if raw_args and raw_args[0] == "garak-compare":
         from .garak_compare import main as garak_compare_main
         return garak_compare_main(raw_args[1:])

@@ -87,6 +87,12 @@ Missing graph entries remain unknown; nested assemblies and completeness claims 
 fill those gaps. Try `aau workflows show sbom-evidence`. Matching declarations do not establish
 complete inventory, authenticated software, minimum-elements conformance or acquisition approval.
 
+For signed software deliveries, [artifact receiving review](harness/README.md#verify-signed-artifact-deliveries-against-independent-controls)
+verifies a signature and exact artifact bytes under an explicitly supplied local key, then checks
+independent artifact/key pins and expected build declarations. Prepare the pinned native verifier
+explicitly; review never installs tools. This does not authenticate a supplier, establish truthful
+provenance or a SLSA level, or authorize use. Native verification is distinct from receiving trust.
+
 For a combined delivery, [supplier security evidence handoffs](harness/README.md#receive-supplier-security-evidence-without-averaging-away-open-findings)
 retain the three native reviews separately under independent plan and source pins. Use
 `aau workflows show supplier-security`. Verified delivery is not a security pass or evidence

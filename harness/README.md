@@ -6470,6 +6470,94 @@ identity, completeness, signature and conformance assessments are never upgraded
 Source matching proves byte identity, not authenticity, relevance, supplier authority or truth.
 Protect the full handoff: original files and identifiers are retained, not sanitized.
 
+## Verify signed artifact deliveries against independent controls
+
+`aau artifact-review` verifies a received DSSE signature and the exact artifact SHA-256
+using an explicitly prepared, checksum-pinned Cosign 3.1.7 binary and a local public key.
+It separately compares the artifact/key byte hashes, declared builder ID, build type and
+external parameters with an independently pinned receiving plan. A correctly signed
+unexpected build remains a mismatch; a familiar filename never substitutes for a digest.
+
+This optional profile supports macOS ARM64 and Linux AMD64. It adds no Python runtime
+dependency and never downloads a tool during review. From a trusted checkout, prepare the
+tool on an approved networked machine, then transfer the complete preparation directory
+through your own reviewed process if the receiving environment is restricted:
+
+```bash
+python harness/compatibility/artifact/prepare.py --out /tmp/aau-cosign-tools
+# Use the exact binary path printed by preparation, not a binary supplied in a packet.
+aau artifact-review demo --cosign /path/to/prepared/cosign-binary --out /tmp/artifact-learning
+```
+
+Preparation checks fixed upstream release bytes and retains the upstream license; it does
+not independently verify the upstream release signature or a reproducible build. Verification
+copies and rechecks the tool bytes before execution, uses a minimal environment, and bounds
+runtime/output. This is not OS-enforced network isolation. The fixed local-key path disables
+transparency-log and timestamp requirements; it is not a keyless/OIDC workflow.
+
+The installed demo uses public synthetic signatures captured from the pinned native tool.
+It includes matching delivery, different bytes under the same label, a substituted key,
+payload/signature tampering, and correctly signed but unexpected parameters. Private signing
+keys are not distributed. These are constructed contrasts, not production security findings.
+
+For a real delivery, independently approve this plan and retain its exact byte hash outside
+the delivery. Replace the hash placeholders with actual lowercase SHA-256 values and choose
+the declarations under your own trust process; do not adopt supplier-generated controls:
+
+```json
+{
+  "plan_version": "aau-artifact-review-plan/1.0",
+  "profile": "cosign-keyful-slsa-v1/1.0",
+  "artifact_sha256": "INDEPENDENTLY_APPROVED_64_CHARACTER_LOWERCASE_HEX",
+  "public_key_sha256": "INDEPENDENTLY_APPROVED_64_CHARACTER_LOWERCASE_HEX",
+  "expected_builder_id": "https://example.invalid/your-approved-builder",
+  "expected_build_type": "https://example.invalid/your-approved-build-type",
+  "expected_external_parameters": {"ref": "refs/tags/your-approved-release"}
+}
+```
+
+```bash
+aau artifact-review create receiving-plan.json source.bundle.json artifact.bin public-key.pem \
+  --cosign /path/to/prepared/cosign-binary --plan-sha256 INDEPENDENT_PLAN_HASH --out /path/to/new-packet
+aau artifact-review verify /path/to/new-packet \
+  --cosign /path/to/prepared/cosign-binary --plan-sha256 INDEPENDENT_PLAN_HASH
+```
+
+The eight-file packet retains the exact plan, original bundle, artifact, public key and decoded
+statement, plus a recomputed JSON report, script-free HTML and manifest. `statement.json` is
+unverified when native verification fails. Replay reruns native verification; repaired manifest
+hashes cannot bless an altered report. Keep the same supported verifier platform/identity for
+byte-exact packet replay. Review every retained input before sharing: the packet is not sanitized.
+
+| Result | Meaning |
+|---|---|
+| Exit 0 | Native signature/subject verification and all receiving controls matched |
+| Exit 1 | A mismatch or unestablished verification remains visible in the packet |
+| Exit 2 | Invalid controls, unsupported format, unavailable tool, resource limit or failed replay |
+
+The bounded profile accepts Sigstore bundle v0.3, one DSSE signature, exact in-toto Statement
+v0.1/v1 type URIs and SLSA v1 provenance. Canonical standard Base64 is required. Exactly one
+SHA-256-bound subject is required; extra, duplicate or conflicting occurrences prevent a clean
+review. External parameters compare exactly as JSON structures, including array order and
+boolean-versus-number types; no defaults, aliases or ignored keys are inferred. This is not a
+complete validator for DSSE, in-toto, Sigstore or SLSA. Limits: artifact 64 MiB, key 16 KiB,
+each other packet member 2 MB, JSON depth 40 and 50,000 nodes.
+
+A verified signature under a supplied key does **not** identify its owner, prove build claims,
+verify key custody/revocation, or establish secure software, a SLSA level, compliance or approval.
+Those decisions remain `not_assessed`. A key-pin mismatch remains adverse even when the supplied
+key successfully verifies the signature. The reviewer must establish trust in the approved key,
+builder and process separately. This packet is not yet routed through `inspect-pack` or
+`evidence-index`; use its explicit native replay command.
+
+Research basis: [SLSA artifact verification](https://slsa.dev/spec/v1.2/verifying-artifacts)
+separates envelope/digest verification from expected build declarations; the
+[in-toto statement specification](https://github.com/in-toto/attestation/blob/main/spec/v1/statement.md)
+binds subjects by digest rather than a display name. Our explicit local-key profile and limits
+are engineering choices, not standards conformance or government approval. The
+[native compatibility probe](compatibility/artifact/README.md) records the pinned source,
+reproduction commands, actual native controls and remaining limitations.
+
 ## Contributing and support
 
 Bugs and methodology corrections: [open an issue](https://github.com/immu4989/awesome-agentic-usecases/issues).

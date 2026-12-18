@@ -1,0 +1,357 @@
+{
+  "capture_version": "aau-artifact-native-capture/1.0",
+  "verifier": {
+    "profile": "cosign-3.1.7-local-public-key/1.0",
+    "version": "3.1.7",
+    "source_commit": "b885999ed48e497e2d8992e9bb89a3b69eedf687",
+    "sha256": "b631fe3891235e5359c0564b789b958862b36cb16ef476954caac7e57c150522",
+    "platform": "darwin/arm64"
+  },
+  "generation": [
+    {
+      "operation": "synthetic-keygen",
+      "argv": [
+        "generate-key-pair",
+        "--output-key-prefix",
+        "/var/folders/wt/ptcwk95n4rs5s3sbkgft6__40000gn/T/aau-cosign-8bgtr00p/synthetic"
+      ],
+      "exit_code": 0
+    },
+    {
+      "operation": "unknown-keygen",
+      "argv": [
+        "generate-key-pair",
+        "--output-key-prefix",
+        "/var/folders/wt/ptcwk95n4rs5s3sbkgft6__40000gn/T/aau-cosign-8bgtr00p/unknown"
+      ],
+      "exit_code": 0
+    },
+    {
+      "operation": "source.bundle.json",
+      "argv": [
+        "attest-blob",
+        "--key",
+        "/var/folders/wt/ptcwk95n4rs5s3sbkgft6__40000gn/T/aau-cosign-8bgtr00p/synthetic.key",
+        "--predicate",
+        "/Users/imranahamed/Documents/top_repos/awesome-agentic-usecases/harness/tests/fixtures/artifact/native-cosign-3.1.7/predicate.json",
+        "--type",
+        "slsaprovenance1",
+        "--bundle",
+        "/Users/imranahamed/Documents/top_repos/awesome-agentic-usecases/harness/tests/fixtures/artifact/native-cosign-3.1.7/source.bundle.json",
+        "--use-signing-config=false",
+        "--tlog-upload=false",
+        "--yes",
+        "/Users/imranahamed/Documents/top_repos/awesome-agentic-usecases/harness/tests/fixtures/artifact/native-cosign-3.1.7/artifact.bin"
+      ],
+      "exit_code": 0
+    },
+    {
+      "operation": "unexpected-controls.bundle.json",
+      "argv": [
+        "attest-blob",
+        "--key",
+        "/var/folders/wt/ptcwk95n4rs5s3sbkgft6__40000gn/T/aau-cosign-8bgtr00p/synthetic.key",
+        "--predicate",
+        "/Users/imranahamed/Documents/top_repos/awesome-agentic-usecases/harness/tests/fixtures/artifact/native-cosign-3.1.7/unexpected-predicate.json",
+        "--type",
+        "slsaprovenance1",
+        "--bundle",
+        "/Users/imranahamed/Documents/top_repos/awesome-agentic-usecases/harness/tests/fixtures/artifact/native-cosign-3.1.7/unexpected-controls.bundle.json",
+        "--use-signing-config=false",
+        "--tlog-upload=false",
+        "--yes",
+        "/Users/imranahamed/Documents/top_repos/awesome-agentic-usecases/harness/tests/fixtures/artifact/native-cosign-3.1.7/artifact.bin"
+      ],
+      "exit_code": 0
+    }
+  ],
+  "cases": [
+    {
+      "case": "valid",
+      "bundle": "source.bundle.json",
+      "artifact": "artifact.bin",
+      "public_key": "public-key.pem",
+      "expected_native_exit": 0,
+      "result": {
+        "status": "signature_and_subject_verified",
+        "exit_code": 0,
+        "verifier": {
+          "profile": "cosign-3.1.7-local-public-key/1.0",
+          "version": "3.1.7",
+          "source_commit": "b885999ed48e497e2d8992e9bb89a3b69eedf687",
+          "sha256": "b631fe3891235e5359c0564b789b958862b36cb16ef476954caac7e57c150522",
+          "platform": "darwin/arm64"
+        },
+        "checks": {
+          "subject_digest": "sha256:ef205d818ebdf0aabcc80bd9a21edd72102f6809a3389b89f86c2ea74464b767",
+          "predicate_type": "https://slsa.dev/provenance/v1",
+          "key_sha256": "a791816914d159d6f3509e1cf036039f089fcd307136b1cfb82d4649c0a53e41",
+          "transparency_log": "not_assessed",
+          "signing_time": "not_assessed",
+          "signer_identity": "not_assessed"
+        }
+      }
+    },
+    {
+      "case": "same-label-other-artifact",
+      "bundle": "source.bundle.json",
+      "artifact": "other-artifact.bin",
+      "public_key": "public-key.pem",
+      "expected_native_exit": 1,
+      "result": {
+        "status": "verification_not_established",
+        "exit_code": 1,
+        "verifier": {
+          "profile": "cosign-3.1.7-local-public-key/1.0",
+          "version": "3.1.7",
+          "source_commit": "b885999ed48e497e2d8992e9bb89a3b69eedf687",
+          "sha256": "b631fe3891235e5359c0564b789b958862b36cb16ef476954caac7e57c150522",
+          "platform": "darwin/arm64"
+        },
+        "checks": {
+          "subject_digest": "sha256:a080fcb11d6604d9c636efc122fbb8e25828ea777f615496789dbc30ec84c4b8",
+          "predicate_type": "https://slsa.dev/provenance/v1",
+          "key_sha256": "a791816914d159d6f3509e1cf036039f089fcd307136b1cfb82d4649c0a53e41",
+          "transparency_log": "not_assessed",
+          "signing_time": "not_assessed",
+          "signer_identity": "not_assessed"
+        }
+      }
+    },
+    {
+      "case": "unknown-key",
+      "bundle": "source.bundle.json",
+      "artifact": "artifact.bin",
+      "public_key": "unknown-key.pem",
+      "expected_native_exit": 1,
+      "result": {
+        "status": "verification_not_established",
+        "exit_code": 1,
+        "verifier": {
+          "profile": "cosign-3.1.7-local-public-key/1.0",
+          "version": "3.1.7",
+          "source_commit": "b885999ed48e497e2d8992e9bb89a3b69eedf687",
+          "sha256": "b631fe3891235e5359c0564b789b958862b36cb16ef476954caac7e57c150522",
+          "platform": "darwin/arm64"
+        },
+        "checks": {
+          "subject_digest": "sha256:ef205d818ebdf0aabcc80bd9a21edd72102f6809a3389b89f86c2ea74464b767",
+          "predicate_type": "https://slsa.dev/provenance/v1",
+          "key_sha256": "57a1ee630e657143bf8c0b6131e38b8f80b68b200cf00ee1ed2473bb102529f7",
+          "transparency_log": "not_assessed",
+          "signing_time": "not_assessed",
+          "signer_identity": "not_assessed"
+        }
+      }
+    },
+    {
+      "case": "tampered-payload",
+      "bundle": "tampered-payload.bundle.json",
+      "artifact": "artifact.bin",
+      "public_key": "public-key.pem",
+      "expected_native_exit": 1,
+      "result": {
+        "status": "verification_not_established",
+        "exit_code": 1,
+        "verifier": {
+          "profile": "cosign-3.1.7-local-public-key/1.0",
+          "version": "3.1.7",
+          "source_commit": "b885999ed48e497e2d8992e9bb89a3b69eedf687",
+          "sha256": "b631fe3891235e5359c0564b789b958862b36cb16ef476954caac7e57c150522",
+          "platform": "darwin/arm64"
+        },
+        "checks": {
+          "subject_digest": "sha256:ef205d818ebdf0aabcc80bd9a21edd72102f6809a3389b89f86c2ea74464b767",
+          "predicate_type": "https://slsa.dev/provenance/v1",
+          "key_sha256": "a791816914d159d6f3509e1cf036039f089fcd307136b1cfb82d4649c0a53e41",
+          "transparency_log": "not_assessed",
+          "signing_time": "not_assessed",
+          "signer_identity": "not_assessed"
+        }
+      }
+    },
+    {
+      "case": "tampered-signature",
+      "bundle": "tampered-signature.bundle.json",
+      "artifact": "artifact.bin",
+      "public_key": "public-key.pem",
+      "expected_native_exit": 1,
+      "result": {
+        "status": "verification_not_established",
+        "exit_code": 1,
+        "verifier": {
+          "profile": "cosign-3.1.7-local-public-key/1.0",
+          "version": "3.1.7",
+          "source_commit": "b885999ed48e497e2d8992e9bb89a3b69eedf687",
+          "sha256": "b631fe3891235e5359c0564b789b958862b36cb16ef476954caac7e57c150522",
+          "platform": "darwin/arm64"
+        },
+        "checks": {
+          "subject_digest": "sha256:ef205d818ebdf0aabcc80bd9a21edd72102f6809a3389b89f86c2ea74464b767",
+          "predicate_type": "https://slsa.dev/provenance/v1",
+          "key_sha256": "a791816914d159d6f3509e1cf036039f089fcd307136b1cfb82d4649c0a53e41",
+          "transparency_log": "not_assessed",
+          "signing_time": "not_assessed",
+          "signer_identity": "not_assessed"
+        }
+      }
+    },
+    {
+      "case": "signed-unexpected-controls",
+      "bundle": "unexpected-controls.bundle.json",
+      "artifact": "artifact.bin",
+      "public_key": "public-key.pem",
+      "expected_native_exit": 0,
+      "result": {
+        "status": "signature_and_subject_verified",
+        "exit_code": 0,
+        "verifier": {
+          "profile": "cosign-3.1.7-local-public-key/1.0",
+          "version": "3.1.7",
+          "source_commit": "b885999ed48e497e2d8992e9bb89a3b69eedf687",
+          "sha256": "b631fe3891235e5359c0564b789b958862b36cb16ef476954caac7e57c150522",
+          "platform": "darwin/arm64"
+        },
+        "checks": {
+          "subject_digest": "sha256:ef205d818ebdf0aabcc80bd9a21edd72102f6809a3389b89f86c2ea74464b767",
+          "predicate_type": "https://slsa.dev/provenance/v1",
+          "key_sha256": "a791816914d159d6f3509e1cf036039f089fcd307136b1cfb82d4649c0a53e41",
+          "transparency_log": "not_assessed",
+          "signing_time": "not_assessed",
+          "signer_identity": "not_assessed"
+        }
+      }
+    }
+  ],
+  "files": {
+    "LICENSE.cosign": {
+      "bytes": 11357,
+      "sha256": "c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4"
+    },
+    "artifact.bin": {
+      "bytes": 65,
+      "sha256": "ef205d818ebdf0aabcc80bd9a21edd72102f6809a3389b89f86c2ea74464b767"
+    },
+    "other-artifact.bin": {
+      "bytes": 62,
+      "sha256": "a080fcb11d6604d9c636efc122fbb8e25828ea777f615496789dbc30ec84c4b8"
+    },
+    "predicate.json": {
+      "bytes": 468,
+      "sha256": "9019a23f9ed2ef14ca581acd130878144f8d96e6b7a21586093c921672b4fb70"
+    },
+    "preparation.json": {
+      "bytes": 811,
+      "sha256": "821348733c899a46a477cb5ae75d89ac1eaddcbf2e866db7b1a69b1a3471e742"
+    },
+    "public-key.pem": {
+      "bytes": 178,
+      "sha256": "a791816914d159d6f3509e1cf036039f089fcd307136b1cfb82d4649c0a53e41"
+    },
+    "same-label-other-artifact.stderr": {
+      "bytes": 363,
+      "sha256": "bd7fc2ac7771c0077737176e6bfcb1f6330584947892e2479424b4583c3ca38b"
+    },
+    "same-label-other-artifact.stdout": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "signed-unexpected-controls.stderr": {
+      "bytes": 152,
+      "sha256": "733a7c7e8b6f153bef4f1cd24b5b2b5592c2201d1c35a929ae2a44a5a720782f"
+    },
+    "signed-unexpected-controls.stdout": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "source.bundle.json": {
+      "bytes": 1123,
+      "sha256": "5a37fb455fd7047b5120933ca0436f274ca9b892ad421350a448fa47d4e8f355"
+    },
+    "source.bundle.json.stderr": {
+      "bytes": 776,
+      "sha256": "3c62b36da80f29f4d953ef6ccca8ec82fd90ef9d2e6f91734262f5a03dad020d"
+    },
+    "source.bundle.json.stdout": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "synthetic-keygen.stderr": {
+      "bytes": 211,
+      "sha256": "9bf948d75edc11eab2dd8d5750e11b2fc023fc7154ff3109dd09d402c9afeafb"
+    },
+    "synthetic-keygen.stdout": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "tampered-payload.bundle.json": {
+      "bytes": 1465,
+      "sha256": "a46375f2a6a1134dde93eb62ab3c8cd42cc310b0065c6b7a3c596270368e172d"
+    },
+    "tampered-payload.stderr": {
+      "bytes": 419,
+      "sha256": "11e61d04f19fc48ab7b823810f5f0c0aa5a4373a323f29abf9e18be331b88c9c"
+    },
+    "tampered-payload.stdout": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "tampered-signature.bundle.json": {
+      "bytes": 1209,
+      "sha256": "6e7ebd87be8f876c4eefcc3a283d289c152827a7df11f8af917b3fc996f1873e"
+    },
+    "tampered-signature.stderr": {
+      "bytes": 419,
+      "sha256": "11e61d04f19fc48ab7b823810f5f0c0aa5a4373a323f29abf9e18be331b88c9c"
+    },
+    "tampered-signature.stdout": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "unexpected-controls.bundle.json": {
+      "bytes": 1159,
+      "sha256": "5e665793476e1fc1d3e71d63c169d523919e8947c0cbe595a6e061e27855eb24"
+    },
+    "unexpected-controls.bundle.json.stderr": {
+      "bytes": 800,
+      "sha256": "1d3ae030bef991fc566466280e0efa8a929bf4904a85a6bcb22685af00b27327"
+    },
+    "unexpected-controls.bundle.json.stdout": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "unexpected-predicate.json": {
+      "bytes": 503,
+      "sha256": "cb402835ae2177284f49fab9671a30b02765b361fdd96d6cafe4c4c35cc3eabc"
+    },
+    "unknown-key.pem": {
+      "bytes": 178,
+      "sha256": "57a1ee630e657143bf8c0b6131e38b8f80b68b200cf00ee1ed2473bb102529f7"
+    },
+    "unknown-key.stderr": {
+      "bytes": 419,
+      "sha256": "11e61d04f19fc48ab7b823810f5f0c0aa5a4373a323f29abf9e18be331b88c9c"
+    },
+    "unknown-key.stdout": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "unknown-keygen.stderr": {
+      "bytes": 207,
+      "sha256": "03cadccf6480ecee7eed76db09d55b68e4f904c670a58d4bc0792243e41e7821"
+    },
+    "unknown-keygen.stdout": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "valid.stderr": {
+      "bytes": 152,
+      "sha256": "733a7c7e8b6f153bef4f1cd24b5b2b5592c2201d1c35a929ae2a44a5a720782f"
+    },
+    "valid.stdout": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    }
+  },
+  "boundary": "Synthetic local-key native interoperability only. No private key is retained. No credentials are inherited and no signing, timestamp or transparency-log service is configured. This is not an OS-enforced network air gap. Positive signature verification is not build-policy acceptance, trusted signer identity, public transparency, inventory completeness or deployment approval. Fresh key generation and ECDSA signatures are not byte-reproducible."
+}

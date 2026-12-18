@@ -566,6 +566,32 @@ jobs:
       - name: Native production did not rewrite reviewed inputs
         run: git diff --exit-code harness/compatibility/sbom harness/tests/fixtures/sbom
 
+  artifact-interoperability:
+    name: Native signed artifact receiving
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
+        with:
+          python-version: "3.12"
+      - name: Prepare an explicit checksum-pinned local-key verifier
+        run: python harness/compatibility/artifact/prepare.py --out "$RUNNER_TEMP/artifact-tools"
+      - name: Reverify recorded native signature and subject contrasts
+        run: python harness/tools/check_artifact_verifier.py --capture harness/tests/fixtures/artifact/native-cosign-3.1.7 --cosign "$RUNNER_TEMP/artifact-tools/cosign-linux-amd64" --out "$RUNNER_TEMP/artifact-replay"
+      - name: Capture fresh native contrasts without publishing keys or contacting a signing service
+        run: python harness/compatibility/artifact/capture.py --prepared "$RUNNER_TEMP/artifact-tools" --out "$RUNNER_TEMP/artifact-fresh"
+      - name: Build and audit the package before isolated installed receiving checks
+        run: |
+          python -m pip install build==1.6.1 setuptools==80.9.0
+          python -m build --no-isolation --outdir "$RUNNER_TEMP/artifact-dist" harness
+          python harness/tools/audit_package_contents.py "$RUNNER_TEMP"/artifact-dist/aau_harness-*.tar.gz "$RUNNER_TEMP"/artifact-dist/aau_harness-*.whl --out "$RUNNER_TEMP/artifact-package-audit.json"
+          python harness/tools/smoke_artifact_wheel.py "$RUNNER_TEMP"/artifact-dist/aau_harness-*.whl --cosign "$RUNNER_TEMP/artifact-tools/cosign-linux-amd64"
+      - name: Native verification did not rewrite the reviewed public fixtures
+        run: git diff --exit-code harness/compatibility/artifact harness/tests/fixtures/artifact
+
   installed-runtime:
     name: Installed package / ${{ matrix.os }} / Python ${{ matrix.python }}
     runs-on: ${{ matrix.os }}

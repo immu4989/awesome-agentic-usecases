@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+- **Signed artifact receiving, separate from build trust** — `aau artifact-review` invokes an
+  explicitly prepared checksum-pinned Cosign verifier, retains exact artifact/key/bundle bytes,
+  and compares independent receiving controls with signed build declarations. Valid signatures
+  cannot hide wrong artifacts, substituted keys or unexpected parameters. Seven installed
+  synthetic walkthroughs and native failure contrasts exercise replay without distributing
+  private keys or claiming builder identity, truthful provenance, a SLSA level or approval.
+
 - **Complete unsigned-provenance replay** — capability BOM and release-gate verifiers now
   check every producer-defined statement and predicate field, including snapshot, policy and
   plan bindings. Duplicate or substituted subjects fail even when manifest hashes are repaired;

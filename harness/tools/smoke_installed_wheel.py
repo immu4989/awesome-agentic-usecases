@@ -48,6 +48,10 @@ def smoke(wheel: Path) -> None:
             raise RuntimeError("import resolved outside the isolated installation")
         run([cli, "runtime-info", "--out", "runtime.json"])
         run([cli, "runtime-info", "--verify", "runtime.json"])
+        run([cli, "artifact-review", "--help"])
+        run([cli, "artifact-review", "demo", "--out", "requires-explicit-verifier"], expected=2)
+        if (root / "requires-explicit-verifier").exists():
+            raise RuntimeError("optional native artifact review wrote output without an explicit verifier")
         identity = json.loads((root / "runtime.json").read_text())
         if "runtime_info.py" not in identity["source_files"] or str(root) in json.dumps(identity):
             raise RuntimeError("installed source receipt is incomplete or exposes local paths")
