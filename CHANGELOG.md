@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- **Windows exit-rehearsal compatibility** — account for virtual-environment launcher and
+  worker process IDs differing, while retaining the launched invocation ID and rejecting
+  malformed worker identities. Forward only Windows `SystemRoot`, not the ambient environment.
+
 - **Executable exit and continuity rehearsal** — `aau exit-rehearsal` transfers bounded
   workflow state from SQLite through neutral JSON to a fresh JSONL backend, inspects persisted
   records independently, and runs synthetic continuation twice. Missing or changed records,

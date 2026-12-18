@@ -87,6 +87,81 @@ def replace_member(directory, name, raw):
     (directory / "manifest.json").write_bytes(encoded(manifest))
 
 
+@pytest.fixture
+def worker_response(monkeypatch):
+    """Model a successful redirector launch without depending on the host OS."""
+    calls = {}
+
+    def install(response):
+        class Worker:
+            pid = 4100
+            returncode = 0
+
+            def communicate(self, request, timeout):
+                calls["request"] = json.loads(request)
+                calls["timeout"] = timeout
+                return encoded(response), b""
+
+        def launch(command, **kwargs):
+            calls.update(command=command, **kwargs)
+            return Worker()
+
+        monkeypatch.setattr(rehearsal.subprocess, "Popen", launch)
+        return calls
+
+    return install
+
+
+def successful_worker_response(**changes):
+    return {"protocol_version": "aau-exit-worker/1.0", "operation": "export",
+            "pid": 8200, "outcomes": [], **changes}
+
+
+def test_redirected_worker_pid_can_differ_while_launched_pid_is_retained(tmp_path, monkeypatch, worker_response):
+    monkeypatch.setattr(sys, "platform", "linux")
+    calls = worker_response(successful_worker_response())
+    result = rehearsal._worker("export", tmp_path, json.loads(controls()[0]))
+    assert result == {"status": "completed", "exit_code": 0, "pid": 4100, "outcomes": []}
+    assert calls["request"]["operation"] == "export"
+    assert calls["command"][:2] == [sys.executable, "-I"]
+
+
+@pytest.mark.parametrize("changes", [{"pid": True}, {"pid": 0}, {"pid": -1},
+                                     {"protocol_version": "other/1.0"}, {"operation": "restore"}])
+def test_redirected_worker_still_rejects_invalid_pid_or_protocol(tmp_path, monkeypatch, worker_response, changes):
+    monkeypatch.setattr(sys, "platform", "linux")
+    worker_response(successful_worker_response(**changes))
+    with pytest.raises(ValueError, match="worker_response_invalid"):
+        rehearsal._worker("export", tmp_path, json.loads(controls()[0]))
+
+
+@pytest.mark.parametrize("platform", ["linux", "win32"])
+def test_worker_environment_is_empty_except_windows_system_root(tmp_path, monkeypatch, worker_response, platform):
+    monkeypatch.setattr(sys, "platform", platform)
+    monkeypatch.setenv("SystemRoot", r"C:\Windows")
+    for name in ("PATH", "PYTHONPATH", "AWS_SECRET_ACCESS_KEY", "OPENAI_API_KEY"):
+        monkeypatch.setenv(name, "synthetic-must-not-be-forwarded")
+    calls = worker_response(successful_worker_response())
+    rehearsal._worker("export", tmp_path, json.loads(controls()[0]))
+    assert calls["env"] == ({"SystemRoot": r"C:\Windows"} if platform == "win32" else {})
+
+
+@pytest.mark.parametrize("system_root", [None, ""])
+def test_windows_worker_without_system_root_rejects_before_launch(tmp_path, monkeypatch, system_root):
+    monkeypatch.setattr(sys, "platform", "win32")
+    if system_root is None:
+        monkeypatch.delenv("SystemRoot", raising=False)
+    else:
+        monkeypatch.setenv("SystemRoot", system_root)
+
+    def forbidden(*args, **kwargs):
+        raise AssertionError("invalid Windows environment must not launch a worker")
+
+    monkeypatch.setattr(rehearsal.subprocess, "Popen", forbidden)
+    with pytest.raises(ValueError, match="exit_rehearsal_"):
+        rehearsal._worker("export", tmp_path, json.loads(controls()[0]))
+
+
 def test_real_fresh_process_restore_preserves_state_and_continues_only_eligible_work(tmp_path):
     directory, pin, report = execute(tmp_path)
     assert report["exit_code"] == 0

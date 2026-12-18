@@ -3,6 +3,7 @@
 import argparse
 from copy import deepcopy
 from html import escape
+import os
 from pathlib import Path
 import subprocess
 import sys
@@ -123,6 +124,16 @@ def expected_resume(scenario, as_of_s):
     return expected, outcomes
 
 
+def _worker_environment():
+    if sys.platform != 'win32':
+        return {}
+    system_root = os.environ.get('SystemRoot')
+    if not system_root:
+        _fail('windows_system_root_unavailable')
+    # Windows interpreter assemblies need this; do not inherit credentials or Python configuration.
+    return {'SystemRoot': system_root}
+
+
 def _worker(operation, workspace, plan):
     logical = 'resume' if operation == 'second_resume' else operation
     request = {'protocol_version': 'aau-exit-worker/1.0', 'operation': logical,
@@ -130,7 +141,7 @@ def _worker(operation, workspace, plan):
                'fault': plan['faults'][logical]}
     worker = Path(storage.__file__).with_name('exit_worker.py')
     command = [sys.executable, '-I', str(worker)]
-    process = subprocess.Popen(command, cwd=workspace, env={}, stdin=subprocess.PIPE,
+    process = subprocess.Popen(command, cwd=workspace, env=_worker_environment(), stdin=subprocess.PIPE,
                                stdout=subprocess.PIPE, stderr=subprocess.PIPE)
     try:
         stdout, stderr = process.communicate(rendered(request), timeout=30)
@@ -145,8 +156,10 @@ def _worker(operation, workspace, plan):
         response = _document(stdout)
         if (not isinstance(response, dict) or set(response) != {'protocol_version', 'operation', 'pid', 'outcomes'}
                 or response['protocol_version'] != request['protocol_version'] or response['operation'] != logical
-                or type(response['pid']) is not int or response['pid'] != process.pid):
+                or type(response['pid']) is not int or response['pid'] <= 0):
             _fail('worker_response_invalid')
+        # Windows venv redirectors launch another interpreter process. Retain Popen.pid
+        # as the launched invocation, not a claim that its child must have the same PID.
         result.update(status='completed', outcomes=response['outcomes'])
     return result
 

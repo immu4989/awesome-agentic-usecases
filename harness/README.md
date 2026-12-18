@@ -6577,6 +6577,11 @@ does not automatically launch it. The two backends are real local storage implem
 but the acknowledgement effects and case clocks are synthetic—not messages, payments,
 production changes or evidence of a vendor's recovery capability.
 
+Recorded process IDs identify the launched invocations, not authenticated workers or isolated
+hosts. On Windows, a virtual-environment Python redirector may start the actual worker under
+a different process ID. Workers receive no inherited environment except Windows `SystemRoot`,
+when required for the interpreter; `-I` keeps ambient Python import configuration excluded.
+
 For a new approved rehearsal, supply a bounded scenario and independently reviewed plan:
 
 ```bash
