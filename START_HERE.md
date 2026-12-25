@@ -17,6 +17,10 @@ human review, and a documented pilot. It keeps technical evidence separate from 
 independently checked transfer hashes, explicit no-index installation, and first-party source comparison.
 Approved Python 3.11+ and pip/venv are prerequisites; no installer runs automatically.
 
+**Installation stops before the CLI works?** Preserve a [disposable first-run record](harness/README.md#keep-a-first-run-record-even-when-installation-fails),
+then [review planned first attempts and retries](harness/README.md#keep-failed-first-attempts-visible-across-a-planned-installation-review).
+These trusted checkout tools keep failed, incomplete and missing attempts visible; recovery does not replace a failed first attempt.
+
 **New to evaluation? Check the judge before trusting the score.** From a trusted current checkout:
 
 ```bash
@@ -37,10 +41,17 @@ Already received an evaluation evidence folder and unsure how to verify it? Star
 ```bash
 # Current checkout/local wheel; not the older published PyPI package.
 pip install -e harness
-aau inspect-pack path/to/complete-pack
+aau intake-guide
+aau intake-guide sarif-review --json
 ```
 
-It recognizes 12 supported recorded-evidence families and performs their full offline verification.
+`aau intake-guide [PROFILE] [--require-budget] [--json]` lists all supported profiles offline,
+or shows one inspection command template with pin requirements and optional trusted-parser notes.
+JSON output contains argument arrays. It never reads a packet, derives pins or verifies evidence.
+`--require-budget` is accepted only with a specific supported policy-review profile.
+Use the template's `--expect`; independently retain `--plan-sha256` where required and, for
+SARIF/OpenVEX/SBOM, `--source-sha256` for the original source bytes, not the report or plan.
+Then `aau inspect-pack` performs full offline verification, with no fallback to a weaker packet.
 Valid failed evidence remains a failure; conversions, unscored challenges, and diagnostics remain
 explicitly non-decision evidence. Use `--expect` and, when required, `--require-budget` to reject
 weaker or unexpected artifacts. This does not run code from the folder, upload data, approve

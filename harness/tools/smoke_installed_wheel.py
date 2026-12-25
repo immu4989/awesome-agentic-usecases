@@ -49,6 +49,17 @@ def smoke(wheel: Path) -> None:
                            ['--source-sha256', hashlib.sha256((packet / source).read_bytes()).hexdigest()])
             base = [cli, 'inspect-pack', packet, '--expect', profile]
             command = [*base, '--plan-sha256', plan_pin, *source_args]
+            guide = json.loads(run([cli, 'intake-guide', profile, '--json']))
+            sheet = guide['profiles'][0]
+            substitutions = {'aau': str(cli), 'PATH_TO_PACK': str(packet), 'EXPECTED_PLAN_SHA256': plan_pin,
+                             'EXPECTED_SOURCE_SHA256': source_args[-1] if source_args else ''}
+            generated = [substitutions.get(arg, arg) for arg in sheet['verification_argv']]
+            if (guide['guide_version'] != 'aau-intake-guide/1.0' or guide['profile_count'] != 1
+                    or len(guide['profiles']) != 1 or guide['verification_status'] != 'not_performed'
+                    or sheet['profile'] != profile or sheet['source_member'] != source
+                    or sheet['plan_required'] is not True or sheet['budget_supported'] is not False
+                    or sheet['optional_parser_required'] is not False or generated != list(map(str, command))):
+                raise RuntimeError('installed intake guide changed required controls or claimed verification')
             inspected = json.loads(run(command, expected=expected))
             native = json.loads((packet / 'report.json').read_bytes())
             assessment = inspected['assessment']
@@ -82,6 +93,15 @@ def smoke(wheel: Path) -> None:
             raise RuntimeError("import resolved outside the isolated installation")
         run([cli, "runtime-info", "--out", "runtime.json"])
         run([cli, "runtime-info", "--verify", "runtime.json"])
+        guide = json.loads(run([cli, 'intake-guide', '--json']))
+        profiles = {row['profile'] for row in guide['profiles']}
+        if (guide['guide_version'] != 'aau-intake-guide/1.0'
+                or guide['verification_status'] != 'not_performed'
+                or guide['profile_count'] != len(guide['profiles']) or len(profiles) != guide['profile_count']
+                or not {'sarif-review', 'openvex-review', 'sbom-review', 'referral-review',
+                        'burden-review', 'exit-rehearsal'} <= profiles):
+            raise RuntimeError('installed intake guide lost profiles or claimed verification')
+        run([cli, 'intake-guide', 'sarif-review', '--require-budget', '--json'], expected=2)
         run([cli, "artifact-review", "--help"])
         run([cli, "artifact-review", "demo", "--out", "requires-explicit-verifier"], expected=2)
         if (root / "requires-explicit-verifier").exists():

@@ -370,6 +370,8 @@ def build_parser() -> argparse.ArgumentParser:
                    help="Generate synthetic scorer-conformance probes and review supplied adapter responses")
     sub.add_parser("service-reproducer", add_help=False,
                    help="Replace service labels while retaining scoring behavior; not anonymization or sharing approval")
+    sub.add_parser("intake-guide", add_help=False,
+                   help="List installed inspection profiles or prepare a verification command without reading evidence")
     sub.add_parser("inspect-pack", add_help=False,
                    help="Recognize supported recorded-evidence packs and fully verify them without executing supplied code")
     sub.add_parser("review-intake", add_help=False,
@@ -639,6 +641,9 @@ def main(argv: list[str] | None = None) -> int:
     if raw_args and raw_args[0] == "service-reproducer":
         from .service_reproducer import main as service_reproducer_main
         return service_reproducer_main(raw_args[1:])
+    if raw_args and raw_args[0] == "intake-guide":
+        from .intake_guide import main as intake_guide_main
+        return intake_guide_main(raw_args[1:])
     if raw_args and raw_args[0] == "inspect-pack":
         from .inspect_pack import main as inspect_pack_main
         return inspect_pack_main(raw_args[1:])

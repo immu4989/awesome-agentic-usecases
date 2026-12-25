@@ -1247,6 +1247,22 @@ Use Tab to reach a table and arrow keys to scroll; native disclosure headings op
 The [reproducible browser checks and manual-test checklist](browser-tests/README.md) explain the tested
 scope and remaining limitations. These improvements are not a WCAG/Section 508 conformance claim.
 
+Before inspecting a packet, use the current checkout/local wheel's generated offline guide:
+
+```bash
+aau intake-guide
+aau intake-guide sarif-review --json
+aau intake-guide evaluation-review --require-budget
+```
+
+Syntax: `aau intake-guide [PROFILE] [--require-budget] [--json]`. Without a profile it lists
+all supported families; with one it provides an inspection template, independent pin requirements
+and optional trusted-parser notes. JSON output contains argument arrays. It reads no packet,
+derives no pins, installs no parser and verifies nothing. `--require-budget` requires a specific
+supported policy-review profile and is rejected otherwise. Follow the template's `--expect`,
+required `--plan-sha256`, and supplier-only `--source-sha256` for original source bytes; choose
+these independently. Inspection never falls back to a weaker format or nested packet after failure.
+
 `aau inspect-pack` recognizes 22 supported recorded-evidence pack families and calls the
 existing **full verifier** for the recognized format. It does not trust a manifest hash or a
 stored success label as the result. This lets a receiving team inspect a complete folder without

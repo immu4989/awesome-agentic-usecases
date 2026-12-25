@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- **Offline intake guide** — `aau intake-guide` lists profiles from the installed verifier
+  registry. Select a profile for an exact command template, accepted versions, source and plan
+  hash requirements, budget support and optional parser requirements. `--json` provides argument
+  arrays without opening an evidence folder. Documentation checks guard against stale counts.
+
 - **First-attempt installation review** — the checkout-only `offline_cohort.py` tool checks
   a planned set of attempts against a separately pinned receipt register. Missing, incomplete,
   repeated and failed records stay visible after retries. The offline installation test now
