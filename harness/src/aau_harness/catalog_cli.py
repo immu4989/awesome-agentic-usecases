@@ -352,6 +352,8 @@ def build_parser() -> argparse.ArgumentParser:
                    help="Separate benchmark failure counts from conditional fixed-horizon bounds")
     sub.add_parser("routing-eval", add_help=False,
                    help="Describe automation/referral trade-offs with group limits and unknown human outcomes")
+    sub.add_parser("referral-review", add_help=False,
+                   help="Check expected human referrals against recorded decisions and service completion")
     sub.add_parser("review-queue", add_help=False,
                    help="Replay every hypothetical referral through declared finite FIFO review capacity")
     sub.add_parser("queue-pack", add_help=False,
@@ -609,6 +611,9 @@ def main(argv: list[str] | None = None) -> int:
     if raw_args and raw_args[0] == "review-queue":
         from .review_queue import main as queue_main
         return queue_main(raw_args[1:])
+    if raw_args and raw_args[0] == "referral-review":
+        from .referral_pack import main as referral_main
+        return referral_main(raw_args[1:])
     if raw_args and raw_args[0] == "queue-pack":
         from .queue_pack import main as queue_pack_main
         return queue_pack_main(raw_args[1:])

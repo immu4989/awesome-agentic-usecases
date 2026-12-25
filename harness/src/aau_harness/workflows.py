@@ -67,6 +67,12 @@ ENTRIES = (
            ['aau', 'lifecycle-cost-demo'], 'Compare complete arithmetic with unknown rates and changed workload assumptions.',
            'Exact arithmetic is not a credible price, complete scope, affordability, effectiveness or demonstrated savings.',
            'harness/README.md#review-lifecycle-costs-without-turning-unknowns-into-zero'),
+    _entry('referral-closure', 'What happened after each expected referral to a person?', 'human review follow-up referral closure routing escalation handoff service completion waiting deadlines',
+           'The routing plan, full evaluation, event ledger and a referral plan with the expected times and deadlines.',
+           'Independently retain the plan hash. Check the three source pins, selected threshold, referral census and observation cutoff.',
+           ['aau', 'referral-review', 'demo'], 'Compare a decision with no service completion, a missing referral and a correction after an original failure.',
+           'Event records do not authenticate a human decision or establish service quality, harm reversal or public benefit.',
+           'harness/README.md#follow-human-referrals-through-service-completion'),
     _entry('study-design', 'Can a proposed fixed-horizon study meet its specified targets?', 'study design sample sampling uncertainty evidence planning',
            'Prospective candidate family, scopes, assumed failure rates and error/power targets.',
            'Independently review and pin the proposed design before collecting evaluation results.',
@@ -182,6 +188,8 @@ def _run_demo(identity, directory):
         from .coverage_demo import create_demo
     elif identity == 'lifecycle-costs':
         from .lifecycle_demo import create_demo
+    elif identity == 'referral-closure':
+        from .referral_demo import create_demo
     elif identity == 'study-design':
         from .eval_design_demo import create_demo
     elif identity == 'scan-evidence':

@@ -13,6 +13,7 @@ from aau_harness.openvex_demo import create_demo as openvex_demo
 from aau_harness.supplier_index_demo import create_demo as supplier_index_demo
 from aau_harness.sbom_demo import create_demo as sbom_demo
 from aau_harness.exit_demo import create_demo as exit_demo
+from aau_harness.referral_demo import create_demo as referral_demo
 from aau_harness.openacr_demo import create_demo as openacr_demo
 from aau_harness.accessibility_claims_demo import create_demo as claims_demo
 from aau_harness.candidate_bounds_demo import create_demo as candidate_bounds_demo
@@ -56,6 +57,7 @@ def create_fixtures(directory):
     supplier_index_demo(directory / 'supplier-index')
     sbom_demo(directory / 'sbom-review')
     exit_demo(directory / 'exit-rehearsal')
+    referral_demo(directory / 'referral-review')
     openacr_demo(directory / 'openacr-review')
     claims_demo(directory / 'accessibility-claims')
     coverage_demo(directory / 'coverage')

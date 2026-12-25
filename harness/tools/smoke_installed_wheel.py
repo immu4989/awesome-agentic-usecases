@@ -95,6 +95,50 @@ def smoke(wheel: Path) -> None:
         run([cli, "workflows", "demo", "accessibility", "--out", "must-not-create"], expected=2)
         if (root / 'must-not-create').exists():
             raise RuntimeError('checkout-only workflow wrote files')
+        run([cli, 'workflows', 'demo', 'referral-closure', '--out', 'referral-learning'])
+        for name in ('complete', 'missing-referral', 'decision-only', 'late-completion',
+                     'duplicate-event', 'corrected-after-failure', 'abandoned', 'orphan-event'):
+            packet = root / 'referral-learning/example' / name
+            pin = hashlib.sha256((packet / 'plan.json').read_bytes()).hexdigest()
+            expected = int(name != 'complete')
+            run([cli, 'referral-review', 'verify', packet, '--plan-sha256', pin], expected=expected)
+            report = json.loads((packet / 'report.json').read_bytes())
+            if (report['exit_code'] != expected or report['counts']['expected'] != 8
+                    or report['routing_review']['observation_count'] != 10
+                    or report['human_correctness'] != 'not_assessed' or report['approval'] != 'not_assessed'):
+                raise RuntimeError('installed referral review lost its census or invented outcome approval')
+            if name == 'decision-only':
+                row = next(row for row in report['rows'] if (row['scenario_id'], row['repeat']) == ('required-review', 0))
+                if (row['state'] != 'unresolved' or row['wait_s'] != 4 or row['completion_s'] is not None
+                        or report['counts']['completed'] != 7 or report['timing']['wait_s']['count'] != 8
+                        or report['timing']['completion_s']['count'] != 7):
+                    raise RuntimeError('installed referral review confused a decision with completed service')
+            if name == 'corrected-after-failure':
+                row = next(row for row in report['rows'] if (row['scenario_id'], row['repeat']) == ('required-review', 1))
+                if (row['state'] != 'completed' or row['decision'] != 'corrected'
+                        or not row['original_joint_failure'] or report['counts']['original_joint_failures'] != 1
+                        or report['routing_review']['recorded_joint_failures'] != 1
+                        or not any(f['code'] == 'original_joint_failure' for f in report['findings'])):
+                    raise RuntimeError('installed referral correction erased an original failure')
+        packet = root / 'referral-learning/example/complete'
+        pin = hashlib.sha256((packet / 'plan.json').read_bytes()).hexdigest()
+        create_referral = [cli, 'referral-review', 'create', packet / 'plan.json', packet / 'routing-plan.json',
+                           packet / 'evaluation.json', packet / 'events.json']
+        run([*create_referral, '--plan-sha256', pin, '--out', 'referral-copy'])
+        run([cli, 'referral-review', 'verify', 'referral-copy', '--plan-sha256', pin])
+        run([*create_referral, '--plan-sha256', pin, '--out', 'referral-copy'], expected=2)
+        run([cli, 'workflows', 'demo', 'referral-closure', '--out', 'referral-learning'], expected=2)
+        run([cli, 'referral-review', 'verify', packet, '--plan-sha256', '0' * 64], expected=2)
+        run([*create_referral, '--plan-sha256', '0' * 64, '--out', 'invalid-referral'], expected=2)
+        if (root / 'invalid-referral').exists():
+            raise RuntimeError('installed referral review wrote a packet for an incorrect plan pin')
+        report_path = packet / 'report.json'
+        report_path.write_bytes(report_path.read_bytes() + b' ')
+        manifest_path = packet / 'manifest.json'
+        manifest = json.loads(manifest_path.read_bytes())
+        manifest['files_sha256']['report.json'] = hashlib.sha256(report_path.read_bytes()).hexdigest()
+        manifest_path.write_text(json.dumps(manifest, indent=2, sort_keys=True) + '\n', encoding='utf-8')
+        run([cli, 'referral-review', 'verify', packet, '--plan-sha256', pin], expected=2)
         run([cli, "workflows", "demo", "accessibility-evidence", "--out", "accessibility-learning"])
         for name, expected in (("recorded-pass", 0), ("clean-scan-manual-failure", 1), ("missing-note", 1)):
             packet = root / "accessibility-learning/example" / name

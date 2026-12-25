@@ -6,6 +6,9 @@ const { pathToFileURL } = require('node:url');
 const { chromium } = require('playwright');
 
 const REPORTS = [
+  'referral-review/complete/review.html',
+  'referral-review/decision-only/review.html',
+  'referral-review/corrected-after-failure/review.html',
   'exit-rehearsal/clean/review.html',
   'exit-rehearsal/lost-receipt/review.html',
   'exit-rehearsal/unknown-budget/review.html',
@@ -190,6 +193,9 @@ async function main() {
         assert.ok(parseFloat(await page.locator('.scroll').first().evaluate(el => getComputedStyle(el).outlineWidth)) >= 2);
         await page.emulateMedia({ forcedColors: 'none' });
         const screenshotName = {
+          'referral-review/complete/review.html': 'referral-complete',
+          'referral-review/decision-only/review.html': 'referral-decision-only',
+          'referral-review/corrected-after-failure/review.html': 'referral-correction',
           'exit-rehearsal/clean/review.html': 'exit-clean',
           'exit-rehearsal/lost-receipt/review.html': 'exit-lost-receipt',
           'exit-rehearsal/unknown-budget/review.html': 'exit-unknown-budget',

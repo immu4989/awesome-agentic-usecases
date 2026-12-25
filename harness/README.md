@@ -3310,6 +3310,112 @@ Keep the original plan, complete evaluation, and report with a matching trusted 
 scores, failures, and hashes are retained and require disclosure review. No adapters, model calls,
 external actions, uploads, or network requests are performed.
 
+### Follow human referrals through service completion
+
+`aau referral-review` reconciles supplied follow-up records with **every expected referral** derived
+from a complete routing evaluation at one declared threshold. A recorded decision is not delivered
+service, and a later correction cannot erase an earlier failure. This is recorded-evidence review,
+not an executed router, a case-management service, or the queue simulation below. Use a matching
+trusted checkout or local wheel containing the command; no additional dependencies, credentials,
+native tools, or network access are required.
+
+Start with eight constructed contrasts:
+
+```bash
+aau referral-review demo --out referral-demo
+```
+
+The generated `referral-demo/README.md` lists each packet's verification command and synthetic plan
+pin. `complete` records all expected completions; the other examples retain a missing referral, a
+decision without completion, a late completion, duplicate events, a correction after an original
+failure, abandonment, or an orphan event. The complete packet verifies with exit 0; the seven adverse
+packets verify with exit 1. Successful demo generation itself exits 0. No humans participate and no
+service is performed; the example clocks are constructed values, not measured operational timings.
+
+For your own bounded evidence, supply four UTF-8 JSON files: a referral plan, the existing routing
+plan, its complete evaluation, and the lifecycle ledger. The referral plan has these exact fields
+(the zero hashes below are placeholders, not accepted source pins):
+
+```json
+{
+  "plan_version": "aau-referral-plan/1.0",
+  "routing_plan_sha256": "0000000000000000000000000000000000000000000000000000000000000000",
+  "evaluation_sha256": "0000000000000000000000000000000000000000000000000000000000000000",
+  "events_sha256": "0000000000000000000000000000000000000000000000000000000000000000",
+  "threshold": 0.8,
+  "as_of_s": 100,
+  "referrals": [
+    {"scenario_id": "case-a", "repeat": 0, "expected_at_s": 10, "deadline_s": 30}
+  ]
+}
+```
+
+Each hash binds the **exact source bytes**, including formatting. Protect the referral plan's own
+expected SHA-256 independently of the supplied packet. Pins identify bytes, not reviewer authority
+or approval. The threshold must already occur in the routing plan; no threshold search occurs.
+`referrals` must exactly match the derived deferred scenario/repeat census: omitting a difficult
+case or adding an automated observation rejects the plan. This one-row example applies only when
+`case-a`, repeat 0, is the entire deferred census. Required or unknown human-review flags and missing
+routing scores still defer under the existing routing rules.
+
+The ledger has exactly `events_version` and `events`; each event has exactly the five fields shown:
+
+```json
+{
+  "events_version": "aau-referral-events/1.0",
+  "events": [
+    {"scenario_id": "case-a", "repeat": 0, "event_id": "a-referred", "kind": "referred", "at_s": 10},
+    {"scenario_id": "case-a", "repeat": 0, "event_id": "a-started", "kind": "review_started", "at_s": 15},
+    {"scenario_id": "case-a", "repeat": 0, "event_id": "a-decision", "kind": "decision_upheld", "at_s": 20},
+    {"scenario_id": "case-a", "repeat": 0, "event_id": "a-completed", "kind": "service_completed", "at_s": 30}
+  ]
+}
+```
+
+A valid completion follows `referred` → `review_started` → exactly one of `decision_upheld` or
+`decision_corrected` → `service_completed`. A valid unfinished prefix remains unresolved;
+`abandoned` may terminate any nonempty prefix before completion. Event IDs are nonblank strings of
+at most 128 characters and must be unique across the whole ledger. Repeated IDs invalidate every
+affected referral. Supplied per-referral order is preserved: reversed times, conflicting decisions,
+events after a terminal step, and events outside the planned interval remain findings, not repaired
+sequences. Orphan and wrong-repeat events are retained separately. No matching events means a
+missing referral, not an observation dropped from the denominator.
+
+```bash
+aau referral-review create referral-plan.json routing-plan.json evaluation.json events.json \
+  --plan-sha256 "$EXPECTED_REFERRAL_PLAN_SHA256" --out referral-pack
+aau referral-review verify referral-pack --plan-sha256 "$EXPECTED_REFERRAL_PLAN_SHA256"
+```
+
+Use a new output directory. Keep all seven packet members: `plan.json`, `routing-plan.json`,
+`evaluation.json`, `events.json`, `report.json`, `review.html`, and `manifest.json`. Verification
+recomputes the report, local HTML, and manifest from the retained sources; it does not execute
+packet-supplied code. Inspect `review.html` after verification and retain the full JSON findings.
+
+The bound is **500 total evaluation observations**, not just deferred cases, and 3,000 ledger events.
+Every input and packet member is limited to 2,000,000 bytes; nothing is truncated. JSON must be
+finite UTF-8 with no duplicate object keys. Times are integer seconds from one supplied common
+origin, from 0 through 253402300799. `expected_at_s` cannot exceed `as_of_s`; a known deadline cannot
+precede the expected time. `deadline_s: null` remains an unknown-deadline gap. Completion at the
+deadline is on time; unfinished work is overdue only when `as_of_s` is strictly greater than the
+deadline. Invalid lifecycles have indeterminate deadline results and no timing samples.
+
+Waiting time runs from `expected_at_s` to every valid recorded review start, including subsequently
+unresolved or abandoned reviews. Completion time runs from `expected_at_s` to valid recorded
+service completion only. Each summary reports its own count, total, and maximum; zero samples have
+null total and maximum, not zero delay. The full expected census remains visible alongside these
+different denominators. Overall and declared routing-group closure summaries retain empty scopes;
+groups may overlap and must not be added together. They have no success score or population claim.
+
+For create/verify, **exit 0** means no bounded diagnostic tripwires, not approval. **Exit 1** retains
+missing, unresolved, abandoned, invalid, orphan, late, overdue, or unknown-deadline evidence; it also
+flags zero expected referrals, inconsistent source summaries, and every original joint failure,
+including failures on the automated path. Routing-limit results remain visible separately and do
+not determine the closure exit. **Exit 2** rejects invalid schemas, pins, bounds, outputs, or replay.
+Recorded correctness, reviewer identity, actual service delivery, legal deadlines, restored rights,
+and remedied harm are not established. `human_correctness` and `approval` remain `not_assessed`.
+Retained identifiers, times, events, and hashes require disclosure review before sharing.
+
 ### Replay a finite review queue without inventing human capacity
 
 The routing diagnostic counts referrals; it cannot determine how long those referrals wait.

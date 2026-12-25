@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+- **Recorded human referral follow-up** — `aau referral-review` reconciles expected handoffs
+  with supplied events and separates a recorded decision from service completion. The offline
+  report retains missing and conflicting records, late work, and original failures, with distinct
+  timing samples and overlapping group counts. Eight synthetic examples exercise replay and
+  failure paths. No human judgment or real service delivery is verified.
+
 - **Windows exit-rehearsal compatibility** — account for virtual-environment launcher and
   worker process IDs differing, while retaining the launched invocation ID and rejecting
   malformed worker identities. Forward only Windows `SystemRoot`, not the ambient environment.

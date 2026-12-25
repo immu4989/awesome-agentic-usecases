@@ -11,6 +11,17 @@ cost-scope transparency; it does not substitute for independent reproductions or
 
 ## What leading teams are doing
 
+**What happens after a referral?** The [NIST AI RMF 1.0 Core](https://airc.nist.gov/airmf-resources/airmf/5-sec-core/)
+discusses documenting oversight (MAP 3.5), identifying unmeasured risks (MEASURE 1.1), and
+monitoring appeal and override mechanisms (MANAGE 4.1). A routing simulation can estimate
+review demand, but it cannot tell a reviewer which handoffs lack a completion record.
+The [recorded referral review](harness/README.md#follow-human-referrals-through-service-completion)
+tests that narrower question. In the synthetic `decision-only` example all eight expected
+referrals have a recorded review start, yet only seven have recorded service completion.
+The eighth stays in the wait calculation. A separate correction example keeps the original
+failed observation visible. These are test fixtures, not findings about an agency, a measure
+of human correctness, or evidence of framework conformance.
+
 Receiving-assertion follow-up: [source-retaining OpenVEX review](harness/README.md#review-openvex-assertions-without-treating-them-as-verified-fixes)
 checks an independently pinned exact-subject census and explicit freshness controls. Every source
 occurrence survives, including conflicting or repeated claims and unrequested products. A recent
