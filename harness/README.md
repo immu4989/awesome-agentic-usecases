@@ -3854,6 +3854,148 @@ paired error/coverage accounting helps reviewers inspect a changed measurement t
 do not prescribe this algorithm or endorse the repository. Independent reproduction, expert reference
 validation, statistical study design, and authorized user studies remain necessary for broader claims.
 
+### Collect reference ratings with offline worksheets
+
+`aau rating-sheet` turns a pinned reference-review plan and its actual plain-text evidence into
+individual local worksheets, then reconciles downloaded responses into the native reference packet
+described below. It does not contact reviewers, run models, authenticate people, or establish that
+reviewers are independent. Use a trusted matching checkout/local wheel containing this command.
+
+```bash
+aau rating-sheet demo --out rating-demo
+```
+
+The new demo directory contains `plan.json`, `sources/`, `prepared/`, `returns/`, `collection/`, and
+a `README.md` with synthetic plan/receipt pins and exact replay commands. Six ratings are assigned;
+five are submitted, including one abstention, and one is omitted. The three resulting references
+are decided, disputed, and unreviewed respectively. No human study took place. Successful demo
+creation exits 0; verifying its intentionally unresolved collection exits 1.
+
+The coordinator workflow is:
+
+```bash
+aau rating-sheet prepare panel-plan.json sources \
+  --plan-sha256 "$EXPECTED_PANEL_PLAN_SHA256" --out prepared
+aau rating-sheet verify-prepared prepared --plan-sha256 "$EXPECTED_PANEL_PLAN_SHA256"
+
+# After reviewers explicitly download their responses into a separate returns directory:
+aau rating-sheet collect prepared returns \
+  --plan-sha256 "$EXPECTED_PANEL_PLAN_SHA256" --out collection
+aau rating-sheet verify collection --plan-sha256 "$EXPECTED_PANEL_PLAN_SHA256" \
+  --receipt-sha256 "$EXPECTED_COLLECTION_RECEIPT_SHA256"
+
+# Native downstream packet verification is separate from the worksheet receipt:
+aau reference-review verify collection/packet --plan-sha256 "$EXPECTED_PANEL_PLAN_SHA256"
+```
+
+Use new output directories outside input directories. The plan pin must come from the coordinator's
+independent review channel. After reviewing the collection, independently retain the SHA-256 of
+the exact `collection/receipt.json` bytes and provide that expected receipt pin separately to later
+receivers. Do not derive an expected pin from the candidate packet during verification. The plan
+binds assignments and source bytes; the receipt additionally binds this collection of returned
+forms and its native export. Neither hash authenticates the respondent or proves approval.
+
+**Verify before opening or distributing HTML.** Run `verify-prepared` using the matching trusted
+harness and independently held plan pin. It regenerates and compares every prepared member without
+executing the supplied HTML. Open only a matching trusted worksheet locally. Worksheets contain
+the harness's JavaScript for validation and an explicit JSON download; evidence is escaped text,
+not executable markup. This is different from the script-free downstream review reports. Do not
+open an arbitrary file merely because it is called `sheet-01.html` or contains an assignment token.
+
+For an individual reviewer, send their **file hash** (`sheet_sha256` in the verified coordinator
+index) through a separate trusted channel. Without receiving the rest of the panel, they can check
+their unopened file with:
+
+```bash
+aau rating-sheet verify-sheet sheet-01.html --sheet-sha256 "$EXPECTED_SHEET_SHA256"
+```
+
+This compares bytes only (exit 0 for a match, 2 otherwise). It does not inspect code for safety.
+Do not substitute the assignment fingerprint displayed inside the form or a hash from the same
+untrusted delivery. If the coordinator or delivery channel cannot be verified, do not open the form.
+
+Give each reviewer **only their individually assigned `sheet-01.html`, `sheet-02.html`, etc.** Keep
+`plan.json`, `assignments.json`, the other worksheets, and the collection with the coordinator.
+Every worksheet contains the **complete rubric, criteria, and all evidence**, not a redacted subset.
+Sharing even a single sheet therefore requires permission to disclose all that text. Worksheets
+omit the plan's item IDs, groups, split labels, and rater identities, but cannot remove identity or
+outcome clues already present in evidence. Aliases and deterministic case-order rotation are not
+randomization, proven blinding, or proof of different human reviewers; order can repeat when there
+are more reviewers than items.
+
+In the trusted worksheet, read the rubric, select `pass`, `fail`, or `abstain`, and supply a nonblank
+rationale of at most 1,000 Unicode code points. Leaving both controls blank omits that rating.
+Partial and empty responses are allowed; a half-filled row blocks download until completed or
+cleared. **There is no autosave or submission.** Closing or reloading can discard entries. Use
+“Download response JSON” explicitly, keep the resulting file, and return it through your approved
+channel. The worksheet sends nothing and makes no network requests; JavaScript must be enabled
+for its local validation and download. Neither prepare nor verification opens the browser for you.
+
+Keep the expected `response-01.json`, `response-02.json`, etc. filenames. Browser-added duplicate
+suffixes are not accepted names. Check the assignment fingerprint before resolving a filename
+collision; never rename another slot's response or change its token to make it fit. Filenames select
+the planned slot, while `assignment_sha256` must also match that slot. Tokens prevent accidental
+cross-assignment reuse but are not credentials, signatures, or proof of who entered a judgment.
+
+The closed source contracts are:
+
+- **Plan:** the existing `aau-reference-review-plan/1.0` object described below: `plan_version`,
+  `rubric_sha256`, `reference_basis`, `criteria`, `items`, `groups`, `raters`, and `adjudicators`.
+  Each item has `item_id`, `evidence_sha256`, and `split`. All raters are assigned every item and
+  criterion. Adjudicator IDs remain declared but this collection step makes no adjudications.
+- **Sources:** a flat directory containing only `rubric.txt` and `evidence-001.txt`,
+  `evidence-002.txt`, etc., **in one-based plan item order**, not filename-derived item IDs.
+  Their exact raw bytes must match the plan's rubric/evidence hashes, including whitespace.
+  Contents must be nonblank UTF-8 plain text; control characters other than tab, carriage return,
+  and newline are rejected. Markup is displayed literally, not interpreted; PDFs, images, links,
+  or instructions in the text are not fetched or executed.
+- **Returns:** a flat directory containing only the assigned response filenames. Missing files
+  and missing rows are allowed and retained as missing ratings. No extra files, nested directories,
+  unknown cases/criteria, duplicate case/criterion rows, forged role fields, or explicit `missing`
+  verdicts are accepted. JSON must use the exact response envelope and row fields below.
+
+```json
+{
+  "format_version": "aau-rating-response/1.0",
+  "assignment_sha256": "<the unchanged 64-character assignment hash from this worksheet>",
+  "rows": [
+    {"case_id": "case-001", "criterion": "authorization", "verdict": "abstain", "rationale": "The supplied record lacks the necessary approval evidence."}
+  ]
+}
+```
+
+This is a shape example, not a substitute for the worksheet's actual token or criterion IDs.
+Case aliases are local to one worksheet: `case-001` can refer to different evidence on another
+sheet. The coordinator's retained `assignments.json` maps sheet numbers, declared raters, tokens,
+sheet hashes, and case aliases back to the plan. Collection validates those mappings before creating
+native ratings. It retains original responses byte-for-byte; it does not repair malformed returns.
+
+Limits are 500 items, 10 criteria, 2–10 raters, 1–10 separate adjudicator IDs, 19 named groups, and
+10,000 total assigned ratings. The rubric plus all evidence files together may contain at most
+**500,000 bytes**. Every input/output file, including generated HTML and response JSON, is capped at
+**2,000,000 bytes**; expansion may reach that cap before the count limits. Nothing is truncated.
+
+The collection contains exactly `prepared/`, `returns/`, `packet/`, and `receipt.json`. Keep the
+whole directory: it includes raw evidence, coordinator mappings, ratings, rationales, and hashes,
+and is not sanitized for sharing. `packet/` is the native eight-file `reference-review` packet,
+including empty adjudications, complete reference labels, and a bound `grader-plan.json` for the
+existing `grader-review` workflow. Native packet integrity alone does not verify that its ratings
+still match the retained response forms; use `rating-sheet verify` for that end-to-end check.
+
+An abstention is a submitted judgment; an omitted row, absent sheet, and returned empty sheet remain
+distinguishable. Only a fully submitted unanimous non-abstaining panel decides `pass` or `fail`.
+Any pass/fail conflict remains `disputed`, even with a majority; other incomplete or abstained panels
+remain `unreviewed`. Receipt assigned/submitted/missing/abstained counts measure individual ratings,
+whereas decided/disputed/unreviewed counts measure item/criterion references. The native report
+keeps splits and overlapping groups separate; agreement is not accuracy.
+
+`prepare` and `verify-prepared` exit 0 for valid prepared materials. `collect` and collection `verify`
+exit 0 only when every reference is decided, including unanimous failures; exit 1 retains disputed
+or unreviewed references. Exit 2 rejects invalid inputs, pins, inventories, bounds, or replay.
+The native `reference-review verify` still exits 0 for any valid packet, including unresolved ones.
+These are different checks, not deployment gates. Evidence authenticity, rubric validity, reviewer
+qualifications, independence, actual reading, and judgment correctness remain unverified.
+
 ### Preserve reviewer disagreement before exporting reference labels
 
 `aau reference-review` builds a source-retaining **reference-label review packet** from recorded

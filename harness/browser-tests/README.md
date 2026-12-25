@@ -39,6 +39,31 @@ receive visual review, alongside explicit SBOM graphs, missing leaf rows and dup
 Narrow table images show the initial horizontal position; keyboard
 scrolling and reachability are exercised separately by the assertions.
 
+## Interactive rating worksheets
+
+Use only fresh **synthetic** inputs from the matching trusted checkout. The separate
+[rating-sheet workflow](../README.md#collect-reference-ratings-with-offline-worksheets)
+needs JavaScript for local validation and downloads. Do not point the browser runner at received
+files. With the dependencies above installed, use new directories:
+
+```bash
+aau rating-sheet demo --out /tmp/aau-rating-demo
+node harness/browser-tests/check-rating-sheet.cjs /tmp/aau-rating-demo/prepared /tmp/aau-rating-returns
+python harness/tools/check_rating_downloads.py /tmp/aau-rating-demo /tmp/aau-rating-returns /tmp/aau-rating-replay
+```
+
+Chromium keeps the worksheet's content security policy, uses offline mode and blocks unexpected
+requests. The test exercises Tab navigation, visible focus, invalid input, explicit empty, partial
+and completed downloads, escaped markup and narrow-screen reflow. The pinned axe engine runs
+against both opened worksheets at 320 and 1280 pixels; violations and incomplete results fail the
+check. These scans are separate from the script-free report inventory below.
+
+The Python replay then checks the **downloaded bytes**. The two sheets show different case orders.
+Both browser paths judge the authorized case `pass`, the unauthorized case `fail`, and the withheld
+case `abstain`. Both abstentions must survive, leaving one reference unreviewed. These known
+answers test alias reconciliation, not rater quality. They differ intentionally from the demo's
+prebuilt returns, which contain a disagreement and an omission.
+
 ## Tested scope
 
 Seventy-six reports cover recorded referrals (complete, decision without service completion,

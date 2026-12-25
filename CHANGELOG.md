@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+- **Offline rating worksheets** — `aau rating-sheet` gives each reviewer a local HTML form
+  for the pinned rubric and evidence. A separate file pin lets recipients check an unopened
+  worksheet. The coordinator can replay original downloads through the native reference
+  packet without converting absent or empty responses into abstentions. The browser test
+  maps real synthetic downloads back to the original item IDs across different case orders.
+  Each worksheet contains all evidence. Assignments do not authenticate reviewers.
+
 - **Recorded human referral follow-up** — `aau referral-review` reconciles expected handoffs
   with supplied events and separates a recorded decision from service completion. The offline
   report retains missing and conflicting records, late work, and original failures, with distinct

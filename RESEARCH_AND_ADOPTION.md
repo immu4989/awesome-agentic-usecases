@@ -11,6 +11,19 @@ cost-scope transparency; it does not substitute for independent reproductions or
 
 ## What leading teams are doing
 
+**Can a panel member record a judgment without seeing the other votes?** The
+[NIST AI RMF 1.0 Core](https://airc.nist.gov/airmf-resources/airmf/5-sec-core/) discusses
+participation beyond front-line developers (MEASURE 1.3) and documenting the test material
+and tools used (MEASURE 2.1). The existing reference packet could reconstruct disagreement
+only after a coordinator had obtained structured ratings. The
+[offline worksheet](harness/README.md#collect-reference-ratings-with-offline-worksheets)
+now connects actual supplied text to downloaded responses and the native reference export.
+The [W3C form notification guidance](https://www.w3.org/WAI/tutorials/forms/notifications/)
+informed the field-specific explanations and focus behavior. A keyboard-driven synthetic
+test checks that two different case orders give the same item-level judgments after collection.
+This does not establish blinding, reviewer independence, user accessibility, reference accuracy,
+or any agency's acceptance. Testing with authorized reviewers remains separate work.
+
 **What happens after a referral?** The [NIST AI RMF 1.0 Core](https://airc.nist.gov/airmf-resources/airmf/5-sec-core/)
 discusses documenting oversight (MAP 3.5), identifying unmeasured risks (MEASURE 1.1), and
 monitoring appeal and override mechanisms (MANAGE 4.1). A routing simulation can estimate

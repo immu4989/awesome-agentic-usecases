@@ -332,6 +332,8 @@ def build_parser() -> argparse.ArgumentParser:
                    help="replace payloads and labels while preserving scan-review failures for disclosure review")
     sub.add_parser("grader-compare", add_help=False,
                    help="compare pinned graders without mistaking lost decisions for corrected errors")
+    sub.add_parser("rating-sheet", add_help=False,
+                   help="prepare offline reviewer forms and reconcile exact responses into a reference packet")
     sub.add_parser("reference-review", add_help=False,
                    help="retain panel disagreements and explicit adjudications before exporting reference labels")
     sub.add_parser("coverage-review", add_help=False,
@@ -590,6 +592,9 @@ def main(argv: list[str] | None = None) -> int:
     if raw_args and raw_args[0] == "grader-compare":
         from .grader_compare import main as grader_compare_main
         return grader_compare_main(raw_args[1:])
+    if raw_args and raw_args[0] == "rating-sheet":
+        from .rating_sheet import main as rating_main
+        return rating_main(raw_args[1:])
     if raw_args and raw_args[0] == "reference-review":
         from .reference_review import main as reference_main
         return reference_main(raw_args[1:])

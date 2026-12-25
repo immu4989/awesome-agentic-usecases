@@ -396,6 +396,48 @@ def smoke(wheel: Path) -> None:
             stream.write(b" ")
         run([cli, "inspect-eval", "verify", "inspect-demo/converted", "--plan-sha256", inspect_pin], expected=2)
         run([cli, "grader-demo", "--out", "grader-demo"])
+        run([cli, 'workflows', 'demo', 'rating-sheets', '--out', 'rating-demo'])
+        rating_demo = root / 'rating-demo/example'
+        rating_pin = hashlib.sha256((rating_demo / 'plan.json').read_bytes()).hexdigest()
+        run([cli, 'rating-sheet', 'verify-prepared', rating_demo / 'prepared', '--plan-sha256', rating_pin])
+        prepare_ratings = [cli, 'rating-sheet', 'prepare', rating_demo / 'plan.json', rating_demo / 'sources',
+                           '--plan-sha256', rating_pin, '--out', 'rating-prepared']
+        run(prepare_ratings)
+        run([cli, 'rating-sheet', 'verify-prepared', 'rating-prepared', '--plan-sha256', rating_pin])
+        run(prepare_ratings, expected=2)
+        collect_ratings = [cli, 'rating-sheet', 'collect', 'rating-prepared', rating_demo / 'returns',
+                           '--plan-sha256', rating_pin, '--out', 'rating-collected']
+        run(collect_ratings, expected=1)
+        run(collect_ratings, expected=2)
+        for collection in (rating_demo / 'collection', root / 'rating-collected'):
+            receipt_path = collection / 'receipt.json'
+            receipt_pin = hashlib.sha256(receipt_path.read_bytes()).hexdigest()
+            run([cli, 'rating-sheet', 'verify', collection, '--plan-sha256', rating_pin,
+                 '--receipt-sha256', receipt_pin], expected=1)
+            run([cli, 'reference-review', 'verify', collection / 'packet', '--plan-sha256', rating_pin])
+            receipt = json.loads(receipt_path.read_bytes())
+            if receipt['counts'] != {'assigned': 6, 'submitted': 5, 'missing': 1, 'missing_sheets': 0,
+                                     'empty_sheets': 0, 'abstained': 1, 'disputed': 1, 'unreviewed': 1, 'decided': 1}:
+                raise RuntimeError('installed rating collection hid missing, abstained, or disputed judgments')
+            for response in (rating_demo / 'returns').iterdir():
+                if (collection / 'returns' / response.name).read_bytes() != response.read_bytes():
+                    raise RuntimeError('installed rating collection changed original response bytes')
+        run([cli, 'rating-sheet', 'verify', collection, '--plan-sha256', rating_pin], expected=2)
+        run([cli, 'rating-sheet', 'verify', collection, '--plan-sha256', rating_pin,
+             '--receipt-sha256', '0' * 64], expected=2)
+        run([cli, 'workflows', 'demo', 'rating-sheets', '--out', 'rating-demo'], expected=2)
+        missing_receipt = root / 'rating-missing-receipt'
+        shutil.copytree(collection, missing_receipt)
+        (missing_receipt / 'receipt.json').rename(root / 'withheld-rating-receipt.json')
+        run([cli, 'rating-sheet', 'verify', missing_receipt, '--plan-sha256', rating_pin,
+             '--receipt-sha256', receipt_pin], expected=2)
+        returned = collection / 'returns/response-01.json'
+        returned.write_bytes(returned.read_bytes() + b' ')
+        run([cli, 'rating-sheet', 'verify', collection, '--plan-sha256', rating_pin,
+             '--receipt-sha256', receipt_pin], expected=2)
+        sheet = root / 'rating-prepared/sheet-01.html'
+        sheet.write_bytes(sheet.read_bytes() + b' ')
+        run([cli, 'rating-sheet', 'verify-prepared', 'rating-prepared', '--plan-sha256', rating_pin], expected=2)
         run([cli, "reference-review", "demo", "--out", "reference-demo"])
         run([cli, "reference-review", "demo", "--out", "reference-demo"], expected=2)
         reference_packet = root / "reference-demo/packet"

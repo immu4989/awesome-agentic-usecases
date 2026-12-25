@@ -67,6 +67,12 @@ ENTRIES = (
            ['aau', 'lifecycle-cost-demo'], 'Compare complete arithmetic with unknown rates and changed workload assumptions.',
            'Exact arithmetic is not a credible price, complete scope, affordability, effectiveness or demonstrated savings.',
            'harness/README.md#review-lifecycle-costs-without-turning-unknowns-into-zero'),
+    _entry('rating-sheets', 'How can reviewers record judgments without writing JSON?', 'panel reference labels offline forms worksheet human ratings missing votes abstention dispute',
+           'A reviewed reference plan, plain-text rubric and one plain-text evidence file per item.',
+           'Protect the plan pin separately. Verify the prepared folder and distribute only one assigned sheet per reviewer.',
+           ['aau', 'rating-sheet', 'demo'], 'Compare the downloaded response with a missing vote, an abstention and a disputed reference in the synthetic panel.',
+           'Forms contain all supplied evidence. Verify identity, permissions, blinding and independence separately; retain the collection receipt pin.',
+           'harness/README.md#collect-reference-ratings-with-offline-worksheets'),
     _entry('referral-closure', 'What happened after each expected referral to a person?', 'human review follow-up referral closure routing escalation handoff service completion waiting deadlines',
            'The routing plan, full evaluation, event ledger and a referral plan with the expected times and deadlines.',
            'Independently retain the plan hash. Check the three source pins, selected threshold, referral census and observation cutoff.',
@@ -188,6 +194,8 @@ def _run_demo(identity, directory):
         from .coverage_demo import create_demo
     elif identity == 'lifecycle-costs':
         from .lifecycle_demo import create_demo
+    elif identity == 'rating-sheets':
+        from .rating_demo import create_demo
     elif identity == 'referral-closure':
         from .referral_demo import create_demo
     elif identity == 'study-design':
