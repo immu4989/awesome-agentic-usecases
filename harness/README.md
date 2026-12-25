@@ -1178,11 +1178,13 @@ Use Tab to reach a table and arrow keys to scroll; native disclosure headings op
 The [reproducible browser checks and manual-test checklist](browser-tests/README.md) explain the tested
 scope and remaining limitations. These improvements are not a WCAG/Section 508 conformance claim.
 
-`aau inspect-pack` recognizes 16 supported recorded-evidence pack families and calls the
+`aau inspect-pack` recognizes 22 supported recorded-evidence pack families and calls the
 existing **full verifier** for the recognized format. It does not trust a manifest hash or a
 stored success label as the result. This lets a receiving team inspect a complete folder without
 first choosing among several conversion, handoff, scoring, or diagnostic commands. The four
-accessibility profiles additionally require an independently retained receiving-plan fingerprint.
+accessibility profiles and six supplier/service/continuity profiles require an independently
+retained receiving-plan fingerprint. SARIF, OpenVEX and SBOM also require a separate fingerprint
+of the original source bytes. Successful replay does not turn diagnostics into approval.
 
 ```bash
 # These synthetic walkthroughs need no keys or repository fixtures at runtime.
@@ -1214,8 +1216,8 @@ independently selected requirements and a fresh bounded copy of the supplied pac
 | Exit | Meaning |
 |---|---|
 | **0** | Full verification succeeded and applicable supplied policy/service checks passed, **or** the artifact is explicitly non-decision evidence |
-| **1** | Full verification succeeded, but policy/service requirements failed, the candidate budget remains unverified, or accessibility diagnostics retain review needs |
-| **2** | Invalid, unsupported, incomplete, changed, unreadable, oversized, or unexpected evidence; no verified inspection is produced |
+| **1** | Full verification succeeded, but policy/service requirements failed, the candidate budget remains unverified, diagnostics retain review needs, or rehearsal checks were not met |
+| **2** | Invalid, unsupported, incomplete, changed, unreadable, oversized, or unexpected evidence, including a missing, wrong or irrelevant required pin; no verified inspection is produced |
 
 Always inspect `assessment.kind` and `assessment.status`. A CSV/retry/OTLP conversion is
 `not_assessed`, a challenge has `adapter_responses_not_supplied`, and a failure-bound report is
@@ -1224,27 +1226,34 @@ by exiting 0. A label-minimized reproducer with a failed service observation exi
 even though its dedicated creation/verification command exits 0 for a valid reproduction.
 Unknown budget evidence cannot become a pass. Policy and candidate-budget outcomes remain separate.
 
-| `--expect` profile | What the full verifier recomputes |
-|---|---|
-| `evaluation-review` | Policy, optional retained recordings, diagnostics, HTML, and optional candidate budget |
-| `csv-review` | Both original CSV exports and mappings through the complete review |
-| `retry-review` | Both full retry ledgers and accounting plans through the review |
-| `otlp-review` | Both raw OTLP exports and mappings through retries and review |
-| `service-review` | Both normalized trace sources and shared obligations through the review |
-| `csv-source` | Original CSV-to-recording/evaluation conversion only |
-| `retry-source` | Declared whole-task retry accounting only |
-| `otlp-source` | Original trace projection and nested retry accounting only |
-| `service-traces` | Every supplied service trace against its separate contract |
-| `service-challenge` | Constructed public probes and separate expected results, **not** adapter responses |
-| `service-reproducer` | The minimized profile and scoring evidence, **not** its relationship to private originals |
-| `failure-bounds` | Conditional bounds or withheld inference, not a deployment decision |
-| `accessibility-review` | Declared automated/manual evidence and original supporting bytes under a pinned plan |
-| `scrt-review` | All original SCRT test records, planned conditions, counts, and unverified summaries |
-| `openacr-review` | Original OpenACR YAML, pinned catalog, and required claim slots; optional parser required |
-| `accessibility-claims` | Both complete native claim/test packets and the explicit receiver crosswalk; optional parser required |
+| `--expect` profile | What the full verifier recomputes | Required independent CLI pins |
+|---|---|---|
+| `evaluation-review` | Policy, optional retained recordings, diagnostics, HTML, and optional candidate budget | None |
+| `csv-review` | Both original CSV exports and mappings through the complete review | None |
+| `retry-review` | Both full retry ledgers and accounting plans through the review | None |
+| `otlp-review` | Both raw OTLP exports and mappings through retries and review | None |
+| `service-review` | Both normalized trace sources and shared obligations through the review | None |
+| `csv-source` | Original CSV-to-recording/evaluation conversion only | None |
+| `retry-source` | Declared whole-task retry accounting only | None |
+| `otlp-source` | Original trace projection and nested retry accounting only | None |
+| `service-traces` | Every supplied service trace against its separate contract | None |
+| `service-challenge` | Constructed public probes and separate expected results, **not** adapter responses | None |
+| `service-reproducer` | The minimized profile and scoring evidence, **not** its relationship to private originals | None |
+| `failure-bounds` | Conditional bounds or withheld inference, not a deployment decision | None |
+| `accessibility-review` | Declared automated/manual evidence and original supporting bytes | `--plan-sha256` |
+| `scrt-review` | All original SCRT test records, planned conditions, counts, and unverified summaries | `--plan-sha256` |
+| `openacr-review` | Original OpenACR YAML, pinned catalog, and required claim slots; optional parser required | `--plan-sha256` |
+| `accessibility-claims` | Both native claim/test packets and the receiver crosswalk; optional parser required | `--plan-sha256` |
+| `sarif-review` | Original SARIF runs, invocation evidence and every result occurrence | `--plan-sha256`, `--source-sha256` for `source.sarif` |
+| `openvex-review` | Original OpenVEX declarations, timestamps and conflicting occurrences | `--plan-sha256`, `--source-sha256` for `source.openvex.json` |
+| `sbom-review` | Original CycloneDX inventory, declared dependency lists and receiving controls | `--plan-sha256`, `--source-sha256` for `source.cdx.json` |
+| `referral-review` | Routing, recorded evaluation and referral events, including unfinished service | `--plan-sha256` |
+| `burden-review` | Both journey ledgers, the full planned census, effort bounds and unfinished journeys | `--plan-sha256` |
+| `exit-rehearsal` | Retained source/export/restored state, effects and timing observations; **no worker rerun** | `--plan-sha256` |
 
 Supported versions are the review-pack 1.0/1.1/2.0/3.0 profiles, each handoff's 1.0/1.1 profiles,
-and the listed source/challenge/reproducer/failure-bound/accessibility 1.0 profiles. Other artifact types,
+and the listed source/challenge/reproducer/failure-bound/accessibility/supplier/service/continuity
+1.0 profiles. Other artifact types,
 standalone JSON reports, archives, demo-parent folders, and unknown future versions are rejected,
 not guessed or unpacked. Use the relevant dedicated tool for other repository artifacts.
 
@@ -1273,8 +1282,9 @@ native parent-plan pins and source-byte pins recorded in that independently cont
 Never substitute a valid nested packet for a failed outer packet. The returned specific replay
 command uses `openacr-review verify-reconciliation` for associations.
 
-These inspections use `aau-recorded-pack-inspection/1.1` and bind the supplied pin in `requirements`.
-Legacy routes retain their 1.0 shape and reject an unused `--plan-sha256`. A missing, wrong, or
+These accessibility inspections use `aau-recorded-pack-inspection/1.1` and bind the supplied pin
+in `requirements`. The twelve unpinned routes retain their 1.0 shape and reject an unused
+`--plan-sha256`. A missing, wrong, or
 malformed pin cannot produce a verified inspection. `--require-budget` rejects all four accessibility
 profiles, and `review-intake` remains limited to its existing policy/budget request families.
 Keep the complete packet and a matching trusted harness; implementation fingerprints bind replay
@@ -1297,6 +1307,57 @@ This integration is our engineering response to the machine-readable exchange ne
 independent validation where possible. This dispatcher performs neither conformance testing nor
 that independent validation; it replays the supplied evidence under explicit receiving controls.
 
+### Inspect supplier, service and continuity evidence without upgrading its conclusions
+
+The six additional profiles in the table require an independently retained `--plan-sha256`.
+For SARIF, OpenVEX and SBOM, also retain the SHA-256 of the **original source bytes**, including
+whitespace, through your receiving process. `--source-sha256` is not a hash of `report.json`,
+`plan.json`, a software artifact, or a supplier's claim about a source. Replace both placeholders
+below with independently retained 64-character lowercase hashes:
+
+```bash
+aau inspect-pack /path/to/sarif-packet --expect sarif-review \
+  --plan-sha256 INDEPENDENTLY_RETAINED_PLAN_SHA256 \
+  --source-sha256 INDEPENDENTLY_RETAINED_SOURCE_SHA256 --out /path/to/inspection.json
+aau inspect-pack /path/to/sarif-packet --expect sarif-review \
+  --plan-sha256 INDEPENDENTLY_RETAINED_PLAN_SHA256 \
+  --source-sha256 INDEPENDENTLY_RETAINED_SOURCE_SHA256 --verify /path/to/inspection.json
+```
+
+Use `--expect openvex-review` or `--expect sbom-review` for those packets and the corresponding
+source member listed in the table. Never compute a new pin from an unexpected delivery merely
+to make it pass. All other profiles reject `--source-sha256`; it is not an optional extra check.
+A missing, malformed, wrong or irrelevant pin rejects the inspection with exit **2**.
+
+For the three plan-only profiles, use `--expect referral-review`, `--expect burden-review` or
+`--expect exit-rehearsal`, for example:
+
+```bash
+aau inspect-pack /path/to/burden-packet --expect burden-review \
+  --plan-sha256 INDEPENDENTLY_RETAINED_PLAN_SHA256 --out /path/to/burden-inspection.json
+aau inspect-pack /path/to/burden-packet --expect burden-review \
+  --plan-sha256 INDEPENDENTLY_RETAINED_PLAN_SHA256 --verify /path/to/burden-inspection.json
+```
+
+These six routes emit `aau-recorded-pack-inspection/1.2`. Saved `requirements` include every
+required pin; `--verify` recomputes with the same explicit requirements. Existing profiles retain
+their earlier inspection versions. Supplier `specific_verification_argv` repeats `inspect-pack`
+with both pins, because a dedicated plan-only replay would omit the independent source check.
+The other three return their dedicated `verify` command. All six reject `--require-budget`.
+
+Native status and exit **0/1** remain unchanged, along with every native `not_assessed` decision
+field. Supplier security/remediation/claim, identity, completeness, signature and conformance
+decisions are not upgraded; neither are human correctness, approval, applicant savings or
+production continuity. Exit-rehearsal inspection is **passive verification of retained files**:
+it never seeds a database, exports/restores data, resumes work, or reruns workers. It does not
+authenticate historical execution or establish production recovery objectives.
+
+This is individual packet inspection, not a delivery index. A wrong supplier source pin rejects
+`inspect-pack` with **2**, without a verified inspection. The
+[supplier evidence-index handoff](#receive-supplier-security-evidence-without-averaging-away-open-findings)
+can instead retain a fully replayed packet's native diagnostics while recording the source mismatch
+and withholding delivery credit. Neither behavior turns adverse findings into a pass.
+
 Verification is scoped to the folder you supplied. A failed parent never falls back to its valid
 nested `review/`. Explicitly inspecting only that nested review cannot establish a relationship
 to omitted original sources; require the full expected handoff and retain the whole folder.
@@ -1306,13 +1367,19 @@ The command copies bounded regular files into a temporary local directory, invok
 installed verifiers on that copy, and removes the copy afterward. It rejects symbolic links,
 special files, unexpected members (including empty directories), over 64 files, over 15 nested
 directories, directory depth over three, and members over 2 MB. Total copied bytes are capped at
-128 MB. The copy is **not an atomic capture of a live changing directory**; hashes identify the
+128 MB. These intake limits can be tighter than a native profile's limits: use dedicated passive
+`aau exit-rehearsal verify` for a valid packet whose SQLite member exceeds 2 MB. Artifact-signature
+verification requiring an explicitly prepared external verifier remains a dedicated
+`aau artifact-review verify` workflow, not a generic inspection route.
+The copy is **not an atomic capture of a live changing directory**; hashes identify the
 bytes inspected, not future source contents. Temporary copying is not secure erasure.
 
 No supplied code, adapter, manifest-selected module, subprocess, or network request is executed.
 HTML, CSV, and raw traces are not opened automatically. The report's command is a fixed argument
 list with a `PATH_TO_PACK` placeholder, never a command copied from untrusted evidence.
-Use a matching trusted harness version; invalidity can reflect a version mismatch, not misconduct.
+Saved inspections and implementation-bound packets require the original matching trusted harness
+version; invalidity can reflect a version mismatch, not misconduct. Retain that version and the
+original evidence: do not rewrite old packet or inspection hashes to make them match newer code.
 Integrity is not proof of authentic execution, independently approved requirements, valid scoring,
 population effectiveness, signatures, safe deployment, or permission to share.
 
@@ -5301,7 +5368,8 @@ its local wheel; not included in the currently documented PyPI 1.6.0 release.
 
 `aau evidence-index` assembles a **verified delivery index, not an approval score**. A receiving
 team declares which policy, paired-system, condition-coverage, native-source conversion,
-source-diagnostic, reference-label, grader-audit, grader-material, accessibility, and SCRT packets it needs, pins their control inputs, and explicitly binds members
+source-diagnostic, reference-label, grader-audit, grader-material, accessibility, supplier,
+applicant-journey, referral or continuity packets it needs, pins their control inputs, and explicitly binds members
 that must be identical across reviews.
 Missing submissions, invalid packets, changed controls, and mismatched bindings stay visible.
 A valid packet documenting a failed policy or a coverage gap is not confused with corrupt evidence.
@@ -5350,6 +5418,9 @@ Each required item has an `item_id`, `profile`, reviewable `purpose`, and exactl
 | `grader-materials` | `controls.plan_sha256`: independently reviewed grader-plan byte hash; every declared material must match | `plan` → `plan.json` |
 | `accessibility-review` | `controls.plan_sha256`: independently reviewed accessibility-plan byte hash | `plan`, `manual`; state-selected `scan` or state/check-selected `manual-evidence` |
 | `scrt-review` | `controls.plan_sha256`: independently reviewed SCRT-plan byte hash | `plan` → `plan.json`; `source` → original `source.json` |
+| `burden-review` | `controls.plan_sha256`: independently reviewed burden-plan byte hash | `plan` → `plan.json`; `baseline` → `baseline.json`; `candidate` → `candidate.json` |
+| `referral-review` | `controls.plan_sha256`: independently reviewed referral-plan byte hash | `plan` → `plan.json`; `routing-plan` → `routing-plan.json`; `evaluation` → `evaluation.json`; `events` → `events.json` |
+| `exit-rehearsal` | `controls.plan_sha256`: independently reviewed rehearsal-plan byte hash | `plan` → `plan.json`; `scenario` → `scenario.json`; `observations` → `observations.json`; `export` → `export.json` |
 
 The outer request pin protects the entire nested policy request; its canonical internal hash is
 computed only after the outer pin is checked. No control pin is derived from the delivered packet.
@@ -5363,6 +5434,33 @@ receiver controls before their exact member-byte hashes are compared. No binding
 association is asserted**. Baselines need not be the same: the demo explicitly separates a
 historical same-configuration policy baseline from the other system in the paired comparison.
 Never assume a shared identity merely because two files have the same filename or scenario labels.
+
+#### Keep applicant-effort comparisons and follow-up evidence separate
+
+```bash
+aau evidence-index service-demo --out service-handoff
+```
+
+Read the generated guide for each request pin and replay command. Each synthetic example requests
+two `burden-review` packets with an explicit `baseline`-to-`baseline` binding, plus a separate
+`referral-review` packet. Each item requires only its independently selected `controls.plan_sha256`;
+the outer request pin protects those controls and the binding.
+
+| Example | Retained evidence | Delivery exit |
+|---|---|---|
+| `complete-with-open-findings` | Both burden packets and the referral packet replay; the baselines match, while native adverse diagnoses remain visible | **0** |
+| `missing-follow-up` | The requested referral item remains missing; effort comparisons cannot substitute for it | **1** |
+| `changed-baseline` | Both burden packets replay under their own independently pinned plans, but their baseline bytes differ | **1** |
+
+Delivery exit 0 is not applicant savings, human correctness or completed service. The two burden
+reviews share only the explicitly byte-bound baseline; the separate referral case set does not
+identify the same people, and no person-level linkage is inferred. Native outcomes and every
+`not_assessed` decision remain separate from delivery status.
+
+The same index supports a separately requested `exit-rehearsal` packet and its roles above,
+but that profile is not in this demo. Verification is passive: it replays retained evidence,
+never runs workers or establishes production continuity. No arbitrary member path or executable
+can be supplied as a binding.
 
 #### Link accessibility declarations to the original report
 
@@ -6648,7 +6746,9 @@ Use the independently retained lowercase 64-character plan hash; do not derive p
 from a supplier-controlled plan. Output paths must be new. The five members are `plan.json`,
 `source.sarif`, `report.json`, `review.html` and `manifest.json`. Verification recomputes the whole
 packet from original bytes and the supplied pin; rewriting manifest hashes does not approve edits.
-Use the dedicated command above, not `inspect-pack`, which does not route this profile.
+For [generic packet inspection](#inspect-supplier-service-and-continuity-evidence-without-upgrading-its-conclusions),
+use `--expect sarif-review` with both `--plan-sha256` and an independently retained
+`--source-sha256` for the exact `source.sarif` bytes; the native command above does not take this extra source pin.
 
 | Evidence | Receiving behavior |
 |---|---|
@@ -6740,7 +6840,9 @@ Keep the lowercase 64-character plan hash independently; do not obtain receiving
 from a supplier-controlled copy. The new output directory contains exact `plan.json` and
 `source.openvex.json` bytes plus `report.json`, `review.html` and `manifest.json`. Replay rebuilds
 all five members; changing a source or report and repairing manifest hashes does not pass.
-Use the dedicated verifier above: `inspect-pack` does not route this profile.
+For [generic packet inspection](#inspect-supplier-service-and-continuity-evidence-without-upgrading-its-conclusions),
+use `--expect openvex-review` with both `--plan-sha256` and an independently retained
+`--source-sha256` for the exact `source.openvex.json` bytes; the native command above does not take this extra source pin.
 
 | Delivery condition | Receiving behavior |
 |---|---|
@@ -6836,8 +6938,10 @@ aau sbom-review verify /path/to/new-packet \
 Keep the lowercase 64-character plan hash separately from the supplier delivery. The packet
 retains exact `plan.json` and `source.cdx.json` bytes alongside `report.json`, `review.html`
 and `manifest.json`. Verification independently rebuilds every member. Changing a source
-or report and repairing manifest hashes is not a valid replay. Use this dedicated verifier;
-`inspect-pack` does not route the SBOM profile.
+or report and repairing manifest hashes is not a valid replay.
+For [generic packet inspection](#inspect-supplier-service-and-continuity-evidence-without-upgrading-its-conclusions),
+use `--expect sbom-review` with both `--plan-sha256` and an independently retained
+`--source-sha256` for the exact `source.cdx.json` bytes; the native command above does not take this extra source pin.
 
 | Supplied inventory condition | Receiving interpretation |
 |---|---|
@@ -6921,6 +7025,9 @@ sixty-file and twenty-binding limits remain unchanged. Native security, remediat
 identity, completeness, signature and conformance assessments are never upgraded by the index.
 Source matching proves byte identity, not authenticity, relevance, supplier authority or truth.
 Protect the full handoff: original files and identifiers are retained, not sanitized.
+Unlike this delivery index, an individual `inspect-pack` call with a wrong supplier source pin
+rejects with exit **2** and produces no verified inspection. The index's retained native diagnostic
+for a fully replayed but source-mismatched packet receives no delivery credit.
 
 ## Verify signed artifact deliveries against independent controls
 

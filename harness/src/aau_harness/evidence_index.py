@@ -10,7 +10,7 @@ import tempfile
 from .agent_bom import AgentBomError, MAX_JSON_BYTES, digest, rendered
 from .eval_candidate_bounds import _document
 from .grader_review import _id
-from .inspect_pack import _capture
+from .inspect_pack import DIAGNOSTICS, _capture, diagnostic_outcome
 from .intake_review import _read_request, _sha, review_intake, validate_request as validate_intake
 from .report_html import STYLE, table
 
@@ -27,16 +27,14 @@ ROLES = {'policy-review': {'baseline': 'baseline.json', 'candidate': 'candidate.
          'grader-review': {'plan': 'plan.json', 'reference': 'reference.json', 'judgments': 'judgments.json'},
          'grader-materials': {'plan': 'plan.json'},
          'scrt-review': {'plan': 'plan.json', 'source': 'source.json'},
-         'sarif-review': {'plan': 'plan.json', 'source': 'source.sarif'},
-         'openvex-review': {'plan': 'plan.json', 'source': 'source.openvex.json'},
-         'sbom-review': {'plan': 'plan.json', 'source': 'source.cdx.json'},
+         **{name: {'plan': 'plan.json', 'source': route.source}
+            for name, route in DIAGNOSTICS.items() if route.source},
+         'burden-review': {'plan': 'plan.json', 'baseline': 'baseline.json', 'candidate': 'candidate.json'},
+         'referral-review': {'plan': 'plan.json', 'routing-plan': 'routing-plan.json',
+                             'evaluation': 'evaluation.json', 'events': 'events.json'},
+         'exit-rehearsal': {'plan': 'plan.json', 'scenario': 'scenario.json',
+                            'observations': 'observations.json', 'export': 'export.json'},
          'accessibility-review': {'plan': 'plan.json', 'manual': 'manual.json'}}
-SUPPLIER_DECISIONS = {
-    'sarif-review': ('security_decision',),
-    'openvex-review': ('security_decision', 'remediation_decision', 'claim_validation'),
-    'sbom-review': ('security_decision', 'software_identity', 'inventory_completeness',
-                    'signature_validation', 'minimum_elements_conformance'),
-}
 # These selectors address declared state/check IDs, never supplier-provided paths or code.
 SELECTORS = {'scan': {'state_id'}, 'manual-evidence': {'state_id', 'check_id'}}
 BOUNDARY = (
@@ -60,6 +58,10 @@ BOUNDARY = (
     'outcome verifies a vulnerability, supplier claim, remediation, software identity, inventory '
     'completeness, signature or minimum-elements conformance. Different-format sources are not '
     'automatically associated with a common product or build, even when names or PURLs resemble each other. '
+    'Effort and referral diagnostics describe separate records, not verified service outcomes, '
+    'savings or a shared applicant population. A matched baseline compares bytes, not equivalence '
+    'of the study designs. Exit rehearsals replay retained evidence without starting workers, '
+    'authenticating historical execution or demonstrating production continuity. '
     'Accessibility and SCRT diagnostics retain their own coverage gaps and recorded outcomes. '
     'A matched manual-evidence binding only identifies the cited original bytes; it does not endorse '
     'the manual judgment, map tests to each other, reconcile contradictory results, establish a common '
@@ -119,7 +121,7 @@ def validate_request(raw, pin):
             validated, _ = validate_intake(nested, digest(nested))
             if validated['profile'] != 'evaluation-review':
                 _fail('policy_requires_flat_evaluation_review')
-        elif profile in SUPPLIER_DECISIONS:
+        elif profile in DIAGNOSTICS and DIAGNOSTICS[profile].source:
             if (set(controls) != {'plan_sha256', 'source_sha256'}
                     or not all(_sha(controls[key]) for key in ('plan_sha256', 'source_sha256'))):
                 _fail('supplier_controls_require_exact_plan_and_source_pins')
@@ -170,22 +172,20 @@ def _delivery(files, directories, request):
 
 def _verify_item(item, path):
     profile, controls = item['profile'], item['controls']
-    if profile in SUPPLIER_DECISIONS:
-        if profile == 'sarif-review':
-            from .sarif_review import verify_pack
-        elif profile == 'openvex-review':
-            from .openvex_review import verify_pack
-        else:
-            from .sbom_review import verify_pack
-        native = verify_pack(path, plan_sha256=controls['plan_sha256'])
-        if (type(native['exit_code']) is not int or native['exit_code'] not in (0, 1)
-                or native['status'] != ('review_required' if native['exit_code'] else 'no_diagnostic_tripwires')
-                or any(native[field] != 'not_assessed' for field in SUPPLIER_DECISIONS[profile])):
-            _fail('supplier_native_outcome_contract_invalid')
-        # Read only the captured, allowlisted source member after the complete packet replays.
-        # A valid but substituted packet keeps its findings without satisfying the receiver's pin.
-        matched = digest((path / ROLES[profile]['source']).read_bytes()) == controls['source_sha256']
-        return native, matched, 'supplier_diagnostic_not_approval', native['status']
+    if profile in DIAGNOSTICS:
+        route = DIAGNOSTICS[profile]
+        native = route.verify(path, plan_sha256=controls['plan_sha256'])
+        outcome, _ = diagnostic_outcome(profile, native)
+        if native['plan_sha256'] != controls['plan_sha256']:
+            _fail('diagnostic_plan_not_matched')
+        # A substituted but replayable supplier packet retains its findings without delivery credit.
+        matched = True
+        if route.source:
+            observed = digest((path / route.source).read_bytes())
+            if observed != native['source_sha256']:
+                _fail('diagnostic_source_not_matched')
+            matched = observed == controls['source_sha256']
+        return native, matched, outcome['kind'], outcome['status']
     if profile in ('accessibility-review', 'scrt-review'):
         if profile == 'accessibility-review':
             from .accessibility_review import verify_pack
@@ -275,6 +275,10 @@ def render_review(report):
              r['native_exit_code']) for r in report['items']]
     bindings = [(_endpoint_label(r['left']), _endpoint_label(r['right']),
                  r['status'].replace('_', ' ')) for r in report['bindings']]
+    mismatches = [r for r in report['bindings'] if r['status'] == 'mismatched']
+    attention = [f"Missing item: {item['item_id']}" for item in report['items'] if item['verification_status'] == 'missing']
+    attention.extend(f"Different bytes: {_endpoint_label(b['left'])} and {_endpoint_label(b['right'])}" for b in mismatches)
+    warnings = '<ul>' + ''.join(f'<li>{escape(note)}</li>' for note in attention) + '</ul>' if attention else ''
     return ('<!doctype html><html lang="en"><head><meta charset="utf-8">'
             '<meta name="viewport" content="width=device-width,initial-scale=1"><title>Receiver evidence index</title>'
             f'<style>{STYLE}</style></head><body><main><h1>One handoff, separate findings</h1>'
@@ -283,7 +287,8 @@ def render_review(report):
             'can retain review-required native exit one; neither approves security or procurement.</p>'
             f'<p>{escape(report["purpose"])}</p><p>Delivery: {escape(report["delivery_status"].replace("_", " "))}. '
             f'Required items: {len(report["items"])}; verified: {report["verified_count"]}; missing: {report["missing_count"]}. '
-            'Human review is always required.</p>'
+            f'Native exit 1: {sum(row["native_exit_code"] == 1 for row in report["items"])}. '
+            f'Human review is always required.</p>{warnings}'
             '<p>Tab to each table; arrow keys scroll and Tab leaves it. Retained raw HTML is not opened here.</p>'
             + table('Every receiver-required item and its own outcome',
                     ('Item', 'Profile', 'Purpose', 'Verification', 'Outcome kind', 'Native outcome', 'Native exit'), rows,
@@ -409,8 +414,15 @@ def main(argv=None):
     demo.add_argument('--out', type=Path, required=True)
     supplier_demo = commands.add_parser('supplier-demo')
     supplier_demo.add_argument('--out', type=Path, required=True)
+    service_demo = commands.add_parser('service-demo', help='compare applicant effort and follow-up evidence against receiver controls')
+    service_demo.add_argument('--out', type=Path, required=True)
     args = parser.parse_args(argv)
     try:
+        if args.command == 'service-demo':
+            from .service_index_demo import create_demo
+            create_demo(args.out)
+            print('Created synthetic service handoffs; verified delivery is not proof of benefit.')
+            return 0
         if args.command == 'supplier-demo':
             from .supplier_index_demo import create_demo
             create_demo(args.out)

@@ -6,6 +6,9 @@ const { pathToFileURL } = require('node:url');
 const { chromium } = require('playwright');
 
 const REPORTS = [
+  'service-index/complete-with-open-findings/review.html',
+  'service-index/missing-follow-up/review.html',
+  'service-index/changed-baseline/review.html',
   'burden-review/survivor-bias/review.html',
   'burden-review/faster-more-work/review.html',
   'burden-review/unknown-effort/review.html',
@@ -196,6 +199,9 @@ async function main() {
         assert.ok(parseFloat(await page.locator('.scroll').first().evaluate(el => getComputedStyle(el).outlineWidth)) >= 2);
         await page.emulateMedia({ forcedColors: 'none' });
         const screenshotName = {
+          'service-index/complete-with-open-findings/review.html': 'service-complete-open-findings',
+          'service-index/missing-follow-up/review.html': 'service-missing-follow-up',
+          'service-index/changed-baseline/review.html': 'service-changed-baseline',
           'burden-review/survivor-bias/review.html': 'burden-survivor',
           'burden-review/faster-more-work/review.html': 'burden-effort',
           'burden-review/unknown-effort/review.html': 'burden-unknown',

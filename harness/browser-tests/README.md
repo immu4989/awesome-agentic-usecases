@@ -66,7 +66,8 @@ prebuilt returns, which contain a disagreement and an omission.
 
 ## Tested scope
 
-Seventy-nine reports cover applicant burden (dropout, more work despite faster completion,
+Eighty-two reports cover service handoffs (open findings, missing follow-up evidence and
+changed baselines), applicant burden (dropout, more work despite faster completion,
 and unknown effort), recorded referrals (complete, decision without service completion,
 and correction after an earlier failure), policy failures and passing results, cohort regressions, diagnostic dossiers,
 operating-budget gates, candidate matrices, retry evidence, reference labels, condition coverage,

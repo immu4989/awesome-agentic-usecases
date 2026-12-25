@@ -83,6 +83,11 @@ through their full native verifiers. Supply your independently retained plan fin
 or agency approval, and failed/unknown evidence remains visible. OpenACR routes need the explicit
 optional parser installation; the inspector makes no network requests or installation changes.
 
+For one incoming packet, start with the [inspection guide](harness/README.md#inspect-supplier-service-and-continuity-evidence-without-upgrading-its-conclusions).
+Specify the expected profile. For SARIF, OpenVEX and SBOM, retain **both** the receiving-plan
+hash and the exact original source hash separately from the delivery. A replayable alternative
+file can still be the wrong delivery. A match is not evidence that a supplier's claim is true.
+
 For supplier static-analysis evidence, [SARIF receiving review](harness/README.md#review-sarif-deliveries-without-hiding-suppressed-or-unavailable-evidence)
 retains suppressed findings, failed execution and unavailable result arrays under a separately pinned
 receiving plan. It is an offline evidence diagnostic, not a security approval or verified vulnerability
@@ -173,6 +178,7 @@ a substitute for independent evaluation, qualified review, or agency acceptance 
 | Can the human-review process keep up? | [Finite queue replay](harness/README.md#replay-a-finite-review-queue-without-inventing-human-capacity) | Actual review quality, availability, accessibility, working conditions, and protected decision authority |
 | Does the record show what happened after each handoff? | [Recorded referral follow-up](harness/README.md#follow-human-referrals-through-service-completion) compares each expected referral with events through a fixed cutoff. Try `aau referral-review demo --out follow-up` and compare `complete` with `decision-only`. | Independent evidence of service delivery, authorized reviewers, the correctness of decisions, and whether people could obtain remedies |
 | Did a faster process shift work to applicants? | Run `aau burden-review demo --out journeys`. In the [paired effort review](harness/README.md#compare-applicant-effort-without-dropping-unfinished-journeys), compare `faster-more-work` with `survivor-bias`. Inspect the groups and missing cases before using a completed-only average. | Independent confirmation of comparable starting points, representative journeys, unobserved effort, psychological burdens and actual outcomes |
+| Did both comparisons use the same baseline? Was referral evidence delivered? | Try `aau workflows demo service-handoff --out handoff`. Compare the [three examples](harness/README.md#keep-applicant-effort-comparisons-and-follow-up-evidence-separate) in `handoff/example/`. In `changed-baseline`, three packets replay but two baseline files disagree. | Whether the study designs are comparable, the referral records are adequate, and any benefit was actually observed. Do not infer that records concern the same people. |
 | Did a later pass hide an earlier failure or missing test? | [Ordered evidence history](harness/README.md#preserve-failed-and-missing-checkpoints-across-an-evidence-history) | Authentic chronology, incident handling, live monitoring, and whether retesting is adequate |
 | What did the pilot teach us, including failures? | [Federal AI Lessons Exchange](federal-pilot-kit/lessons/) | Domain validity, disclosure/records review, and which lessons can transfer to another mission |
 

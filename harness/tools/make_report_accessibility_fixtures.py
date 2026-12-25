@@ -11,6 +11,7 @@ from aau_harness.scrt_demo import create_demo as scrt_demo
 from aau_harness.sarif_demo import create_demo as sarif_demo
 from aau_harness.openvex_demo import create_demo as openvex_demo
 from aau_harness.supplier_index_demo import create_demo as supplier_index_demo
+from aau_harness.service_index_demo import create_demo as service_index_demo
 from aau_harness.sbom_demo import create_demo as sbom_demo
 from aau_harness.exit_demo import create_demo as exit_demo
 from aau_harness.referral_demo import create_demo as referral_demo
@@ -56,6 +57,7 @@ def create_fixtures(directory):
     sarif_demo(directory / 'sarif-review')
     openvex_demo(directory / 'openvex-review')
     supplier_index_demo(directory / 'supplier-index')
+    service_index_demo(directory / 'service-index')
     sbom_demo(directory / 'sbom-review')
     exit_demo(directory / 'exit-rehearsal')
     referral_demo(directory / 'referral-review')

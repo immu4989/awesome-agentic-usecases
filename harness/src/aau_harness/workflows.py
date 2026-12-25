@@ -37,6 +37,13 @@ ENTRIES = (
            ['aau', 'evidence-index', 'demo'], 'Compare complete-but-failed-policy, missing coverage, substituted bytes and changed controls.',
            'Verified delivery is not acceptance; review scoring validity, source authenticity, mission scope and supplier claims.',
            'harness/README.md#hand-off-separate-reviews-with-a-receiver-pinned-evidence-index'),
+    _entry('service-handoff', 'Did both effort comparisons use the same baseline, and was follow-up evidence delivered?',
+           'service journey applicant burden baseline comparison retention missing referral follow-up handoff',
+           'Two applicant-effort reviews, a separate referral review and a receiver-controlled request.',
+           'Retain the request pin and the three plan pins. Require an explicit baseline binding.',
+           ['aau', 'evidence-index', 'service-demo'], 'Contrast matched delivery, a missing follow-up and two valid but different baselines.',
+           'Verified delivery is not public benefit. No identity link between applicants and referrals is inferred.',
+           'harness/README.md#keep-applicant-effort-comparisons-and-follow-up-evidence-separate'),
     _entry('supplier-security', 'Did the supplier deliver the exact requested scan, vulnerability-claim and inventory reviews?', 'supplier security sarif openvex sbom handoff procurement source',
            'Separate SARIF, OpenVEX and SBOM review packets plus a receiving-team evidence-index request.',
            'Independently retain the request pin and every nested plan/source pin; no common product or build is inferred.',
@@ -186,6 +193,10 @@ def _run_demo(identity, directory):
     if identity == 'installation':
         from .self_check import create_check
         return int(create_check(directory)['status'] != 'expected_behavior_observed')
+    if identity == 'service-handoff':
+        from .service_index_demo import create_demo
+        create_demo(directory)
+        return 0
     if identity == 'supplier-security':
         from .supplier_index_demo import create_demo
         create_demo(directory)

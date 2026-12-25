@@ -42,6 +42,40 @@ def smoke(wheel: Path) -> None:
             commands_exercised += 1
             return result.stdout
 
+        def inspect_recorded(profile, packet, expected, *, source=None):
+            # Fixed synthetic controls are captured independently of the supplied manifest/report.
+            plan_pin = hashlib.sha256((packet / 'plan.json').read_bytes()).hexdigest()
+            source_args = ([] if source is None else
+                           ['--source-sha256', hashlib.sha256((packet / source).read_bytes()).hexdigest()])
+            base = [cli, 'inspect-pack', packet, '--expect', profile]
+            command = [*base, '--plan-sha256', plan_pin, *source_args]
+            inspected = json.loads(run(command, expected=expected))
+            native = json.loads((packet / 'report.json').read_bytes())
+            assessment = inspected['assessment']
+            if (inspected['inspection_version'] != 'aau-recorded-pack-inspection/1.2'
+                    or inspected['profile'] != profile or inspected['verification_status'] != 'verified'
+                    or inspected['exit_code'] != native['exit_code'] or native['exit_code'] != expected
+                    or assessment['status'] != native['status']
+                    or any(assessment.get(key) != value for key, value in native.items() if value == 'not_assessed')):
+                raise RuntimeError('installed inspection lost its native outcome or promoted a non-decision')
+            if not expected:
+                return
+            saved = root / f'{profile}-inspection.json'
+            run([*command, '--out', saved], expected=expected)
+            if json.loads(saved.read_bytes()) != inspected:
+                raise RuntimeError('saved recorded inspection differs from its direct result')
+            run([*command, '--verify', saved], expected=expected)
+            run([*base, *source_args], expected=2)
+            run([*base, '--plan-sha256', '0' * 64, *source_args], expected=2)
+            if source is not None:
+                run([*base, '--plan-sha256', plan_pin], expected=2)
+                run([*base, '--plan-sha256', plan_pin, '--source-sha256', '0' * 64], expected=2)
+            else:
+                run([*command, '--source-sha256', '0' * 64], expected=2)
+            inspected['exit_code'] = 0
+            saved.write_text(json.dumps(inspected, indent=2) + '\n', encoding='utf-8')
+            run([*command, '--verify', saved], expected=2)
+
         run([python, "-I", "-m", "pip", "--isolated", "install", "--no-index", "--no-deps", "--disable-pip-version-check", wheel])
         location = Path(run([python, "-I", "-c", "import aau_harness; print(aau_harness.__file__)"]).strip()).resolve()
         if environment.resolve() not in location.parents:
@@ -60,6 +94,8 @@ def smoke(wheel: Path) -> None:
             pin = hashlib.sha256((packet / 'plan.json').read_bytes()).hexdigest()
             expected = 0 if name == 'clean' else 1
             run([cli, 'exit-rehearsal', 'verify', packet, '--plan-sha256', pin], expected=expected)
+            if name in ('clean', 'workflow-no-op'):
+                inspect_recorded('exit-rehearsal', packet, expected)
         packet = root / 'exit-learning' / 'clean'
         pin = hashlib.sha256((packet / 'plan.json').read_bytes()).hexdigest()
         run([cli, 'exit-rehearsal', 'verify', packet, '--plan-sha256', '0' * 64], expected=2)
@@ -70,6 +106,7 @@ def smoke(wheel: Path) -> None:
         run([cli, 'exit-rehearsal', 'demo', '--out', 'exit-learning'], expected=2)
         (packet / 'report.json').write_bytes((packet / 'report.json').read_bytes() + b' ')
         run([cli, 'exit-rehearsal', 'verify', packet, '--plan-sha256', pin], expected=2)
+        run([cli, 'inspect-pack', packet, '--expect', 'exit-rehearsal', '--plan-sha256', pin], expected=2)
         identity = json.loads((root / "runtime.json").read_text())
         if "runtime_info.py" not in identity["source_files"] or str(root) in json.dumps(identity):
             raise RuntimeError("installed source receipt is incomplete or exposes local paths")
@@ -102,6 +139,8 @@ def smoke(wheel: Path) -> None:
             pin = hashlib.sha256((packet / 'plan.json').read_bytes()).hexdigest()
             expected = int(name != 'complete')
             run([cli, 'referral-review', 'verify', packet, '--plan-sha256', pin], expected=expected)
+            if name in ('complete', 'corrected-after-failure'):
+                inspect_recorded('referral-review', packet, expected)
             report = json.loads((packet / 'report.json').read_bytes())
             if (report['exit_code'] != expected or report['counts']['expected'] != 8
                     or report['routing_review']['observation_count'] != 10
@@ -139,6 +178,7 @@ def smoke(wheel: Path) -> None:
         manifest['files_sha256']['report.json'] = hashlib.sha256(report_path.read_bytes()).hexdigest()
         manifest_path.write_text(json.dumps(manifest, indent=2, sort_keys=True) + '\n', encoding='utf-8')
         run([cli, 'referral-review', 'verify', packet, '--plan-sha256', pin], expected=2)
+        run([cli, 'inspect-pack', packet, '--expect', 'referral-review', '--plan-sha256', pin], expected=2)
         run([cli, 'workflows', 'demo', 'service-burden', '--out', 'burden-learning'])
         burden_fields = ('completed', 'abandoned', 'missing', 'active_min_s', 'active_max_s',
                          'completed_elapsed_sum_s', 'outlay_observed_count', 'outlay_observed_cents')
@@ -155,6 +195,8 @@ def smoke(wheel: Path) -> None:
             pin = hashlib.sha256((packet / 'plan.json').read_bytes()).hexdigest()
             expected = int(name != 'complete')
             run([cli, 'burden-review', 'verify', packet, '--plan-sha256', pin], expected=expected)
+            if name in ('complete', 'survivor-bias'):
+                inspect_recorded('burden-review', packet, expected)
             report = json.loads((packet / 'report.json').read_bytes())
             overall = report['scopes'][0]
             paired = overall['paired']
@@ -187,6 +229,7 @@ def smoke(wheel: Path) -> None:
         manifest['files_sha256']['report.json'] = hashlib.sha256((copied / 'report.json').read_bytes()).hexdigest()
         (copied / 'manifest.json').write_text(json.dumps(manifest, indent=2) + '\n', encoding='utf-8')
         run([cli, 'burden-review', 'verify', copied, '--plan-sha256', pin], expected=2)
+        run([cli, 'inspect-pack', copied, '--expect', 'burden-review', '--plan-sha256', pin], expected=2)
         run([cli, "workflows", "demo", "accessibility-evidence", "--out", "accessibility-learning"])
         for name, expected in (("recorded-pass", 0), ("clean-scan-manual-failure", 1), ("missing-note", 1)):
             packet = root / "accessibility-learning/example" / name
@@ -216,11 +259,15 @@ def smoke(wheel: Path) -> None:
             packet = root / "sarif-learning/example" / name
             pin = hashlib.sha256((packet / "plan.json").read_bytes()).hexdigest()
             run([cli, "sarif-review", "verify", packet, "--plan-sha256", pin], expected=expected)
+            if name in ('empty-recorded-success', 'suppressed-failure'):
+                inspect_recorded('sarif-review', packet, expected, source='source.sarif')
             if json.loads((packet / "report.json").read_bytes())["security_decision"] != "not_assessed":
                 raise RuntimeError("installed SARIF review invented security approval")
         run([cli, "sarif-review", "verify", packet, "--plan-sha256", "0" * 64], expected=2)
         (packet / "source.sarif").write_bytes((packet / "source.sarif").read_bytes() + b" ")
         run([cli, "sarif-review", "verify", packet, "--plan-sha256", pin], expected=2)
+        run([cli, 'inspect-pack', packet, '--expect', 'sarif-review', '--plan-sha256', pin,
+             '--source-sha256', hashlib.sha256((packet / 'source.sarif').read_bytes()).hexdigest()], expected=2)
         run([cli, "workflows", "demo", "openvex-evidence", "--out", "openvex-learning"])
         for name, expected in (("complete-unknown", 0), ("supplier-fixed-not-verified", 0),
                                ("wrong-version", 1), ("stale-inherited", 1), ("conflicting-claims", 1),
@@ -228,6 +275,8 @@ def smoke(wheel: Path) -> None:
             packet = root / "openvex-learning/example" / name
             pin = hashlib.sha256((packet / "plan.json").read_bytes()).hexdigest()
             run([cli, "openvex-review", "verify", packet, "--plan-sha256", pin], expected=expected)
+            if name in ('supplier-fixed-not-verified', 'conflicting-claims'):
+                inspect_recorded('openvex-review', packet, expected, source='source.openvex.json')
             report = json.loads((packet / "report.json").read_bytes())
             if any(report[key] != "not_assessed" for key in
                    ("security_decision", "remediation_decision", "claim_validation")):
@@ -235,6 +284,8 @@ def smoke(wheel: Path) -> None:
         run([cli, "openvex-review", "verify", packet, "--plan-sha256", "0" * 64], expected=2)
         (packet / "source.openvex.json").write_bytes((packet / "source.openvex.json").read_bytes() + b" ")
         run([cli, "openvex-review", "verify", packet, "--plan-sha256", pin], expected=2)
+        run([cli, 'inspect-pack', packet, '--expect', 'openvex-review', '--plan-sha256', pin,
+             '--source-sha256', hashlib.sha256((packet / 'source.openvex.json').read_bytes()).hexdigest()], expected=2)
         run([cli, "workflows", "demo", "supplier-security", "--out", "supplier-learning"])
         for name, expected in (("complete-with-open-findings", 0), ("missing-inventory", 1),
                                ("substituted-source", 1)):
@@ -248,6 +299,33 @@ def smoke(wheel: Path) -> None:
                 if any(row["native_report"]["security_decision"] != "not_assessed" for row in report["items"]):
                     raise RuntimeError("installed supplier handoff invented security approval")
         run([cli, "evidence-index", "verify", packet, "--request-sha256", "0" * 64], expected=2)
+        run([cli, 'evidence-index', 'service-demo', '--out', 'service-handoff'])
+        for name, expected in (('complete-with-open-findings', 0), ('missing-follow-up', 1),
+                               ('changed-baseline', 1)):
+            packet = root / 'service-handoff' / name
+            pin = hashlib.sha256((packet / 'request.json').read_bytes()).hexdigest()
+            run([cli, 'evidence-index', 'verify', packet, '--request-sha256', pin], expected=expected)
+            report = json.loads((packet / 'report.json').read_bytes())
+            items = report['items']
+            missing = int(name == 'missing-follow-up')
+            baselines = [hashlib.sha256((packet / 'evidence' / item / 'baseline.json').read_bytes()).hexdigest()
+                         for item in ('effort', 'attrition')]
+            if ([(item['item_id'], item['profile']) for item in items] !=
+                    [('effort', 'burden-review'), ('attrition', 'burden-review'), ('follow-up', 'referral-review')]
+                    or report['exit_code'] != expected or report['decision_status'] != 'not_assessed'
+                    or report['verified_count'] != 3 - missing or report['missing_count'] != missing
+                    or [item['native_exit_code'] for item in items] != [1, 1, None if missing else 1]
+                    or items[-1]['verification_status'] != ('missing' if missing else 'verified')
+                    or report['bindings'] != [{'left': {'item_id': 'effort', 'role': 'baseline'},
+                                              'right': {'item_id': 'attrition', 'role': 'baseline'},
+                                              'left_file_sha256': baselines[0], 'right_file_sha256': baselines[1],
+                                              'status': 'mismatched' if name == 'changed-baseline' else 'matched'}]
+                    or (baselines[0] != baselines[1]) != (name == 'changed-baseline')
+                    or any(item['native_report']['approval'] != 'not_assessed'
+                           for item in items if item['verification_status'] == 'verified')):
+                raise RuntimeError('installed service handoff lost its baseline binding, missingness, or native findings')
+        run([cli, 'evidence-index', 'verify', packet, '--request-sha256', '0' * 64], expected=2)
+        run([cli, 'evidence-index', 'service-demo', '--out', 'service-handoff'], expected=2)
         run([cli, "workflows", "demo", "sbom-evidence", "--out", "sbom-learning"])
         for name, expected in (("explicit-direct-lists", 0), ("legitimate-cycle", 0),
                                ("same-purl-distinct-refs", 0), ("missing-leaf-row", 1),
@@ -256,6 +334,8 @@ def smoke(wheel: Path) -> None:
             packet = root / "sbom-learning/example" / name
             pin = hashlib.sha256((packet / "plan.json").read_bytes()).hexdigest()
             run([cli, "sbom-review", "verify", packet, "--plan-sha256", pin], expected=expected)
+            if name in ('explicit-direct-lists', 'missing-leaf-row'):
+                inspect_recorded('sbom-review', packet, expected, source='source.cdx.json')
             report = json.loads((packet / "report.json").read_bytes())
             if any(report[key] != "not_assessed" for key in
                    ("security_decision", "software_identity", "inventory_completeness",
@@ -264,6 +344,8 @@ def smoke(wheel: Path) -> None:
         run([cli, "sbom-review", "verify", packet, "--plan-sha256", "0" * 64], expected=2)
         (packet / "source.cdx.json").write_bytes((packet / "source.cdx.json").read_bytes() + b" ")
         run([cli, "sbom-review", "verify", packet, "--plan-sha256", pin], expected=2)
+        run([cli, 'inspect-pack', packet, '--expect', 'sbom-review', '--plan-sha256', pin,
+             '--source-sha256', hashlib.sha256((packet / 'source.cdx.json').read_bytes()).hexdigest()], expected=2)
         run([cli, "garak-review", "demo", "--out", "garak-review"])
         for name, expected in (("complete-with-hit", 0), ("incomplete", 1), ("changed-summary", 1)):
             packet = root / "garak-review" / name

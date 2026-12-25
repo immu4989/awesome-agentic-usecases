@@ -2,6 +2,15 @@
 
 ## Unreleased
 
+- **One-command intake for 22 packet families** — `aau inspect-pack` now replays SARIF,
+  OpenVEX, SBOM, applicant effort, referral and exit-rehearsal evidence. Supplier reviews
+  require both the receiving plan and original-source hashes. A saved verification command
+  preserves both controls. No worker or external scanner is started during inspection.
+  Keep the matching trusted harness for older evidence that embeds implementation hashes.
+- **Service evidence handoffs** — `aau evidence-index service-demo` distinguishes a missing
+  referral packet from an unresolved finding or a changed comparison baseline. The index
+  can also compare retained recovery evidence without rerunning an exit rehearsal.
+
 - **Applicant effort comparison** — `aau burden-review` pairs two service ledgers against a fixed
   case list. It separates elapsed time from active work, contacts and outlays, keeps unfinished
   journeys, and bounds missing effort. Five synthetic comparisons include faster completion with

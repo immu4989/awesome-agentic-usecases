@@ -38,6 +38,19 @@ test checks that two different case orders give the same item-level judgments af
 This does not establish blinding, reviewer independence, user accessibility, reference accuracy,
 or any agency's acceptance. Testing with authorized reviewers remains separate work.
 
+**Can a valid packet still be the wrong delivery?** The
+[CISA-hosted SBOM consumption guide](https://www.cisa.gov/sites/default/files/2023-12/SECURING%20THE%20SOFTWARE%20SUPPLY%20CHAIN%20RECOMMENDED%20PRACTICES%20FOR%20SOFTWARE%20BILL%20OF%20MATERIALS%20CONSUMPTION%20%282%29.pdf#page=12) separates delivery from acceptance and
+validation. [NIST's due diligence guide](https://www.nist.gov/publications/nist-cybersecurity-supply-chain-management-due-diligence-assessment-quick-start-guide)
+places information about the supplier and product in the context of an acquisition decision.
+Our narrower [intake test](harness/README.md#inspect-supplier-service-and-continuity-evidence-without-upgrading-its-conclusions)
+uses two trusted inputs: the review plan and the expected original-source hash. A newly generated,
+internally consistent packet containing different source bytes must not satisfy the original request.
+The same distinction matters across service reviews: in the synthetic
+[changed-baseline exercise](harness/README.md#keep-applicant-effort-comparisons-and-follow-up-evidence-separate),
+one comparison adds 15 seconds of baseline waiting. Both plans and all three packets still replay,
+but the requested baseline equality fails. Matching bytes would not authenticate a supplier,
+prove study comparability or constitute due diligence.
+
 **Who does the work when a service gets faster?** [GAO-25-107239](https://www.gao.gov/products/gao-25-107239)
 identified gaps in how selected benefit programs documented learning and psychological costs.
 [Performance.gov's disaster assistance research](https://www.performance.gov/cx/life-experiences/recovering-from-a-disaster/outputs/2/)

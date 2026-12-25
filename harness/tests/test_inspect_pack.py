@@ -17,6 +17,7 @@ from aau_harness import eval_retry_demo, eval_retry_review, eval_service_review,
 from aau_harness.eval_pack import create_pack
 from aau_harness.eval_import import import_observations
 from aau_harness import accessibility_demo, scrt_demo, openacr_demo, accessibility_claims_demo
+from aau_harness import sarif_demo, openvex_demo, sbom_demo, burden_demo, referral_demo, exit_demo
 
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -27,11 +28,38 @@ ACCESSIBILITY_PROFILES = {
     'openacr-review': (openacr_demo, 'declared-support'),
     'accessibility-claims': (accessibility_claims_demo, 'supports-and-pass'),
 }
+DIAGNOSTIC_PROFILES = {
+    'sarif-review': (sarif_demo, 'empty-recorded-success', 'supplier_diagnostic_not_approval', ('security_decision',)),
+    'openvex-review': (openvex_demo, 'complete-unknown', 'supplier_diagnostic_not_approval',
+                       ('security_decision', 'remediation_decision', 'claim_validation')),
+    'sbom-review': (sbom_demo, 'explicit-direct-lists', 'supplier_diagnostic_not_approval',
+                    ('security_decision', 'software_identity', 'inventory_completeness',
+                     'signature_validation', 'minimum_elements_conformance')),
+    'burden-review': (burden_demo, 'complete', 'burden_diagnostic_not_savings', ('approval',)),
+    'referral-review': (referral_demo, 'complete', 'referral_diagnostic_not_service', ('human_correctness', 'approval')),
+    'exit-rehearsal': (exit_demo, 'clean', 'rehearsal_not_production_continuity',
+                       ('production_continuity', 'production_rto_rpo', 'approval')),
+}
+SOURCE_MEMBERS = {'sarif-review': 'source.sarif', 'openvex-review': 'source.openvex.json',
+                  'sbom-review': 'source.cdx.json'}
+PINNED_PROFILES = set(ACCESSIBILITY_PROFILES) | set(DIAGNOSTIC_PROFILES)
+LEGACY_UNPINNED_PROFILES = {
+    'evaluation-review', 'csv-review', 'retry-review', 'otlp-review', 'service-review',
+    'csv-source', 'retry-source', 'otlp-source', 'service-traces', 'service-challenge',
+    'service-reproducer', 'failure-bounds',
+}
 
 
 def receiving_pin(profile, folder):
     # Constructed demo pins are not production approvals; real receivers supply them independently.
-    return {'plan_sha256': digest((folder / 'plan.json').read_bytes())} if profile in ACCESSIBILITY_PROFILES else {}
+    controls = {'plan_sha256': digest((folder / 'plan.json').read_bytes())} if profile in PINNED_PROFILES else {}
+    if profile in SOURCE_MEMBERS:
+        controls['source_sha256'] = digest((folder / SOURCE_MEMBERS[profile]).read_bytes())
+    return controls
+
+
+def control_arguments(controls):
+    return [part for name, value in controls.items() for part in ('--' + name.replace('_', '-'), value)]
 
 
 def example(name):
@@ -105,7 +133,16 @@ def packs(tmp_path_factory):
     for profile, (demo, positive) in ACCESSIBILITY_PROFILES.items():
         demo.create_demo(root / profile)
         paths[profile] = root / profile / positive
+    for profile, (demo, positive, _, _) in DIAGNOSTIC_PROFILES.items():
+        demo.create_demo(root / profile)
+        paths[profile] = root / profile / positive
     return paths
+
+
+def test_all_twenty_two_profiles_are_explicit_and_existing_tuple_contract_is_preserved():
+    assert len(module.PROFILES) == 22
+    assert set(module.PROFILES) == LEGACY_UNPINNED_PROFILES | PINNED_PROFILES
+    assert all(isinstance(profile, tuple) and len(profile) == 6 for profile in module.PROFILES.values())
 
 
 @pytest.mark.parametrize('profile', sorted(module.PROFILES))
@@ -190,7 +227,7 @@ def test_every_dispatch_recomputes_tampered_evidence_instead_of_trusting_manifes
     target = folder / module.PROFILES[profile][5]
     target.write_bytes(target.read_bytes() + b' ')
     manifest = load_json(folder / 'manifest.json')
-    manifest['files_sha256' if profile in ACCESSIBILITY_PROFILES else 'files'][target.relative_to(folder).as_posix()] = digest(target.read_bytes())
+    manifest['files_sha256' if profile in PINNED_PROFILES else 'files'][target.relative_to(folder).as_posix()] = digest(target.read_bytes())
     (folder / 'manifest.json').write_bytes(rendered(manifest))
     with pytest.raises(module.InspectionError, match='full_verification_failed'):
         module.inspect_pack(folder, **receiving_pin(profile, folder))
@@ -318,28 +355,29 @@ def test_every_accessibility_contrast_matches_native_replay_and_is_not_conforman
         assert main(argv) == native['exit_code']
 
 
-@pytest.mark.parametrize('profile', sorted(ACCESSIBILITY_PROFILES))
+@pytest.mark.parametrize('profile', sorted(PINNED_PROFILES))
 @pytest.mark.parametrize('expected', [0, 1])
 def test_receiving_pin_is_required_independent_and_saved_requirements_are_binding(tmp_path, packs, profile, expected):
     folder = packs[profile]
     if expected:
         folder = next(p for p in sorted(folder.parent.iterdir()) if p.is_dir() and load_json(p / 'report.json')['exit_code'] == 1)
-    pin = receiving_pin(profile, folder)['plan_sha256']
+    controls = receiving_pin(profile, folder)
+    pin = controls['plan_sha256']
     with pytest.raises(module.InspectionError, match='independent_receiving_plan_pin_required'):
         module.inspect_pack(folder)
     with pytest.raises(module.InspectionError, match='receiving_plan_pin_mismatch'):
-        module.inspect_pack(folder, plan_sha256='0' * 64)
+        module.inspect_pack(folder, **{**controls, 'plan_sha256': '0' * 64})
     for invalid in ('', True, 123, pin.upper(), pin + 'x'):
         with pytest.raises(module.InspectionError, match='invalid_receiving_plan_pin'):
-            module.inspect_pack(folder, plan_sha256=invalid)
+            module.inspect_pack(folder, **{**controls, 'plan_sha256': invalid})
     before, _ = module._capture(folder)
-    args = ['inspect-pack', str(folder), '--expect', profile, '--plan-sha256', pin]
+    args = ['inspect-pack', str(folder), '--expect', profile, *control_arguments(controls)]
     saved = tmp_path / 'inspection.json'
     assert main([*args, '--out', str(saved)]) == expected
     assert main([*args, '--verify', str(saved)]) == expected
     assert main([*args, '--out', str(saved)]) == 2
     assert main([*args, '--out', str(folder / 'inspection.json')]) == 2
-    assert main(['inspect-pack', str(folder), '--plan-sha256', pin, '--verify', str(saved)]) == 2
+    assert main(['inspect-pack', str(folder), *control_arguments(controls), '--verify', str(saved)]) == 2
     assert main(['inspect-pack', str(folder), '--verify', str(saved)]) == 2
     report = load_json(saved)
     report['requirements']['plan_sha256'] = '0' * 64
@@ -348,14 +386,14 @@ def test_receiving_pin_is_required_independent_and_saved_requirements_are_bindin
     assert module._capture(folder)[0] == before
 
 
-@pytest.mark.parametrize('profile', sorted(set(module.PROFILES) - set(ACCESSIBILITY_PROFILES)))
+@pytest.mark.parametrize('profile', sorted(set(module.PROFILES) - PINNED_PROFILES))
 def test_legacy_routes_never_silently_ignore_a_receiving_plan_pin(packs, profile):
     with pytest.raises(module.InspectionError, match='receiving_plan_pin_not_supported'):
         module.inspect_pack(packs[profile], plan_sha256='0' * 64)
 
 
-@pytest.mark.parametrize('profile', sorted(ACCESSIBILITY_PROFILES))
-def test_accessibility_packets_are_not_policy_intake_requests(packs, profile):
+@pytest.mark.parametrize('profile', sorted(PINNED_PROFILES))
+def test_pinned_diagnostic_packets_are_not_policy_intake_requests(packs, profile):
     from aau_harness.intake_review import required_inputs
     version = load_json(packs[profile] / 'manifest.json')['pack_version']
     with pytest.raises(module.InspectionError, match='request_requires_supported_review_profile'):
@@ -403,6 +441,139 @@ def test_rehashed_accessibility_mutations_do_not_satisfy_receiving_controls(tmp_
 def test_unexpected_accessibility_verifier_results_are_never_promoted(code, conformance):
     with pytest.raises(module.InspectionError, match='unexpected_verifier_outcome'):
         module._outcome('accessibility', {'exit_code': code, 'conformance_decision': conformance})
+
+
+@pytest.mark.parametrize('profile', sorted(DIAGNOSTIC_PROFILES))
+def test_all_new_diagnostic_contrasts_preserve_native_outcomes_and_complete_reverification_controls(packs, profile, monkeypatch):
+    from aau_harness import exit_rehearsal
+
+    def forbidden(*args, **kwargs):
+        raise AssertionError('inspection must replay retained records, never execute a rehearsal or network call')
+
+    monkeypatch.setattr(subprocess, 'Popen', forbidden)
+    monkeypatch.setattr(subprocess, 'run', forbidden)
+    monkeypatch.setattr(socket, 'socket', forbidden)
+    monkeypatch.setattr(exit_rehearsal, 'run_rehearsal', forbidden)
+    monkeypatch.setattr(exit_rehearsal, 'rerun_pack', forbidden)
+    _, _, kind, decisions = DIAGNOSTIC_PROFILES[profile]
+    observed_codes = set()
+    for folder in sorted(path for path in packs[profile].parent.iterdir() if path.is_dir()):
+        controls = receiving_pin(profile, folder)
+        native = module.PROFILES[profile][2](folder, plan_sha256=controls['plan_sha256'])
+        inspected = module.inspect_pack(folder, expect=profile, **controls)
+        observed_codes.add(native['exit_code'])
+        assert inspected['inspection_version'] == 'aau-recorded-pack-inspection/1.2'
+        assert inspected['verified_report_sha256'] == digest(native)
+        assert inspected['exit_code'] == native['exit_code']
+        assert inspected['requirements'] == {'expected_profile': profile, 'require_budget': False, **controls}
+        assert inspected['assessment'] == {'kind': kind, 'status': native['status'], 'policy_status': None,
+                                          'candidate_budget_status': None, 'service_status': None,
+                                          **{field: 'not_assessed' for field in decisions}}
+        assert all(native[field] == 'not_assessed' for field in decisions)
+        assert not {'rows', 'findings', 'native_report'} & set(inspected)
+        if profile in SOURCE_MEMBERS:
+            expected = ['aau', 'inspect-pack', 'PATH_TO_PACK', '--expect', profile, *control_arguments(controls)]
+        else:
+            expected = ['aau', profile, 'verify', 'PATH_TO_PACK', *control_arguments(controls)]
+        assert inspected['specific_verification_argv'] == expected
+        command = [str(folder) if part == 'PATH_TO_PACK' else part for part in expected[1:]]
+        assert main(command) == native['exit_code']
+    assert observed_codes == {0, 1}
+
+
+@pytest.mark.parametrize('profile', sorted(SOURCE_MEMBERS))
+def test_supplier_original_source_pin_is_independent_required_and_bound_in_saved_replay(tmp_path, packs, profile):
+    folder = packs[profile]
+    controls = receiving_pin(profile, folder)
+    with pytest.raises(module.InspectionError, match='independent_source_pin_required'):
+        module.inspect_pack(folder, plan_sha256=controls['plan_sha256'])
+    with pytest.raises(module.InspectionError, match='independent_receiving_plan_pin_required'):
+        module.inspect_pack(folder, source_sha256=controls['source_sha256'])
+    with pytest.raises(module.InspectionError, match='source_pin_mismatch'):
+        module.inspect_pack(folder, **{**controls, 'source_sha256': '0' * 64})
+    for invalid in ('', True, 123, controls['source_sha256'].upper(), controls['source_sha256'] + 'x'):
+        with pytest.raises(module.InspectionError, match='invalid_source_pin'):
+            module.inspect_pack(folder, **{**controls, 'source_sha256': invalid})
+    args = ['inspect-pack', str(folder), '--expect', profile, *control_arguments(controls)]
+    saved = tmp_path / 'inspection.json'
+    assert main([*args, '--out', str(saved)]) == 0
+    assert main(['inspect-pack', str(folder), '--expect', profile,
+                 '--plan-sha256', controls['plan_sha256'], '--verify', str(saved)]) == 2
+    report = load_json(saved)
+    report['requirements']['source_sha256'] = '0' * 64
+    saved.write_bytes(rendered(report))
+    assert main([*args, '--verify', str(saved)]) == 2
+
+
+@pytest.mark.parametrize('profile', sorted(set(module.PROFILES) - set(SOURCE_MEMBERS)))
+def test_every_other_route_rejects_a_stray_source_control(packs, profile):
+    with pytest.raises(module.InspectionError, match='source_pin_not_supported'):
+        module.inspect_pack(packs[profile], source_sha256='0' * 64, **receiving_pin(profile, packs[profile]))
+
+
+@pytest.mark.parametrize('profile,variant', [('sarif-review', 'failed-empty-run'),
+                                           ('openvex-review', 'supplier-fixed-not-verified'),
+                                           ('sbom-review', 'legitimate-cycle')])
+def test_fully_valid_supplier_packet_with_same_plan_cannot_replace_independently_pinned_source(packs, profile, variant):
+    original, replacement = packs[profile], packs[profile].parent / variant
+    controls = receiving_pin(profile, original)
+    alternate = receiving_pin(profile, replacement)
+    assert controls['plan_sha256'] == alternate['plan_sha256']
+    assert controls['source_sha256'] != alternate['source_sha256']
+    native = module.PROFILES[profile][2](replacement, plan_sha256=controls['plan_sha256'])
+    assert native['exit_code'] in (0, 1)  # Full native replay succeeds; manifest corruption is not the control.
+    with pytest.raises(module.InspectionError, match='source_pin_mismatch'):
+        module.inspect_pack(replacement, **controls)
+    assert module.inspect_pack(replacement, **alternate)['verified_report_sha256'] == digest(native)
+
+
+@pytest.mark.parametrize('profile', sorted(DIAGNOSTIC_PROFILES))
+@pytest.mark.parametrize('member_kind', ['source', 'report', 'plan'])
+def test_repaired_new_diagnostic_manifest_cannot_replace_pinned_inputs_or_derived_findings(tmp_path, packs, profile, member_kind):
+    folder = tmp_path / 'packet'
+    shutil.copytree(packs[profile], folder)
+    controls = receiving_pin(profile, folder)
+    if member_kind == 'source':
+        member = SOURCE_MEMBERS.get(profile) or {
+            'burden-review': 'candidate.json', 'referral-review': 'events.json', 'exit-rehearsal': 'scenario.json'}[profile]
+    else:
+        member = member_kind + '.json'
+    target = folder / member
+    target.write_bytes(target.read_bytes() + b' ')
+    manifest = load_json(folder / 'manifest.json')
+    manifest['files_sha256'][member] = digest(target.read_bytes())
+    (folder / 'manifest.json').write_bytes(rendered(manifest))
+    reason = ('receiving_plan_pin_mismatch' if member_kind == 'plan' else
+              'source_pin_mismatch' if member_kind == 'source' and profile in SOURCE_MEMBERS else
+              'full_verification_failed')
+    with pytest.raises(module.InspectionError, match=reason):
+        module.inspect_pack(folder, **controls)
+
+
+@pytest.mark.parametrize('profile', sorted(DIAGNOSTIC_PROFILES))
+def test_new_diagnostic_outcome_contract_cannot_promote_invalid_or_approval_claims(packs, profile):
+    native = load_json(packs[profile] / 'report.json')
+    mutations = [('exit_code', True), ('exit_code', '0'), ('exit_code', 2), ('status', 'approved'),
+                 ('report_version', 'unexpected/1.0')]
+    mutations += [(field, 'approved') for field in DIAGNOSTIC_PROFILES[profile][3]]
+    for field, value in mutations:
+        with pytest.raises(module.InspectionError, match='unexpected_verifier_outcome'):
+            module._outcome(profile, {**native, field: value})
+
+
+@pytest.mark.parametrize('profile', sorted(DIAGNOSTIC_PROFILES))
+def test_native_report_must_bind_the_same_independently_received_inputs(packs, profile, monkeypatch):
+    original = module.PROFILES[profile]
+    native = load_json(packs[profile] / 'report.json')
+    for field in ('plan_sha256', *(['source_sha256'] if profile in SOURCE_MEMBERS else [])):
+        forged = {**native, field: '0' * 64}
+
+        def mismatched(snapshot, *, plan_sha256):
+            return forged
+
+        monkeypatch.setitem(module.PROFILES, profile, (*original[:2], mismatched, *original[3:]))
+        with pytest.raises(module.InspectionError, match='unexpected_verifier_outcome'):
+            module.inspect_pack(packs[profile], **receiving_pin(profile, packs[profile]))
 
 
 def test_cli_preserves_failure_exit_codes_verifies_reports_and_never_modifies_the_pack(tmp_path, packs, capsys):

@@ -7,6 +7,7 @@ import re
 import stat
 import sys
 import tempfile
+from typing import Callable, NamedTuple
 
 from .agent_bom import AgentBomError, MAX_JSON_BYTES, digest, load_json, rendered, write_json
 from .eval_pack import verify_pack
@@ -44,6 +45,63 @@ def _verify_claims(directory, *, plan_sha256):
     return verify_pack(directory, plan_sha256=plan_sha256)
 
 
+def _verify_sarif(directory, *, plan_sha256):
+    from .sarif_review import verify_pack
+    return verify_pack(directory, plan_sha256=plan_sha256)
+
+
+def _verify_openvex(directory, *, plan_sha256):
+    from .openvex_review import verify_pack
+    return verify_pack(directory, plan_sha256=plan_sha256)
+
+
+def _verify_sbom(directory, *, plan_sha256):
+    from .sbom_review import verify_pack
+    return verify_pack(directory, plan_sha256=plan_sha256)
+
+
+def _verify_referral(directory, *, plan_sha256):
+    from .referral_pack import verify_pack
+    return verify_pack(directory, plan_sha256=plan_sha256)
+
+
+def _verify_burden(directory, *, plan_sha256):
+    from .burden_pack import verify_pack
+    return verify_pack(directory, plan_sha256=plan_sha256)
+
+
+def _verify_rehearsal(directory, *, plan_sha256):
+    # Only replay retained files. Never call run_rehearsal, rerun_pack or a worker.
+    from .exit_rehearsal import verify_pack
+    return verify_pack(directory, plan_sha256=plan_sha256)
+
+
+class Diagnostic(NamedTuple):
+    pack: str
+    verify: Callable[..., dict]
+    outcome: str
+    decisions: tuple[str, ...]
+    source: str | None = None
+
+
+# A supplier plan constrains scope but does not fix the original source bytes.
+# The three other plans already bind the ledgers, events or rehearsal scenario.
+DIAGNOSTICS = {
+    'sarif-review': Diagnostic('aau-sarif-pack', _verify_sarif, 'supplier_diagnostic_not_approval',
+                               ('security_decision',), 'source.sarif'),
+    'openvex-review': Diagnostic('aau-openvex-pack', _verify_openvex, 'supplier_diagnostic_not_approval',
+                                 ('security_decision', 'remediation_decision', 'claim_validation'), 'source.openvex.json'),
+    'sbom-review': Diagnostic('aau-sbom-pack', _verify_sbom, 'supplier_diagnostic_not_approval',
+                              ('security_decision', 'software_identity', 'inventory_completeness',
+                               'signature_validation', 'minimum_elements_conformance'), 'source.cdx.json'),
+    'referral-review': Diagnostic('aau-referral-pack', _verify_referral, 'referral_diagnostic_not_service',
+                                  ('human_correctness', 'approval')),
+    'burden-review': Diagnostic('aau-burden-pack', _verify_burden, 'burden_diagnostic_not_savings', ('approval',)),
+    'exit-rehearsal': Diagnostic('aau-exit-pack', _verify_rehearsal, 'rehearsal_not_production_continuity',
+                                 ('production_continuity', 'production_rto_rpo', 'approval')),
+}
+
+
 # Only trusted installed implementations appear here; no module/command is imported from a manifest.
 PROFILES = {
     'evaluation-review': ('aau-evaluation-review-pack', ('1.0', '1.1', '2.0', '3.0'), verify_pack, 'review', 'evaluation-pack', 'review.html'),
@@ -62,6 +120,7 @@ PROFILES = {
     'scrt-review': ('aau-scrt-pack', ('1.0',), _verify_scrt, 'accessibility', 'scrt-review', 'review.html'),
     'openacr-review': ('aau-openacr-pack', ('1.0',), _verify_openacr, 'accessibility', 'openacr-review', 'review.html'),
     'accessibility-claims': ('aau-accessibility-claims-pack', ('1.0',), _verify_claims, 'accessibility', 'openacr-review', 'review.html'),
+    **{name: (route.pack, ('1.0',), route.verify, name, name, 'review.html') for name, route in DIAGNOSTICS.items()},
 }
 MAX_FILES = 64
 MAX_DIRECTORIES = 16
@@ -131,8 +190,25 @@ def _capture(directory):
     return files, directories
 
 
+def diagnostic_outcome(profile, native):
+    """Keep native conclusions separate from successful delivery and replay."""
+    route = DIAGNOSTICS[profile]
+    statuses = (('rehearsal_checks_matched', 'rehearsal_checks_not_met') if profile == 'exit-rehearsal'
+                else ('no_diagnostic_tripwires', 'review_required'))
+    code = native.get('exit_code')
+    if (type(code) is not int or code not in (0, 1) or native.get('status') != statuses[code]
+            or native.get('report_version') != f'aau-{profile}/1.0'
+            or any(native.get(field) != 'not_assessed' for field in route.decisions)):
+        raise InspectionError('unexpected_verifier_outcome')
+    return {'kind': route.outcome, 'status': native['status'], 'policy_status': None,
+            'candidate_budget_status': None, 'service_status': None,
+            **{field: native[field] for field in route.decisions}}, code
+
+
 def _outcome(kind, native):
     policy = budget = service = None
+    if kind in DIAGNOSTICS:
+        return diagnostic_outcome(kind, native)
     if kind == 'accessibility':
         exit_code = native['exit_code']
         if type(exit_code) is not int or exit_code not in (0, 1) or native['conformance_decision'] != 'not_assessed':
@@ -165,13 +241,15 @@ def _outcome(kind, native):
             'service_status': service}, exit_code
 
 
-def inspect_pack(directory: Path, *, expect=None, require_budget=False, plan_sha256=None):
+def inspect_pack(directory: Path, *, expect=None, require_budget=False, plan_sha256=None, source_sha256=None):
     if expect is not None and expect not in PROFILES:
         raise InspectionError('unsupported_expected_profile')
     if type(require_budget) is not bool:
         raise InspectionError('invalid_budget_requirement')
     if plan_sha256 is not None and (not isinstance(plan_sha256, str) or re.fullmatch(r'[0-9a-f]{64}', plan_sha256) is None):
         raise InspectionError('invalid_receiving_plan_pin')
+    if source_sha256 is not None and (not isinstance(source_sha256, str) or re.fullmatch(r'[0-9a-f]{64}', source_sha256) is None):
+        raise InspectionError('invalid_source_pin')
     try:
         captured, directories = _capture(directory)
         if 'manifest.json' not in captured:
@@ -194,13 +272,22 @@ def inspect_pack(directory: Path, *, expect=None, require_budget=False, plan_sha
             _, _, verifier, kind, command, document = PROFILES[profile]
             if require_budget and kind != 'review':
                 raise InspectionError('budget_layer_not_supported')
-            pinned = kind == 'accessibility'
+            route = DIAGNOSTICS.get(profile)
+            pinned = kind == 'accessibility' or route is not None
+            source = route.source if route else None
+            if source_sha256 is not None and not source:
+                raise InspectionError('source_pin_not_supported')
             if pinned and plan_sha256 is None:
                 raise InspectionError('independent_receiving_plan_pin_required')
             if not pinned and plan_sha256 is not None:
                 raise InspectionError('receiving_plan_pin_not_supported')
             if pinned and ('plan.json' not in captured or digest(captured['plan.json']) != plan_sha256):
                 raise InspectionError('receiving_plan_pin_mismatch')
+            if source:
+                if source_sha256 is None:
+                    raise InspectionError('independent_source_pin_required')
+                if source not in captured or digest(captured[source]) != source_sha256:
+                    raise InspectionError('source_pin_mismatch')
             # The route is provisional until this exact established verifier succeeds.
             try:
                 if pinned:
@@ -209,24 +296,41 @@ def inspect_pack(directory: Path, *, expect=None, require_budget=False, plan_sha
                     native = verifier(snapshot, require_budget=require_budget) if kind == 'review' else verifier(snapshot)
             except (ValueError, OSError, KeyError, TypeError, RecursionError) as exc:
                 raise InspectionError('full_verification_failed') from exc
+            if route and (not isinstance(native, dict) or native.get('plan_sha256') != plan_sha256
+                          or (source and native.get('source_sha256') != source_sha256)):
+                raise InspectionError('unexpected_verifier_outcome')
             assessment, exit_code = _outcome(kind, native)
             subcommand = 'verify-reconciliation' if profile == 'accessibility-claims' else 'verify'
             argv = ['aau', command, subcommand, 'PATH_TO_PACK']
+            if source:
+                # The dedicated command alone would omit the independently required source pin.
+                argv = ['aau', 'inspect-pack', 'PATH_TO_PACK', '--expect', profile]
             requirements = {'expected_profile': expect, 'require_budget': require_budget}
             if pinned:
                 argv.extend(['--plan-sha256', plan_sha256])
                 requirements['plan_sha256'] = plan_sha256
+            if source:
+                argv.extend(['--source-sha256', source_sha256])
+                requirements['source_sha256'] = source_sha256
             if assessment['candidate_budget_status'] is not None:
                 argv.append('--require-budget')
             inventory = {name: digest(raw) for name, raw in sorted(captured.items())}
-            return {'inspection_version': 'aau-recorded-pack-inspection/' + ('1.1' if pinned else '1.0'), 'verification_status': 'verified',
+            revision = '1.2' if route else '1.1' if pinned else '1.0'
+            boundary = ACCESSIBILITY_BOUNDARY if kind == 'accessibility' else ''
+            if source:
+                boundary = (' Independent plan and original-source pins identify exact supplied bytes. '
+                            'No security, remediation, identity, completeness, or conformance decision is made.')
+            elif route:
+                boundary = (' Retained records only. No service delivery, applicant savings, human correctness, '
+                            'historical execution, recovery objective or production continuity is established.')
+            return {'inspection_version': 'aau-recorded-pack-inspection/' + revision, 'verification_status': 'verified',
                     'profile': profile, 'pack_version': version, 'assessment': assessment, 'exit_code': exit_code,
                     'requirements': requirements,
                     'file_count': len(captured), 'total_bytes': sum(len(raw) for raw in captured.values()),
                     'captured_files_sha256': inventory, 'captured_inventory_sha256': digest(inventory),
                     'verified_report_sha256': digest(native), 'inspector_sha256': digest(Path(__file__).read_bytes()),
                     'read_after_verification': document, 'specific_verification_argv': argv,
-                    'boundary': BOUNDARY + (ACCESSIBILITY_BOUNDARY if pinned else '')}
+                    'boundary': BOUNDARY + boundary}
     except InspectionError:
         raise
     except (ValueError, OSError, KeyError, TypeError, RecursionError) as exc:
@@ -238,7 +342,8 @@ def main(argv=None):
     parser.add_argument('directory', type=Path)
     parser.add_argument('--expect', choices=sorted(PROFILES), help='independently require a specific supported profile')
     parser.add_argument('--require-budget', action='store_true', help='reject any pack lacking a candidate operating-budget gate')
-    parser.add_argument('--plan-sha256', help='independently retained receiving-plan pin; required for accessibility profiles only')
+    parser.add_argument('--plan-sha256', help='independent plan pin for accessibility, supplier, referral, burden and exit diagnostics')
+    parser.add_argument('--source-sha256', help='independent original-source pin; required only for SARIF, OpenVEX and SBOM')
     output = parser.add_mutually_exclusive_group()
     output.add_argument('--out', type=Path, help='save the compact inspection outside the input pack; never overwrite')
     output.add_argument('--verify', type=Path, help='recompute a saved inspection with these same requirements')
@@ -246,7 +351,8 @@ def main(argv=None):
     try:
         if args.out and (args.out.resolve() == args.directory.resolve() or args.directory.resolve() in args.out.resolve().parents):
             raise InspectionError('output_must_be_outside_pack')
-        report = inspect_pack(args.directory, expect=args.expect, require_budget=args.require_budget, plan_sha256=args.plan_sha256)
+        report = inspect_pack(args.directory, expect=args.expect, require_budget=args.require_budget,
+                              plan_sha256=args.plan_sha256, source_sha256=args.source_sha256)
         if args.verify:
             if rendered(load_json(args.verify)) != rendered(report):
                 raise InspectionError('inspection_report_does_not_recompute')
