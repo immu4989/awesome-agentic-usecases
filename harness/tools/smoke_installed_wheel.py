@@ -87,6 +87,16 @@ def smoke(wheel: Path) -> None:
             saved.write_text(json.dumps(inspected, indent=2) + '\n', encoding='utf-8')
             run([*command, '--verify', saved], expected=2)
 
+        def receive_bag(command, profile, native_exit, expected):
+            receipt = json.loads(run(command, expected=expected))
+            if (receipt['report_version'] != 'aau-bag-receipt/1.0'
+                    or receipt['transport_status'] != 'transport_fixity_verified'
+                    or receipt['profile'] != profile or receipt['native_exit_code'] != native_exit
+                    or receipt['exit_code'] != expected or receipt['human_review_required'] is not True
+                    or receipt['decision_status'] != 'not_assessed'):
+                raise RuntimeError('installed bag receipt lost native outcomes or invented approval')
+            return receipt
+
         run([python, "-I", "-m", "pip", "--isolated", "install", "--no-index", "--no-deps", "--disable-pip-version-check", wheel])
         location = Path(run([python, "-I", "-c", "import aau_harness; print(aau_harness.__file__)"]).strip()).resolve()
         if environment.resolve() not in location.parents:
@@ -1026,11 +1036,63 @@ write_json(responses, Path('service-responses.json'))
         transfer_pin = hashlib.sha256((transferred / "tagmanifest-sha256.txt").read_bytes()).hexdigest()
         run([cli, "evidence-bag", "verify", transferred, "--tagmanifest-sha256", transfer_pin])
         run([cli, "evidence-index", "verify", transferred / "data", "--request-sha256", complete_pin])
+        receipt_command = [cli, 'evidence-bag', 'receive', transferred, '--tagmanifest-sha256', transfer_pin,
+                           '--expect', 'evidence-index', '--request-sha256', complete_pin]
+        receipt = receive_bag(receipt_command, 'evidence-index', 0, 1)
+        if [(row['ordinal'], row['profile'], row['verification_status'], row['native_exit_code'])
+                for row in receipt['items']] != [(1, 'policy-review', 'verified', 1),
+                                                 (2, 'paired-review', 'verified', None),
+                                                 (3, 'coverage-review', 'verified', 0)]:
+            raise RuntimeError('installed bag receipt hid a failed policy inside a verified index')
+        receipt_path = root / 'bag-receipt.json'
+        run([*receipt_command, '--out', receipt_path], expected=1)
+        if json.loads(receipt_path.read_bytes()) != receipt:
+            raise RuntimeError('saved bag receipt differs from direct receiving review')
+        run([*receipt_command, '--verify', receipt_path], expected=1)
+        run([*receipt_command[:-1], '0' * 64], expected=2)
+        run(receipt_command[:-2], expected=2)
+        run([*receipt_command, '--plan-sha256', complete_pin], expected=2)
+        receipt['exit_code'] = 0
+        receipt_path.write_text(json.dumps(receipt) + '\n', encoding='utf-8')
+        run([*receipt_command, '--verify', receipt_path], expected=2)
+        missing_index = root / 'evidence-index-demo/missing-coverage'
+        missing_pin = hashlib.sha256((missing_index / 'request.json').read_bytes()).hexdigest()
+        missing_bag = root / 'missing-evidence-bag'
+        run([cli, 'evidence-bag', 'create', missing_index, '--out', missing_bag])
+        missing_transfer_pin = hashlib.sha256((missing_bag / 'tagmanifest-sha256.txt').read_bytes()).hexdigest()
+        missing_receipt = receive_bag([cli, 'evidence-bag', 'receive', missing_bag,
+                                      '--tagmanifest-sha256', missing_transfer_pin, '--expect', 'evidence-index',
+                                      '--request-sha256', missing_pin], 'evidence-index', 1, 1)
+        if (missing_receipt['items'][2]['verification_status'] != 'missing'
+                or missing_receipt['items'][2]['native_exit_code'] is not None):
+            raise RuntimeError('installed bag receipt treated missing native evidence as a pass')
+        for variant, expected in (('empty-recorded-success', 0), ('suppressed-failure', 1)):
+            source_packet = root / 'sarif-learning/example' / variant
+            plan_pin = hashlib.sha256((source_packet / 'plan.json').read_bytes()).hexdigest()
+            source_pin = hashlib.sha256((source_packet / 'source.sarif').read_bytes()).hexdigest()
+            single_bag = root / ('bag-' + variant)
+            run([cli, 'evidence-bag', 'create', source_packet, '--out', single_bag])
+            single_transfer_pin = hashlib.sha256((single_bag / 'tagmanifest-sha256.txt').read_bytes()).hexdigest()
+            single_command = [cli, 'evidence-bag', 'receive', single_bag, '--tagmanifest-sha256', single_transfer_pin,
+                              '--expect', 'sarif-review', '--plan-sha256', plan_pin, '--source-sha256', source_pin]
+            single_receipt = receive_bag(single_command, 'sarif-review', expected, expected)
+            inspection = json.loads(run([cli, 'inspect-pack', source_packet, '--expect', 'sarif-review',
+                                         '--plan-sha256', plan_pin, '--source-sha256', source_pin], expected=expected))
+            if single_receipt['assessment'] != inspection['assessment']:
+                raise RuntimeError('installed bag receipt changed the single-pack assessment')
+        run([*single_command[:-1], '0' * 64], expected=2)
+        run(single_command[:-2], expected=2)
+        wrong_scope = single_command.copy()
+        wrong_scope[wrong_scope.index('--expect') + 1] = 'sbom-review'
+        run(wrong_scope, expected=2)
         run([cli, "evidence-bag", "create", complete_index, "--out", "evidence-bag"], expected=2)
         run([cli, "evidence-bag", "verify", transferred, "--tagmanifest-sha256", "0" * 64], expected=2)
+        run([cli, 'evidence-bag', 'receive', transferred, '--tagmanifest-sha256', '0' * 64,
+             '--expect', 'evidence-index', '--request-sha256', complete_pin], expected=2)
         with (transferred / "data/report.json").open("ab") as stream:
             stream.write(b" ")
         run([cli, "evidence-bag", "verify", transferred, "--tagmanifest-sha256", transfer_pin], expected=2)
+        run(receipt_command, expected=2)
         with (complete_index / "report.json").open("ab") as stream:
             stream.write(b" ")
         run([cli, "evidence-index", "verify", complete_index, "--request-sha256", complete_pin], expected=2)

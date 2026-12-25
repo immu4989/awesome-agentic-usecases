@@ -11,6 +11,7 @@ import pytest
 
 from aau_harness.agent_bom import digest, load_json, rendered
 from aau_harness.catalog_cli import main
+from aau_harness.evidence_bag import create_bag, receive_bag
 from aau_harness import inspect_pack as module
 from aau_harness import eval_csv_review, eval_demo, eval_failure_demo, eval_failure_pack, eval_otlp_review
 from aau_harness import eval_retry_demo, eval_retry_review, eval_service_review, service_challenge, service_reproducer
@@ -167,6 +168,22 @@ def test_every_supported_family_is_fully_verified_without_copying_source_labels(
     if profile == 'failure-bounds':
         assert report['assessment']['kind'] == 'diagnostic_not_a_gate'
         assert report['assessment']['status'] == 'conditional_bounds_exceed_limits'
+
+
+@pytest.mark.parametrize('profile', sorted(module.PROFILES))
+def test_transfer_preserves_each_native_result_and_reviewer_controls(packs, tmp_path, profile):
+    folder = packs[profile]
+    bag = tmp_path / 'received transfer'
+    tag = create_bag(folder, bag)['tagmanifest_sha256']
+    controls = receiving_pin(profile, folder)
+    for budget in ([False, True] if module.PROFILES[profile][3] == 'review' else [False]):
+        direct = module.inspect_pack(folder, expect=profile, require_budget=budget, **controls)
+        receipt = receive_bag(bag, tagmanifest_sha256=tag, expect=profile, require_budget=budget, **controls)
+        assert receipt['native_report_sha256'] == digest(direct)
+        assert receipt['assessment'] == direct['assessment']
+        assert receipt['native_exit_code'] == receipt['exit_code'] == direct['exit_code']
+        assert receipt['requirements']['require_budget'] is budget
+        assert 'SYNTHETIC-PRIVATE-SOURCE-CANARY' not in json.dumps(receipt)
 
 
 @pytest.mark.parametrize('version', ['1.0', '1.1', '2.0', '3.0'])

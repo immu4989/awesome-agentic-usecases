@@ -5777,10 +5777,11 @@ The deterministic `aau-evidence-bag/1.0` profile emits seven tag files: `bagit.t
 file bytes and relative paths are retained under `data/`. The extra JSON tag binds empty-directory
 presence; manifests alone do not. No timestamps, local absolute paths, or inferred sender identity
 are inserted. File permissions, timestamps, ownership, extended attributes, and hard-link identity
-are not preserved. The receipt reports transport fixity only and explicitly leaves native evidence
-and decisions unassessed. Exit `0` means this bounded transfer verified; exit `2` means rejection.
+are not preserved. The `create`/`verify` receipt reports transport fixity only and explicitly leaves
+native evidence and decisions unassessed. Exit `0` means this bounded transfer verified; exit `2`
+means rejection. Use the combined `receive` workflow below to add native verification.
 
-Limits: 1–57 payload files, each at most 2 MiB; at most 14 payload directories; at most two directory
+Limits: 1–57 payload files, each at most 2,000,000 bytes; at most 14 payload directories; at most two directory
 levels below the source root. Names use ASCII letters, digits, `_`, `-`, and `.`, with at most 120
 characters per component. Case collisions, trailing periods, Windows reserved device names,
 symlinks, special files, unexpected tags/files/directories, and output inside the source are rejected.
@@ -5798,6 +5799,58 @@ separate. Review all retained source data before any disclosure.
 synthetic cases against pinned Library of Congress `bagit` 1.9.0. The exercise includes same-size
 corruption, omitted/extra zero-byte files, altered tags, lost empty directories, and a completely
 recomputed substituted bag. It does not establish full BagIt conformance or independent adoption.
+
+#### Receive a transfer and its native evidence together
+
+`aau evidence-bag receive` checks the pinned transport, then the explicitly selected native
+evidence on the **same bounded local copy**. It does not reread the received directory after
+capture. This closes the gap between two separate reads, but capture is still not an atomic
+snapshot: keep the source stable. Use the current trusted checkout/local wheel, not older PyPI.
+
+For the `complete-with-failed-policy` walkthrough above, retain the transfer pin printed by
+`create` and the request pin listed in the generated demo guide. These synthetic pins are for
+learning only; real receiving pins must come through your independently controlled process:
+
+```bash
+aau evidence-bag receive /tmp/evidence-transfer \
+  --tagmanifest-sha256 "$EXPECTED_TRANSFER_PIN" --expect evidence-index \
+  --request-sha256 "$APPROVED_REQUEST_SHA256" --out /tmp/receiving-receipt.json
+# Expected exit 1 above and below: the delivered policy still fails.
+aau evidence-bag receive /tmp/evidence-transfer \
+  --tagmanifest-sha256 "$EXPECTED_TRANSFER_PIN" --expect evidence-index \
+  --request-sha256 "$APPROVED_REQUEST_SHA256" --verify /tmp/receiving-receipt.json
+```
+
+The example has verified transport and native index exit **0** for complete delivery, but
+combined receiving exit **1** because a retained native policy result is nonzero. Neither
+transport integrity nor complete delivery cancels that finding.
+
+Always supply `--tagmanifest-sha256` for the exact `tagmanifest-sha256.txt` bytes and an explicit
+`--expect`. Choose `evidence-index` with its independent `--request-sha256`, or one profile from
+`aau intake-guide` with the same `--plan-sha256`, `--source-sha256` and `--require-budget`
+requirements as `inspect-pack`. Source pins apply only to SARIF/OpenVEX/SBOM original sources,
+not reports or plans. Budget requirements apply only to supported single policy-review profiles.
+Missing, wrong or irrelevant controls reject; there is no weaker or nested fallback and no
+packet-selected executable. Optional trusted parsers must already be installed.
+
+| Receiving exit | Meaning |
+|---|---|
+| **0** | Transfer and selected replay completed with no recorded nonzero native code; not a policy pass, authenticity finding or approval |
+| **1** | The index is incomplete or any retained native result is 1, including when the index itself returns 0 |
+| **2** | Invalid transport, controls, selected replay, output or saved receipt; no verified receiving receipt |
+
+Keep `--out` outside the bag and choose a new file; `--out` and `--verify` are alternatives.
+Replay compares the saved receipt against recomputation using the same explicit controls and
+matching trusted harness. It retains native statuses and `not_assessed` fields rather than
+assigning an overall security or service score. The existing bounded BagIt limits still apply.
+No network, supplied code or exit-rehearsal worker runs. The receipt and original evidence are
+not redacted; hashes can enable linkage. Review both before sharing.
+
+Research basis: [Library of Congress fixity guidance](https://blogs.loc.gov/thesignal/2014/10/we-want-you-just-the-way-you-are-the-what-why-and-when-of-fixity/)
+describes checks for altered or degraded content. [RFC 8493 §§2.1.2 and 3](https://www.rfc-editor.org/rfc/rfc8493.html#section-2.1.2)
+treats payload files as opaque bytes and defines bag validity through completeness and checksums.
+Our additional native replay and combined exit rule are engineering choices, not endorsement,
+standards certification, government acceptance or proof that the recorded events occurred.
 
 ### Compare paired systems without hiding new failures
 
