@@ -3381,6 +3381,139 @@ Keep the original plan, complete evaluation, and report with a matching trusted 
 scores, failures, and hashes are retained and require disclosure review. No adapters, model calls,
 external actions, uploads, or network requests are performed.
 
+### Compare applicant effort without dropping unfinished journeys
+
+`aau burden-review` compares two supplied service-journey ledgers against one pinned case census.
+It keeps missing, abandoned, and ongoing journeys alongside completed ones, separating active
+effort, elapsed time, waiting, contact channels, and known outlays. It neither measures these inputs
+itself nor estimates total administrative burden. Use the trusted current checkout or a reviewed
+local wheel; this command is not implied to exist in the older public PyPI release.
+
+Try five entirely synthetic comparisons without credentials, models, or network access:
+
+```bash
+aau burden-review demo --out burden-demo
+# Alternatively: aau workflows demo service-burden --out burden-learning
+```
+
+Open the generated `README.md` for every verification command and demo plan pin. With the workflow
+command, the native examples and guide are under `burden-learning/example/`. The baseline has four
+completed journeys, totaling 840 elapsed seconds and 380 active seconds, with four known zero outlays.
+
+| Packet | Candidate contrast | Review exit |
+| --- | --- | --- |
+| `complete` | Identical complete recordings; no observed change | 0 |
+| `faster-more-work` | One journey finishes 20 seconds sooner but requires 30 more active seconds | 1 |
+| `survivor-bias` | Two faster completions, one abandonment during learning, and one missing journey | 1 |
+| `channel-handoff` | Web contact becomes web then phone; one additional contact interval, one switch, and 500 more cents | 1 |
+| `unknown-effort` | 20 unclassified seconds and two unknown candidate outlays | 1 |
+
+The survivor-bias completed-only mean falls from 210 to 80 seconds, but candidate completion covers
+only two of four planned cases. Among those same two completed cases, elapsed time changes by
+-140 seconds and exact active effort does not change. None of these numbers establishes a benefit
+for the whole census. The overlapping example groups both include `complex-case`; do not pool them.
+Successful demo creation exits 0 even though four generated comparisons require review.
+
+For privately held synthetic or authorized recorded evidence, supply three UTF-8 JSON files.
+The plan has these exact fields; replace the placeholder hashes with the exact ledger-byte hashes:
+
+```json
+{
+  "plan_version": "aau-burden-plan/1.0",
+  "basis": "synthetic",
+  "horizon_s": 600,
+  "baseline_sha256": "0000000000000000000000000000000000000000000000000000000000000000",
+  "candidate_sha256": "0000000000000000000000000000000000000000000000000000000000000000",
+  "case_ids": ["case-001"],
+  "groups": [{"group_id": "declared-channel", "case_ids": ["case-001"]}]
+}
+```
+
+`basis` is `synthetic` or `recorded_replay`, always a declaration, not authenticated collection.
+Choose the census and common observation horizon deliberately. Time zero must include the intended
+scope, including learning before an application; the tool cannot recover omitted earlier activity.
+The following is a complete baseline ledger. A candidate uses the same shape with `arm: "candidate"`
+and its own supplied journeys. The same case IDs pair records, not verified people or equivalent circumstances.
+
+```json
+{
+  "format_version": "aau-burden-ledger/1.0",
+  "arm": "baseline",
+  "journeys": [{
+    "case_id": "case-001",
+    "state": "completed",
+    "observed_until_s": 120,
+    "outlay_cents": 0,
+    "activities": [
+      {"kind": "learn", "start_s": 0, "end_s": 10},
+      {"kind": "gather", "start_s": 10, "end_s": 20},
+      {"kind": "form", "start_s": 20, "end_s": 40},
+      {"kind": "contact", "start_s": 40, "end_s": 50, "channel": "web"},
+      {"kind": "wait", "start_s": 50, "end_s": 120}
+    ]
+  }]
+}
+```
+
+The contract is bounded and deliberately explicit:
+
+- Declare 1–200 unique case IDs and at most nine named, nonempty groups drawn from that census.
+  IDs contain 1–120 ASCII letters, digits, dots, underscores, or hyphens, beginning with a letter
+  or digit. Group IDs are unique; `overall` is reserved. Groups may overlap.
+- The positive horizon is at most 31,536,000 seconds. Each `observed_until_s` is an integer from
+  zero through that horizon. States are `completed`, `abandoned`, or `ongoing`; ongoing journeys
+  must be observed through the horizon. Omit an unobserved journey rather than inventing a
+  `missing` source row. The plan still retains that case. Duplicate or unplanned rows reject.
+- Activities have positive half-open intervals `[start_s, end_s)`, in supplied, nonoverlapping
+  order within the journey's observation window. Adjacent intervals are allowed; concurrent or
+  reversed intervals reject. There are at most 10,000 activities per arm. Nothing is sorted into validity.
+- `learn`, `gather`, `form`, `travel`, and `contact` count as active effort. `wait` and `off_task`
+  remain separate. Only `contact` has a required `channel`: `web`, `phone`, `in_person`, or `mail`.
+  Counts describe recorded contact intervals, not unique people. Switches compare consecutive
+  recorded contact channels, ignoring intervening noncontact activity.
+- `outlay_cents` is an integer from 0 through 1,000,000,000, or `null` when unknown. Both arms
+  need one common accounting unit; the tool does not infer currency, convert prices, subtract
+  reimbursements, or value time. Known outlay subtotals include observed unfinished journeys.
+- Every input and packet member is limited to 2,000,000 bytes. JSON must be finite UTF-8 without
+  duplicate object keys; booleans are not integer measurements. No content is truncated.
+
+Protect the plan's expected SHA-256 independently, after reviewing its case census, observation
+scope, and two exact source pins. Do not accept a supplier-controlled hash as independent approval.
+
+```bash
+aau burden-review create burden-plan.json baseline.json candidate.json \
+  --plan-sha256 "$EXPECTED_BURDEN_PLAN_SHA256" --out burden-pack
+aau burden-review verify burden-pack --plan-sha256 "$EXPECTED_BURDEN_PLAN_SHA256"
+```
+
+Use a new output directory and retain all six files: `plan.json`, `baseline.json`, `candidate.json`,
+`report.json`, `review.html`, and `manifest.json`. Verification passively recomputes every derived
+byte from the retained sources; repairing a manifest cannot bless an altered report or page.
+Inspect the local HTML after verification, including each case and every group, not only a headline.
+
+Unclassified observed seconds produce active-effort bounds: known active time through known active
+time plus all gaps. A wholly missing journey retains bounds from zero through the full horizon,
+not a zero-effort estimate. Full-census change subtracts baseline bounds conservatively from
+candidate bounds. These are arithmetic bounds, not confidence intervals. Observed abandoned or
+ongoing journeys cover only their recorded windows; future effort to completion is not estimated.
+Completed-only elapsed, exact-active, and known-outlay comparisons use separate explicit paired
+denominators. Gaps can conceal additional contacts or channel switches as well as effort.
+
+For create/verify, **exit 0** means no bounded diagnostic tripwires, not improvement or approval.
+**Exit 1** retains missing/unfinished journeys, unknown effort or outlays in either arm, and observed
+component increases. Component comparisons can flag increases even when journey states differ;
+they do not establish comparable completed outcomes. **Exit 2** rejects invalid schemas, pins,
+bounds, output destinations, or replay. No overall winner is selected.
+
+The motivation is broader than time spent filling out a form: [GAO-25-107239](https://www.gao.gov/products/gao-25-107239)
+examines learning, compliance, and psychological costs, while [Performance.gov's disaster-recovery work](https://www.performance.gov/cx/life-experiences/recovering-from-a-disaster/)
+examines end-to-end journeys and acknowledges limits in burden measurement. This tool does not
+implement a complete burden-assessment methodology or establish current program requirements.
+Recorded completion is not authenticated service delivery or correct eligibility. Psychological
+costs, total burden, population effects, causal savings, legal compliance, and adoption are not
+assessed. IDs, times, outlays, and hashes remain private evidence requiring disclosure review;
+the packet is not sanitized. No model, service, network request, or subprocess is executed.
+
 ### Follow human referrals through service completion
 
 `aau referral-review` reconciles supplied follow-up records with **every expected referral** derived

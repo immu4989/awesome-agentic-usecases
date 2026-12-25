@@ -73,6 +73,12 @@ ENTRIES = (
            ['aau', 'rating-sheet', 'demo'], 'Compare the downloaded response with a missing vote, an abstention and a disputed reference in the synthetic panel.',
            'Forms contain all supplied evidence. Verify identity, permissions, blinding and independence separately; retain the collection receipt pin.',
            'harness/README.md#collect-reference-ratings-with-offline-worksheets'),
+    _entry('service-burden', 'Did faster service shift work to applicants?', 'applicant burden effort paperwork waiting abandonment channel changes outlays',
+           'A fixed case list and horizon, two journey ledgers and a plan pin covering both.',
+           'Retain the plan hash independently. Check the shared starting point, activity definitions and missing records.',
+           ['aau', 'burden-review', 'demo'], 'Contrast faster completions with more work, dropout and unknown effort.',
+           'Describes supplied journeys, not measured savings, service quality or population burden.',
+           'harness/README.md#compare-applicant-effort-without-dropping-unfinished-journeys'),
     _entry('referral-closure', 'What happened after each expected referral to a person?', 'human review follow-up referral closure routing escalation handoff service completion waiting deadlines',
            'The routing plan, full evaluation, event ledger and a referral plan with the expected times and deadlines.',
            'Independently retain the plan hash. Check the three source pins, selected threshold, referral census and observation cutoff.',
@@ -196,6 +202,8 @@ def _run_demo(identity, directory):
         from .lifecycle_demo import create_demo
     elif identity == 'rating-sheets':
         from .rating_demo import create_demo
+    elif identity == 'service-burden':
+        from .burden_demo import create_demo
     elif identity == 'referral-closure':
         from .referral_demo import create_demo
     elif identity == 'study-design':

@@ -139,6 +139,54 @@ def smoke(wheel: Path) -> None:
         manifest['files_sha256']['report.json'] = hashlib.sha256(report_path.read_bytes()).hexdigest()
         manifest_path.write_text(json.dumps(manifest, indent=2, sort_keys=True) + '\n', encoding='utf-8')
         run([cli, 'referral-review', 'verify', packet, '--plan-sha256', pin], expected=2)
+        run([cli, 'workflows', 'demo', 'service-burden', '--out', 'burden-learning'])
+        burden_fields = ('completed', 'abandoned', 'missing', 'active_min_s', 'active_max_s',
+                         'completed_elapsed_sum_s', 'outlay_observed_count', 'outlay_observed_cents')
+        burden_expected = {
+            'complete': (4, 0, 0, 380, 380, 840, 4, 0, 0, 0),
+            'faster-more-work': (4, 0, 0, 410, 410, 820, 4, 0, 30, 30),
+            'survivor-bias': (2, 1, 1, 150, 750, 160, 3, 0, -230, 370),
+            'channel-handoff': (4, 0, 0, 380, 380, 840, 4, 500, 0, 0),
+            'unknown-effort': (4, 0, 0, 360, 380, 840, 2, 0, -20, 0),
+        }
+        for name, wanted in burden_expected.items():
+            packet = root / 'burden-learning/example' / name
+            # These are fixed synthetic demo controls, never pins taken from a supplied manifest.
+            pin = hashlib.sha256((packet / 'plan.json').read_bytes()).hexdigest()
+            expected = int(name != 'complete')
+            run([cli, 'burden-review', 'verify', packet, '--plan-sha256', pin], expected=expected)
+            report = json.loads((packet / 'report.json').read_bytes())
+            overall = report['scopes'][0]
+            paired = overall['paired']
+            actual = tuple(overall['candidate'][field] for field in burden_fields)
+            actual += (paired['active_delta_min_s'], paired['active_delta_max_s'])
+            if (actual != wanted or overall['planned'] != 4 or len(report['rows']) != 4
+                    or overall['baseline']['active_min_s'] != 380 or report['exit_code'] != expected
+                    or report['approval'] != 'not_assessed'):
+                raise RuntimeError('installed burden review lost planned journeys, effort bounds, or outlay coverage')
+            if name == 'survivor-bias' and (paired['completion_losses'], paired['common_completed'],
+                                            paired['common_elapsed_delta_s']) != (2, 2, -140):
+                raise RuntimeError('installed burden review hid missing or abandoned journeys behind faster completions')
+            if name == 'channel-handoff':
+                row = next(row['candidate'] for row in report['rows'] if row['case_id'] == 'assisted-channel')
+                if (row['contacts'], row['channel_switches'], paired['outlay_delta_cents']) != (2, 1, 500):
+                    raise RuntimeError('installed burden review hid repeated contacts or a channel handoff')
+        for name in ('complete', 'faster-more-work'):
+            packet = root / 'burden-learning/example' / name
+            pin = hashlib.sha256((packet / 'plan.json').read_bytes()).hexdigest()
+            copied = root / ('burden-copy-' + name)
+            run([cli, 'burden-review', 'create', packet / 'plan.json', packet / 'baseline.json',
+                 packet / 'candidate.json', '--plan-sha256', pin, '--out', copied], expected=int(name != 'complete'))
+            run([cli, 'burden-review', 'verify', copied, '--plan-sha256', pin], expected=int(name != 'complete'))
+        run([cli, 'burden-review', 'verify', copied, '--plan-sha256', '0' * 64], expected=2)
+        run([cli, 'workflows', 'demo', 'service-burden', '--out', 'burden-learning'], expected=2)
+        changed = json.loads((copied / 'report.json').read_bytes())
+        changed.update(exit_code=0, status='no_diagnostic_tripwires')
+        (copied / 'report.json').write_text(json.dumps(changed, indent=2) + '\n', encoding='utf-8')
+        manifest = json.loads((copied / 'manifest.json').read_bytes())
+        manifest['files_sha256']['report.json'] = hashlib.sha256((copied / 'report.json').read_bytes()).hexdigest()
+        (copied / 'manifest.json').write_text(json.dumps(manifest, indent=2) + '\n', encoding='utf-8')
+        run([cli, 'burden-review', 'verify', copied, '--plan-sha256', pin], expected=2)
         run([cli, "workflows", "demo", "accessibility-evidence", "--out", "accessibility-learning"])
         for name, expected in (("recorded-pass", 0), ("clean-scan-manual-failure", 1), ("missing-note", 1)):
             packet = root / "accessibility-learning/example" / name

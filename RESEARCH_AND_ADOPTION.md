@@ -38,6 +38,17 @@ test checks that two different case orders give the same item-level judgments af
 This does not establish blinding, reviewer independence, user accessibility, reference accuracy,
 or any agency's acceptance. Testing with authorized reviewers remains separate work.
 
+**Who does the work when a service gets faster?** [GAO-25-107239](https://www.gao.gov/products/gao-25-107239)
+identified gaps in how selected benefit programs documented learning and psychological costs.
+[Performance.gov's disaster assistance research](https://www.performance.gov/cx/life-experiences/recovering-from-a-disaster/outputs/2/)
+describes work outside a single form. Alongside [time on task](https://digital.gov/guides/research-collaboration/testing/metrics),
+the [applicant effort review](harness/README.md#compare-applicant-effort-without-dropping-unfinished-journeys)
+therefore separates recorded learning, evidence gathering, travel, form work and contacts from waiting.
+In one synthetic comparison, the completed-only mean falls from 210 to 80 seconds, but two of four
+candidate journeys have no recorded completion. The missing record leaves the change in active
+effort across the planned cases between −230 and +370 seconds. Neither the direction of change
+nor a population benefit follows from the faster average. Psychological burden is not measured.
+
 **What happens after a referral?** The [NIST AI RMF 1.0 Core](https://airc.nist.gov/airmf-resources/airmf/5-sec-core/)
 discusses documenting oversight (MAP 3.5), identifying unmeasured risks (MEASURE 1.1), and
 monitoring appeal and override mechanisms (MANAGE 4.1). A routing simulation can estimate

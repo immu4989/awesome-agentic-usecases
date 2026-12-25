@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+- **Applicant effort comparison** — `aau burden-review` pairs two service ledgers against a fixed
+  case list. It separates elapsed time from active work, contacts and outlays, keeps unfinished
+  journeys, and bounds missing effort. Five synthetic comparisons include faster completion with
+  more work and faster averages with fewer completions. The offline packet replays from pinned
+  inputs and does not estimate population savings.
+
 - **First-run evidence before AAU is installed** — a separately trusted Python runner records
   setup checkpoints, including a rejected kit, interrupted work and steps never attempted.
   With explicit permission it installs only in a disposable environment, checks the runtime
