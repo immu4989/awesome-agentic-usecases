@@ -279,6 +279,77 @@ and [hash-checked, binary-only installation](https://pip.pypa.io/en/stable/topic
 this kit supports a narrow integrity/installation workflow, not SSDF conformance or a substitute
 for vulnerability review, producer verification, organizational approvals, or interpreter trust.
 
+## Keep a first-run record even when installation fails
+
+An evaluator who cannot install AAU cannot run `aau self-check`. The optional **receiver-side
+trial** records where the first attempt stops, including a rejected kit, unavailable virtual
+environment, failed installer or mismatched runtime. It does not require an existing AAU install.
+The original kit and its passive verifier are unchanged. The installation smoke test copies only
+the four receiver files listed below into a new folder and runs them with site packages disabled.
+
+**Before starting:** use your approved Python 3.11+ interpreter and a separately reviewed
+checkout of `harness/tools/` matching the kit. The trusted receiver files are
+`offline_trial.py`, `offline_trial_steps.py`, `offline_trial_evidence.py` and
+`verify_offline_kit.py`. Do not run these from an untrusted handoff. Obtain the kit manifest
+and verifier SHA-256 values independently as described above. Check the trusted local verifier
+before invoking Python: it is imported before trial code can check any hash. The local and
+transferred verifier must match the same approved bytes, including line endings.
+
+This is an **installation and execution** test. Use only an explicitly approved wheel in a
+permitted environment with a private temporary directory outside the kit. It is not a sandbox,
+a malware scanner or a way to run an unknown supplier package safely. For integrity checks
+without execution, use the standalone kit verifier above. From the trusted checkout:
+
+```bash
+python -I harness/tools/offline_trial.py run /approved/aau-offline-kit \
+  --manifest-sha256 "$APPROVED_MANIFEST_SHA256" \
+  --verifier-sha256 "$APPROVED_VERIFIER_SHA256" \
+  --allow-disposable-install --out first-attempt
+```
+
+The runner checks Python and the complete pinned kit before invoking any installation command.
+It stages only the checked wheel, lock and runtime expectation. It creates a fresh environment,
+bootstraps pip locally, installs with no index, no dependencies, binary-only and required hashes,
+checks dependencies and import location, compares the runtime inventory, then runs and replays
+the nine fixed synthetic self-checks. It never executes the kit's helper. Each subprocess has a
+120-second timeout. This does not enforce network isolation or establish which code executed.
+The temporary environment is for this trial only. No working installation is left for later use.
+
+The only intended retained file is `first-attempt/trial.json`. Preserve the exact bytes and
+retain the printed trial hash separately after reviewing the result. To check that record later
+from a trusted matching checkout, without a kit, installer invocation, or rerun:
+
+```bash
+python -I harness/tools/offline_trial.py verify first-attempt \
+  --manifest-sha256 "$APPROVED_MANIFEST_SHA256" \
+  --verifier-sha256 "$APPROVED_VERIFIER_SHA256" \
+  --trial-sha256 "$EXPECTED_TRIAL_SHA256"
+```
+
+| Exit | Meaning and next step |
+| --- | --- |
+| 0 | All nine stages passed and cleanup completed. This is not approval or independent reproduction. |
+| 1 | Retained failure or incomplete checkpoint. Check the first non-passing stage and preserve this attempt before retrying in a **new** directory. |
+| 2 | Invalid arguments, absent consent, unsafe destination, write failure or invalid replay. Do not treat this as a valid trial result. |
+
+Well-formed hashes that do not match the received kit produce a **retained kit failure** (1)
+before environment creation. The wrong expected hash for an existing record rejects verification
+(2). Never change a pin or relax installation flags to get a passing result.
+
+Each checkpoint names every stage. A stage in `running` state has no final duration and is
+**not** evidence that a process is still alive. Later `not_run` stages are not failures or passes.
+Elapsed milliseconds include local checks and, at the final attempted stage, normal cleanup.
+A hard stop, unavailable interpreter, full disk or unwritable destination can prevent recording
+or leave a partial write or temporary workspace. Inspect those locally through approved procedures;
+do not automatically retry or delete them. If the record says cleanup failed, investigate it.
+
+The record retains a coarse platform family, Python version, supplied pins, fixed stage names,
+closed reasons, durations, and successful-stage hashes and check IDs. It omits subprocess output,
+exception messages, paths, hostnames, environment variables and credentials. Nothing is uploaded.
+Even fingerprints and timing can be sensitive. Review before sharing. Passive verification checks
+the supplied byte pins, stage order, status and internal evidence bindings; it cannot prove that
+the run occurred, who ran it, execution independence, elapsed-time accuracy, or system suitability.
+
 ## Review native OpenACR vendor claims without assuming conformance
 
 `aau openacr-review` reads original **OpenACR YAML** with a separately pinned catalog and an

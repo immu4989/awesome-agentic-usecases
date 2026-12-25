@@ -27,6 +27,12 @@ It separates preparation, independently checked transfer pins, explicit hash-loc
 and installed-source receipt comparison. It requires approved Python 3.11+ and pip/venv; it does
 not bundle the interpreter, grant installation permission, or attest an air gap.
 
+If local installation is authorized, a [disposable first-run trial](harness/README.md#keep-a-first-run-record-even-when-installation-fails)
+can record setup failures before the AAU command becomes usable. Keep each unsuccessful attempt,
+including its original pins, separately from later retries. The trial installs and executes an
+approved local wheel; the standalone kit verifier does not. A trial report is not proof of an
+independent evaluation or a time estimate for another organization.
+
 From a reviewed, trusted current checkout using an approved, maintained Python 3.11 or newer:
 
 ```bash

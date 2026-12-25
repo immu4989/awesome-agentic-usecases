@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+- **First-run evidence before AAU is installed** — a separately trusted Python runner records
+  setup checkpoints, including a rejected kit, interrupted work and steps never attempted.
+  With explicit permission it installs only in a disposable environment, checks the runtime
+  and replays nine synthetic expectations. Verification of the pinned record is passive.
+  The original nine-file kit stays unchanged; raw installer output is not collected.
+
 - **Offline rating worksheets** — `aau rating-sheet` gives each reviewer a local HTML form
   for the pinned rubric and evidence. A separate file pin lets recipients check an unopened
   worksheet. The coordinator can replay original downloads through the native reference

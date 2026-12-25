@@ -5,6 +5,7 @@ import argparse
 import json
 import os
 from pathlib import Path
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -12,6 +13,37 @@ import venv
 
 from build_offline_kit import create_kit
 from verify_offline_kit import verify
+
+
+def _trial_smoke(kit, pins, root):
+    """Exercise the standalone receiver path without relying on a globally installed AAU."""
+    import hashlib
+    receiver = root / 'receiver'
+    receiver.mkdir()
+    for name in ('offline_trial.py', 'offline_trial_evidence.py', 'offline_trial_steps.py', 'verify_offline_kit.py'):
+        shutil.copyfile(Path(__file__).with_name(name), receiver / name)
+    # Exercise only the four trusted files, with checkout imports and site packages unavailable.
+    runner = [sys.executable, '-I', '-S', str(receiver / 'offline_trial.py')]
+    for label, manifest, expected in (('wrong-kit', '0' * 64, 1), ('approved-kit', pins['manifest_sha256'], 0)):
+        output = root / label
+        controls = ['--manifest-sha256', manifest, '--verifier-sha256', pins['verifier_sha256']]
+        create = [*runner, 'run', kit, *controls, '--allow-disposable-install', '--out', output]
+        result = subprocess.run(create, cwd=root, timeout=300, capture_output=True)
+        record = (output / 'trial.json').read_bytes()
+        trial = json.loads(record)
+        if result.returncode != expected or trial['exit_code'] != expected:
+            raise RuntimeError('unexpected first-run diagnostic: ' + str([
+                (s['name'], s['status'], s['reason']) for s in trial['stages']]))
+        if expected == 1:
+            if (trial['stages'][1]['status'] != 'failed'
+                    or any(s['status'] != 'not_run' for s in trial['stages'][2:])):
+                raise RuntimeError('rejected trial did not stop before environment creation')
+        elif (trial['cleanup'] != 'removed' or len(trial['stages'][-1]['evidence']['check_ids']) != 9
+              or any(s['status'] != 'passed' for s in trial['stages'])):
+            raise RuntimeError('successful trial lost a stage, cleanup or a fixed expectation')
+        check = [*runner, 'verify', output, *controls, '--trial-sha256', hashlib.sha256(record).hexdigest()]
+        if subprocess.run(check, cwd=root, timeout=30, capture_output=True).returncode != expected:
+            raise RuntimeError('trial verification lost the observed status')
 
 
 def smoke(project, sdist, wheel):
@@ -22,6 +54,7 @@ def smoke(project, sdist, wheel):
         kit = root / 'kit'
         pins = create_kit(project, sdist, wheel, kit)
         verify(kit, manifest_sha256=pins['manifest_sha256'])
+        _trial_smoke(kit, pins, root)
         environment = root / 'venv'
         venv.EnvBuilder(with_pip=True).create(environment)
         binary = environment / ('Scripts' if os.name == 'nt' else 'bin')
@@ -205,7 +238,8 @@ def main(argv=None):
     args = parser.parse_args(argv)
     report = smoke(args.project, args.sdist, args.wheel)
     print(f'Offline kit smoke passed: {report["member_count"]} pinned files, hash-locked no-index install, '
-          'matching first-party runtime receipt, nine fixed self-checks, synthetic outcomes 1/0/1, '
+          'rejected and completed disposable trials, matching first-party runtime receipt, '
+          'nine fixed self-checks, synthetic outcomes 1/0/1, '
           'linked grader handoffs 0/1/1/1, and rejected changed pin/runtime/self-check. '
           'Not an air-gap attestation or deployment approval.')
     return 0

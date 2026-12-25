@@ -11,6 +11,20 @@ cost-scope transparency; it does not substitute for independent reproductions or
 
 ## What leading teams are doing
 
+**What if a first-time evaluator cannot install the software?** [GAO-26-107859](https://www.gao.gov/products/gao-26-107859)
+describes gaps in how selected agencies collected lessons from AI acquisitions. Our narrower
+engineering question is how to preserve both failed and successful setup attempts without
+requesting raw installer logs. The installed self-check cannot run before import, and the
+maintainer smoke test discards its temporary workspace. The
+[receiver-side trial](harness/README.md#keep-a-first-run-record-even-when-installation-fails)
+records a stage before attempting it, then checks returned source and self-check evidence
+against the kit. A failed pre-install attempt and a later successful retry remain separate.
+The implementation uses Python's [disposable environments](https://docs.python.org/3/library/venv.html),
+[bundled pip bootstrap](https://docs.python.org/3/library/ensurepip.html) and pip's
+[hash-checking and binary-only options](https://pip.pypa.io/en/stable/topics/secure-installs/).
+These are implementation choices. A locally consistent record does not establish independence,
+real-world adoption, approval, or the cost of deployment.
+
 **Can a panel member record a judgment without seeing the other votes?** The
 [NIST AI RMF 1.0 Core](https://airc.nist.gov/airmf-resources/airmf/5-sec-core/) discusses
 participation beyond front-line developers (MEASURE 1.3) and documenting the test material
