@@ -350,6 +350,75 @@ Even fingerprints and timing can be sensitive. Review before sharing. Passive ve
 the supplied byte pins, stage order, status and internal evidence bindings; it cannot prove that
 the run occurred, who ran it, execution independence, elapsed-time accuracy, or system suitability.
 
+## Keep failed first attempts visible across a planned installation review
+
+`harness/tools/offline_cohort.py` passively reviews a planned set of retained `trial.json`
+receipts. A successful retry can show recovery, but never replaces a failed first attempt.
+This checkout-only, standard-library tool neither installs AAU nor runs trials. Use a trusted
+matching checkout with sibling `offline_trial.py`, `offline_trial_steps.py`,
+`offline_trial_evidence.py` and `verify_offline_kit.py`; the demo additionally needs
+`offline_cohort_demo.py`. Never run helpers supplied inside a receipt delivery.
+
+```bash
+python -I -S harness/tools/offline_cohort.py demo --out installation-review-demo
+```
+
+Each synthetic example contains `plan.json`, `register.json`, `trials/` and `report.json`.
+The generated guide supplies demonstration pins and replay commands, not approval for real use.
+
+| Example | What remains visible | Review exit |
+|---|---|---|
+| `all-first-passed` | Every planned first attempt passed | **0** |
+| `recovered-with-missing` | A failed first attempt then a pass; an incomplete checkpoint then a pass; a third slot missing | **1** |
+| `repeated-receipt` | Repeated registered hashes; every copy loses credit, not just later copies | **1** |
+
+For a real review, independently choose the kit pins and 1–100 slots in numeric order,
+`slot-001` onward. The plan has exactly this shape; replace hash placeholders with approved
+64-character lowercase SHA-256 values and add the other planned slots:
+
+```json
+{"plan_version":"aau-offline-cohort-plan/1.0","manifest_sha256":"MANIFEST_SHA256","verifier_sha256":"VERIFIER_SHA256","slots":[{"slot":"slot-001","platform":"linux","python":[3,12]}]}
+```
+
+Platform is `win32`, `linux`, `darwin` or `other`; Python specifies major and minor.
+After collection, review and separately pin a register with exactly one entry per planned slot,
+in the same order. Each hash binds the exact receipt bytes; `null` means absent:
+
+```json
+{"register_version":"aau-offline-cohort-register/1.0","plan_sha256":"PLAN_SHA256","entries":[{"slot":"slot-001","first_sha256":"FIRST_TRIAL_SHA256","retry_sha256":null}]}
+```
+
+Every first attempt is required; one retry is optional. Present receipts belong at
+`trials/slot-001/first/trial.json` or `trials/slot-001/retry/trial.json`; each attempt folder
+contains exactly `trial.json`. Keep the plan pin and post-collection register pin independently,
+not merely alongside the submitted receipts. Use a new report path:
+
+```bash
+python -I -S harness/tools/offline_cohort.py review plan.json register.json trials \
+  --plan-sha256 "$APPROVED_PLAN_SHA256" --register-sha256 "$APPROVED_REGISTER_SHA256" \
+  --out installation-review.json
+python -I -S harness/tools/offline_cohort.py verify plan.json register.json trials \
+  --plan-sha256 "$APPROVED_PLAN_SHA256" --register-sha256 "$APPROVED_REGISTER_SHA256" \
+  --report installation-review.json
+```
+
+Exit **0** requires every first attempt to pass and no adverse or unresolved retry. Exit **1**
+retains missing, invalid, pin-mismatched, duplicate, wrong-runtime, failed or incomplete receipts.
+A valid failed-to-passed retry counts as recovered, not first-attempt success. Bad controls,
+unexpected members or links reject with **2**. Verification recomputes the report without rerunning.
+
+The plan, register and report are each bounded to 128,000 bytes; a receipt over 64,000 bytes
+is rejected as an invalid layout. Conflicting wheel or source evidence under one kit plan
+triggers review even if every receipt says it passed. The stage table includes only valid,
+distinct first receipts for the planned runtime. A missing time is unknown, not a measured zero.
+If a recorded failure is followed by a pass, inspect the original stopping stage and cleanup;
+a later pass after an unfinished checkpoint is not counted as recovery from a known failure.
+
+This does not collect receipts, authenticate execution or identity, prove independent attempts,
+measure adoption, or establish timing accuracy. It never ranks setup times. Use only fixed slot
+labels, not names, emails or personal data; receipt hashes and coarse runtime information can
+still enable linkage. Review before sharing: this is not sanitization or permission to disclose.
+
 ## Review native OpenACR vendor claims without assuming conformance
 
 `aau openacr-review` reads original **OpenACR YAML** with a separately pinned catalog and an

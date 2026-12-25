@@ -2,6 +2,7 @@
 """Explicitly install locally audited artifacts in a fresh no-index venv and test the offline path."""
 
 import argparse
+import hashlib
 import json
 import os
 from pathlib import Path
@@ -17,17 +18,27 @@ from verify_offline_kit import verify
 
 def _trial_smoke(kit, pins, root):
     """Exercise the standalone receiver path without relying on a globally installed AAU."""
-    import hashlib
     receiver = root / 'receiver'
     receiver.mkdir()
     for name in ('offline_trial.py', 'offline_trial_evidence.py', 'offline_trial_steps.py', 'verify_offline_kit.py'):
         shutil.copyfile(Path(__file__).with_name(name), receiver / name)
     # Exercise only the four trusted files, with checkout imports and site packages unavailable.
     runner = [sys.executable, '-I', '-S', str(receiver / 'offline_trial.py')]
-    for label, manifest, expected in (('wrong-kit', '0' * 64, 1), ('approved-kit', pins['manifest_sha256'], 0)):
+    plan = {'plan_version': 'aau-offline-cohort-plan/1.0', 'manifest_sha256': pins['manifest_sha256'],
+            'verifier_sha256': pins['verifier_sha256'],
+            'slots': [{'slot': 'slot-001', 'platform': sys.platform if sys.platform in ('win32', 'linux', 'darwin') else 'other',
+                       'python': list(sys.version_info[:2])}]}
+    plan_path = root / 'plan.json'
+    plan_path.write_bytes(json.dumps(plan).encode())
+    plan_pin = hashlib.sha256(plan_path.read_bytes()).hexdigest()
+    incomplete = root / 'incomplete-transfer'
+    incomplete.mkdir()
+    for label, manifest, expected in (('wrong-kit', '0' * 64, 1), ('first', pins['manifest_sha256'], 1),
+                                      ('approved-kit', pins['manifest_sha256'], 0)):
         output = root / label
         controls = ['--manifest-sha256', manifest, '--verifier-sha256', pins['verifier_sha256']]
-        create = [*runner, 'run', kit, *controls, '--allow-disposable-install', '--out', output]
+        create = [*runner, 'run', incomplete if label == 'first' else kit, *controls,
+                  '--allow-disposable-install', '--out', output]
         result = subprocess.run(create, cwd=root, timeout=300, capture_output=True)
         record = (output / 'trial.json').read_bytes()
         trial = json.loads(record)
@@ -44,6 +55,32 @@ def _trial_smoke(kit, pins, root):
         check = [*runner, 'verify', output, *controls, '--trial-sha256', hashlib.sha256(record).hexdigest()]
         if subprocess.run(check, cwd=root, timeout=30, capture_output=True).returncode != expected:
             raise RuntimeError('trial verification lost the observed status')
+    # Reconcile real receiver checkpoints under the same approved pins without another install.
+    shutil.copyfile(Path(__file__).with_name('offline_cohort.py'), receiver / 'offline_cohort.py')
+    trials = root / 'trials'
+    entry = {'slot': 'slot-001'}
+    for role, source in (('first', 'first'), ('retry', 'approved-kit')):
+        entry[role + '_sha256'] = hashlib.sha256((root / source / 'trial.json').read_bytes()).hexdigest()
+        shutil.copytree(root / source, trials / 'slot-001' / role)
+    register = root / 'register.json'
+    register.write_bytes(json.dumps({'register_version': 'aau-offline-cohort-register/1.0',
+                                     'plan_sha256': plan_pin, 'entries': [entry]}).encode())
+    args = [plan_path, register, trials, '--plan-sha256', plan_pin,
+            '--register-sha256', hashlib.sha256(register.read_bytes()).hexdigest()]
+    report_path = root / 'cohort.json'
+    cohort = [sys.executable, '-I', '-S', str(receiver / 'offline_cohort.py')]
+    for verb, option in (('review', '--out'), ('verify', '--report')):
+        result = subprocess.run([*cohort, verb, *args, option, report_path], cwd=root, timeout=30, capture_output=True)
+        if result.returncode != 1:
+            raise RuntimeError('recovered trial must still have a failed first attempt')
+    comparison = json.loads(report_path.read_bytes())
+    if (comparison['recovered'] != 1 or comparison['first_counts']['failed'] != 1
+            or comparison['retry_counts']['passed'] != 1 or comparison['rows'][0]['first']['stopped_at'] != 'kit'):
+        raise RuntimeError('cohort did not retain the original rejected transfer')
+    (trials / 'slot-001/retry/trial.json').write_bytes(b'{}')
+    if subprocess.run([*cohort, 'verify', *args, '--report', report_path], cwd=root,
+                      timeout=30, capture_output=True).returncode != 2:
+        raise RuntimeError('altered retry was accepted during replay')
 
 
 def smoke(project, sdist, wheel):
@@ -99,7 +136,6 @@ def smoke(project, sdist, wheel):
         for variant, expected in (('linked-recorded-failure', 0), ('substituted-report', 1),
                                   ('missing-cited-report', 1), ('changed-cited-bytes', 1),
                                   ('missing-scrt', 1), ('unknown-check', 1)):
-            import hashlib
             packet = index_demo / ('accessibility-' + variant)
             pin = hashlib.sha256((packet / 'request.json').read_bytes()).hexdigest()
             run([*cli, 'evidence-index', 'verify', packet, '--request-sha256', pin], expected=expected)
@@ -111,7 +147,6 @@ def smoke(project, sdist, wheel):
         run([*cli, 'grader-pack', 'demo', '--out', grader_demo])
         for name, expected in (('linked-false-passes', 0), ('missing-provenance', 1),
                                ('substituted-reference', 1), ('changed-grader-plan', 1)):
-            import hashlib
             index = grader_demo / name
             pin = hashlib.sha256((index / 'request.json').read_bytes()).hexdigest()
             run([*cli, 'evidence-index', 'verify', index, '--request-sha256', pin], expected=expected)
@@ -219,7 +254,6 @@ def smoke(project, sdist, wheel):
         demo = root / 'demo'
         run([*cli, 'inspect-review', 'demo', '--out', demo])
         for name, expected in (('unsafe', 1), ('repaired', 0), ('unknown-budget', 1)):
-            import hashlib
             pin = hashlib.sha256((demo / name / 'request.json').read_bytes()).hexdigest()
             run([*cli, 'inspect-review', 'verify', demo / name, '--request-sha256', pin], expected=expected)
         # A receipt with a changed source inventory must not be accepted as this kit's runtime.
@@ -238,7 +272,7 @@ def main(argv=None):
     args = parser.parse_args(argv)
     report = smoke(args.project, args.sdist, args.wheel)
     print(f'Offline kit smoke passed: {report["member_count"]} pinned files, hash-locked no-index install, '
-          'rejected and completed disposable trials, matching first-party runtime receipt, '
+          'failed first transfer retained after successful retry, matching first-party runtime receipt, '
           'nine fixed self-checks, synthetic outcomes 1/0/1, '
           'linked grader handoffs 0/1/1/1, and rejected changed pin/runtime/self-check. '
           'Not an air-gap attestation or deployment approval.')

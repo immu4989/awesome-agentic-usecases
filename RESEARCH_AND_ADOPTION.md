@@ -25,6 +25,16 @@ The implementation uses Python's [disposable environments](https://docs.python.o
 These are implementation choices. A locally consistent record does not establish independence,
 real-world adoption, approval, or the cost of deployment.
 
+**Which attempts are absent from the summary?** [GAO's data reliability guide](https://www.gao.gov/products/gao-20-283g)
+distinguishes completeness, accuracy and fitness for a specific use. Our
+[first-attempt review](harness/README.md#keep-failed-first-attempts-visible-across-a-planned-installation-review)
+addresses a narrow completeness question. It compares a separately pinned plan with a post-collection
+register, then passively replays the retained receipts. The integration test deliberately supplies
+an incomplete transfer, then the approved kit under the same expected hashes. The successful retry
+must not remove the failed first transfer. A copied receipt cannot fill two slots. Conversely,
+different receipts do not establish independent teams or genuine execution. An authorized outside
+reproduction study is still needed.
+
 **Can a panel member record a judgment without seeing the other votes?** The
 [NIST AI RMF 1.0 Core](https://airc.nist.gov/airmf-resources/airmf/5-sec-core/) discusses
 participation beyond front-line developers (MEASURE 1.3) and documenting the test material

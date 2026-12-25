@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- **First-attempt installation review** — the checkout-only `offline_cohort.py` tool checks
+  a planned set of attempts against a separately pinned receipt register. Missing, incomplete,
+  repeated and failed records stay visible after retries. The offline installation test now
+  exercises an incomplete transfer followed by a successful retry under the same approved pins.
+
 - **One-command intake for 22 packet families** — `aau inspect-pack` now replays SARIF,
   OpenVEX, SBOM, applicant effort, referral and exit-rehearsal evidence. Supplier reviews
   require both the receiving plan and original-source hashes. A saved verification command

@@ -33,6 +33,19 @@ including its original pins, separately from later retries. The trial installs a
 approved local wheel; the standalone kit verifier does not. A trial report is not proof of an
 independent evaluation or a time estimate for another organization.
 
+Before comparing installation results across environments, define the expected slots and the
+approved kit. After collection, record each first attempt and retry separately, leaving missing
+entries explicit. The [offline first-attempt review](harness/README.md#keep-failed-first-attempts-visible-across-a-planned-installation-review)
+checks both controls without running an installation. Try the synthetic example from a trusted checkout:
+
+```bash
+python -I -S harness/tools/offline_cohort.py demo --out setup-review
+```
+
+In `recovered-with-missing`, both retries passed, but none of the three slots has a verified first
+pass. One first attempt failed, one stopped at a checkpoint, and the third was never supplied.
+These are teaching records, not a count of evaluators, independent reproductions or deployments.
+
 From a reviewed, trusted current checkout using an approved, maintained Python 3.11 or newer:
 
 ```bash
