@@ -4417,6 +4417,106 @@ representativeness, fairness, statistical power, protected holdouts, compliance,
 readiness. Resource bounds and user-selected floors are engineering choices, not those sources'
 requirements. Domain experts must still justify scope, cases, exclusions, annotations, and studies.
 
+### Compare changing cohorts with a fixed case mix
+
+`aau case-mix` compares two complete `coverage-review` packets using one independently pinned
+condition grid and one fixed set of cell weights. It keeps raw, within-cell and fixed-mix results
+side by side: a higher overall rate can hide worse results in every cell when the cohort changes.
+These are **different cohorts, not paired cases**; the comparison does not identify a causal effect.
+
+From an approved current checkout/local wheel, use new output paths:
+
+```bash
+aau case-mix demo --out /tmp/case-mix-examples
+# Alternative packaged walkthrough: aau workflows demo case-mix --out /tmp/case-mix-learning
+aau case-mix create approved-request.json baseline-coverage candidate-coverage \
+  --request-sha256 "$APPROVED_CASE_MIX_REQUEST_SHA256" --out case-mix-packet
+aau case-mix verify case-mix-packet --request-sha256 "$APPROVED_CASE_MIX_REQUEST_SHA256"
+```
+
+Approve the grid, case definitions, scoring and weights before inspecting comparative outcomes.
+Retain the exact request-byte hash independently of either delivery. The request binds the common
+coverage plan and both inventories/evaluations, not just their summaries. For a two-cell plan:
+
+```json
+{
+  "request_version": "aau-case-mix-request/1.0",
+  "plan_sha256": "<common coverage-plan byte hash>",
+  "baseline": {
+    "inventory_sha256": "<baseline inventory byte hash>",
+    "evaluation_sha256": "<baseline evaluation byte hash>"
+  },
+  "candidate": {
+    "inventory_sha256": "<candidate inventory byte hash>",
+    "evaluation_sha256": "<candidate evaluation byte hash>"
+  },
+  "weights": [
+    {"coordinates": {"channel": "self-service"}, "weight": 1},
+    {"coordinates": {"channel": "assisted"}, "weight": 1}
+  ]
+}
+```
+
+Replace every hash placeholder with its independently reviewed 64-character SHA-256. Every
+Cartesian-grid cell must appear exactly once with all coordinates and an integer weight from
+1 to 1,000,000; exclusions and zero weights are not allowed. Both native packets must replay,
+retain the **same exact plan bytes**, and contain evaluation context with matching `scoring_sha256`.
+Each evaluation's `n_repeats` must equal the plan's `minimum_complete_repeats`. Nonbinary required
+metrics reject the comparison; do not silently threshold them or rewrite missing values to zero.
+
+Each inventory case contributes once, not once per repeat. Success requires every required metric
+to equal 1 on **every** repeat. Any known zero establishes failure; otherwise a missing required
+metric or unobserved case remains unknown. Missing cases stay in the planned denominator.
+Each cell's floor requires **native complete measured cases**, not merely enough inventory entries.
+A partially measured case with a known zero remains a failure in raw totals and case counts,
+but cannot fill that measured-case floor; an under-floor cell still has constrained rates [0, 1].
+Absent/below-floor cells, or cells with possible unclassified membership, retain the conservative
+rate interval **[0, 1]**. Their fixed weights are never dropped or renormalized onto available cells.
+Other unresolved case outcomes retain lower/upper bounds rather than an invented point estimate.
+The fixed-mix interval weights each cell's endpoints using the same declared total weight on both
+sides. These are descriptive uncertainty bounds, not sampling confidence intervals.
+
+The synthetic `reversal` makes the aggregation trap explicit:
+
+| Recorded measure | Baseline | Candidate |
+|---|---:|---:|
+| Self-service case successes | 9/10 | 80/100 |
+| Assisted case successes | 40/100 | 3/10 |
+| Raw case success fraction | 49/110 | 83/110 |
+| Equal-weight fixed-mix fraction | 0.65 | 0.55 |
+
+The symmetric rate/composition decomposition follows the
+[Census manual, §5.2, printed pp. 55–56](https://www2.census.gov/library/publications/1993/demographics/p23-186.pdf#page=63):
+with observed arm case shares `s` and cell success rates `r` (`B` baseline, `C` candidate), average
+shares weight rate changes, while mean rates weight share changes. For `reversal`, the raw
+**+30.91 percentage points = −10 within-cell +40.91 composition** (rounded). This descriptive
+identity is **not causal** and is separate from the prespecified fixed-weight index. It is withheld
+if any cell is absent, has possible unclassified membership, falls below its native complete-case
+floor, or retains an uncertain rate; omitted components must not be read as zero.
+
+```text
+within-cell = Σ_i ((s_Bi + s_Ci) / 2) × (r_Ci − r_Bi)
+composition = Σ_i ((r_Bi + r_Ci) / 2) × (s_Ci − s_Bi)
+raw change = within-cell + composition    (multiply by 100 for percentage points)
+```
+
+Both cells worsen despite the raw increase. `stable-mix` is the only exit-0 demo; `missing-cell`,
+`unclassified` and `incomplete` preserve gaps, while `masked-regression` retains a within-cell
+decline even when an aggregate looks favorable. Exit **1** means a gap, unresolved uncertainty,
+or a raw, fixed-mix or within-cell decline; **0** means no recorded flags, not approval or improved
+service. Exit **2** rejects invalid controls, packets or replay. Retain the request, source packets
+and trusted implementation. These synthetic examples establish no actual service outcomes.
+
+[CDC's direct-standardization explanation](https://www.cdc.gov/nchs/hus/sources-definitions/age-adjustment.htm)
+motivates using fixed composition weights, while warning that adjusted rates are comparative
+indexes rather than actual risk measures. This is a **descriptive adaptation**, not CDC's official
+age-adjustment method or endorsement. [GAO-21-519SP's data principle](https://www.gao.gov/assets/720/716110.pdf#page=50)
+places assessment of data quality, representativeness and bias with accountable reviewers.
+Weights and matching hashes do not establish representative cohorts, reliable annotations,
+independence, fairness, causal improvement, population effects or deployment readiness. Explain
+why these cells and weights matter, investigate selection/missingness, and protect sensitive
+inventories and original evidence; packets are not sanitized for sharing.
+
 ### Compare grader changes without mistaking abstention for correction
 
 `aau grader-compare` answers a different question from a single grader audit: **which judgments

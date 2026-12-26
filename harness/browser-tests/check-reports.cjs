@@ -54,6 +54,9 @@ const REPORTS = [
   'public/budget-aggregate-trap/review.html', 'public/budget-repaired/review.html',
   'public/budget-matrix/matrix.html', 'public/retry-earlier-harm/review/review.html',
   'reference/packet/review.html', 'coverage/gap/review.html',
+  'case-mix/reversal/review.html',
+  'case-mix/missing-cell/review.html',
+  'case-mix/masked-regression/review.html',
   'inspect/diagnostic/review.html', 'stress/review.html',
   'promptfoo/diagnostic/review.html',
   'promptfoo-review/unsafe/review/review.html', 'promptfoo-review/unknown-budget/review/review.html',
@@ -223,6 +226,11 @@ async function main() {
           assert.equal(await page.locator('h2#cutoffs').innerText(), 'Cutoff comparison');
           assert.equal(await page.locator('h2#decisions').innerText(), 'Decision changes');
         }
+        if (relative.startsWith('case-mix/')) {
+          assert.equal(await page.locator('h1').innerText(), 'Fixed case-mix comparison');
+          assert.equal(await page.locator('h2#rates').innerText(), 'Overall and fixed rates');
+          assert.equal(await page.locator('h2#cells').innerText(), 'Condition results');
+        }
         await inspectStructure(page);
         keyboardScrolls += await exerciseKeyboard(page);
         await page.emulateMedia({ forcedColors: 'active' });
@@ -230,6 +238,7 @@ async function main() {
         assert.ok(parseFloat(await page.locator('.scroll').first().evaluate(el => getComputedStyle(el).outlineWidth)) >= 2);
         await page.emulateMedia({ forcedColors: 'none' });
         const screenshotName = profile ? relative.replace('/example/', '/').replace('/review.html', '').replaceAll('/', '-') : {
+          'case-mix/reversal/review.html': 'case-mix-reversal',
           'grader-exposure/selective-exclusion/review.html': 'grader-exposure-selective-exclusion',
           'outcome-revision/changed-evidence/review.html': 'outcome-revision-changed-evidence',
           'outcome-monitor/late-arrival/review.html': 'outcome-monitor-late-arrival',

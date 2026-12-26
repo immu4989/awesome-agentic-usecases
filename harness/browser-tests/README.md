@@ -40,6 +40,8 @@ The omitted-defect SCRT retest report is also captured at both widths.
 The delayed-outcome report with late-arriving reviews has desktop and narrow screenshots too.
 The outcome-history comparison with replaced evidence is captured at both widths as well.
 The grader-exposure report captures selective exclusion without hiding full validation errors.
+The case-mix reversal report is captured at both widths, keeping the rising raw rate beside
+declining fixed-mix results; missing-cell and masked-regression reports are also checked.
 Narrow table images show the initial horizontal position; keyboard
 scrolling and reachability are exercised separately by the assertions.
 
@@ -101,6 +103,7 @@ changed baselines), applicant burden (dropout, more work despite faster completi
 and unknown effort), recorded referrals (complete, decision without service completion,
 and correction after an earlier failure), policy failures and passing results, cohort regressions, diagnostic dossiers,
 operating-budget gates, candidate matrices, retry evidence, reference labels, condition coverage,
+fixed case-mix comparisons with composition reversal, an absent cell and a masked within-cell decline,
 incomplete Inspect and Promptfoo evidence, source-retaining Promptfoo policy handoffs, paired grader changes, candidate-family uncertainty, paired-system comparisons, evidence indexes,
 including native-source missing-conversion and unavailable-context deliveries,
 executed SQLite-to-JSONL reference rehearsals with clean transfer, lost receipts and unknown time limits,
@@ -130,6 +133,7 @@ and a long-identifier/HTML-escaping stress case. At widths of 1280 and
 320 CSS pixels, the checks exercise:
 
 - Document language, title, main landmark, one primary heading, and no page-level horizontal overflow.
+- Case-mix report identity and the named overall/fixed-rate and condition-result sections.
 - Captions, column headers, row headers, and named focusable scroll groups.
 - Real Tab traversal to every table group, arrow-key scrolling of overflowing tables, and leaving
   a group with Tab. Merely calling `focus()` is not the only keyboard reachability check.

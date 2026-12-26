@@ -732,6 +732,50 @@ def smoke(wheel: Path) -> None:
         with (packet / "review.html").open("ab") as stream:
             stream.write(b" ")
         run([cli, "coverage-review", "verify", packet, "--plan-sha256", coverage_pin], expected=2)
+        run([cli, 'case-mix', 'demo', '--out', 'case-mix-demo'])
+        case_mix_reports = {}
+        for name in ('reversal', 'stable-mix', 'missing-cell', 'unclassified', 'incomplete', 'masked-regression'):
+            packet = root / 'case-mix-demo' / name
+            pin = hashlib.sha256((packet / 'request.json').read_bytes()).hexdigest()
+            expected = int(name != 'stable-mix')
+            run([cli, 'case-mix', 'verify', packet, '--request-sha256', pin], expected=expected)
+            report = json.loads((packet / 'report.json').read_bytes())
+            case_mix_reports[name] = report
+            if (report['exit_code'] != expected or report['reversal'] is not (name == 'reversal')
+                    or {p.name for p in packet.iterdir()} !=
+                    {'request.json', 'baseline', 'candidate', 'report.json', 'review.html', 'manifest.json'}):
+                raise RuntimeError('installed case-mix review changed its verdict or native packet inventory')
+            if abs(report['standardized']['baseline']['value'] - .65) > 1e-12:
+                raise RuntimeError('installed case-mix review changed the fixed baseline index')
+            if name in ('missing-cell', 'unclassified', 'incomplete'):
+                bounds = report['standardized']['candidate']
+                if bounds['value'] is not None or not bounds['lower'] < bounds['upper']:
+                    raise RuntimeError('installed case-mix review converted missing evidence into an exact index')
+        reversal = case_mix_reports['reversal']
+        for section, baseline_value, candidate_value, direction in (
+                ('raw', 49 / 110, 83 / 110, 'increase'), ('standardized', .65, .55, 'decrease')):
+            if reversal[section]['direction'] != direction:
+                raise RuntimeError('installed case-mix review lost the aggregate-versus-fixed-mixture reversal')
+            for arm, value in (('baseline', baseline_value), ('candidate', candidate_value)):
+                if any(abs(reversal[section][arm][key] - value) > 1e-12 for key in ('lower', 'upper', 'value')):
+                    raise RuntimeError('installed case-mix review counted repeats instead of joint-success cases')
+        masked = case_mix_reports['masked-regression']
+        if (masked['raw']['direction'] != 'increase' or masked['standardized']['direction'] != 'increase'
+                or not any(cell['coordinates'] == {'channel': 'self-service'} and cell['direction'] == 'decrease'
+                           for cell in masked['cells'])):
+            raise RuntimeError('installed case-mix review erased a worsening channel behind improved aggregates')
+        packet = root / 'case-mix-demo/reversal'
+        pin = hashlib.sha256((packet / 'request.json').read_bytes()).hexdigest()
+        command = [cli, 'case-mix', 'create', packet / 'request.json', packet / 'baseline', packet / 'candidate']
+        run([*command, '--request-sha256', pin, '--out', 'case-mix-copy'], expected=1)
+        run([cli, 'case-mix', 'verify', 'case-mix-copy', '--request-sha256', pin], expected=1)
+        run([*command, '--request-sha256', '0' * 64, '--out', 'case-mix-rejected'], expected=2)
+        if (root / 'case-mix-rejected').exists():
+            raise RuntimeError('installed case-mix review wrote a packet for rejected controls')
+        run([cli, 'case-mix', 'verify', 'case-mix-copy', '--request-sha256', '0' * 64], expected=2)
+        with (root / 'case-mix-copy/candidate/evaluation.json').open('ab') as stream:
+            stream.write(b' ')
+        run([cli, 'case-mix', 'verify', 'case-mix-copy', '--request-sha256', pin], expected=2)
         run([cli, "inspect-eval", "demo", "--out", "inspect-demo"])
         run([cli, "inspect-eval", "demo", "--out", "inspect-demo"], expected=2)
         run([cli, "inspect-review", "demo", "--out", "inspect-review-demo"])

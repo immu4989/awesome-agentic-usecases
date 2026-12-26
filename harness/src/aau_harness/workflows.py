@@ -146,6 +146,12 @@ ENTRIES = (
            ['aau', 'garak-reproducer', 'demo'], 'Compare minimized diagnostics and their retained missingness/outcomes; inspect every exported file.',
            'Minimization is not anonymization or sharing approval; counts and equality patterns may remain sensitive.',
            'harness/README.md#reproduce-a-scan-review-failure-without-copying-original-payloads'),
+    _entry('case-mix', 'Did a change in case mix hide a decline in each service channel?', 'cohort reversal weighting standardization composition',
+           'Two complete coverage packets with the same conditions, scoring sources and repeat design.',
+           'Pin both inventories and evaluations plus the complete reference weights before comparing results.',
+           ['aau', 'case-mix', 'demo'], 'Contrast raw and fixed rates and inspect every missing condition or regression.',
+           'Descriptive, not a causal effect or representative service rate. Repeats do not increase the case count.',
+           'harness/README.md#compare-changing-cohorts-with-a-fixed-case-mix'),
     _entry('outcome-monitor', 'How many decisions still have no usable outcome at each cutoff?', 'monitoring appeals delayed decisions omissions cohort outcomes recourse',
            'A closed census of decisions and a separate review ledger with occurrence and availability times.',
            'Pin the cohort plan and ledger separately. Fix cutoffs and follow-up horizons before interpreting results.',
@@ -273,6 +279,8 @@ def _run_demo(identity, directory):
         from .grader_exposure_demo import create_demo
     elif identity == 'outcome-monitor':
         from .outcome_demo import create_demo
+    elif identity == 'case-mix':
+        from .case_mix_demo import create_demo
     elif identity == 'outcome-revision':
         from .outcome_revision_demo import create_demo
     else:
