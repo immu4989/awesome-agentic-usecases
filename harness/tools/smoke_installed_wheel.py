@@ -12,6 +12,7 @@ import subprocess
 import sys
 import tempfile
 import venv
+from xml.etree import ElementTree as ET
 
 
 def smoke(wheel: Path) -> None:
@@ -443,6 +444,49 @@ def smoke(wheel: Path) -> None:
             if (name in ('reordered', 'later-arrivals') and checkpoints[0]['changed_rows']
                     or name == 'offsetting-changes' and not checkpoints[0]['changed_rows']):
                 raise RuntimeError('installed revision confused reordering, late arrivals or offsetting changes')
+        diagnostic_cases = (
+            ('exposure-review', root / 'exposure-learning/example/related-variant',
+             (('--plan-sha256', 'plan.json'),), 1, False),
+            ('outcome-monitor', outcome_root / 'selective-review',
+             (('--plan-sha256', 'plan.json'), ('--outcomes-sha256', 'outcomes.json')), 1, True),
+            ('outcome-revision', revision_root / 'reordered',
+             (('--request-sha256', 'request.json'),), 0, False),
+            ('grader-exposure', root / 'grader-exposure-demo/selective-exclusion',
+             (('--exposure-plan-sha256', 'exposure/plan.json'), ('--judgments-sha256', 'grader/judgments.json')), 1, True),
+        )
+        for profile, packet, controls, expected, has_errors in diagnostic_cases:
+            pins = [value for option, member in controls
+                    for value in (option, hashlib.sha256((packet / member).read_bytes()).hexdigest())]
+            command = [cli, 'review-ci', 'diagnostic', packet, '--expect', profile]
+            output = root / ('ci-diagnostic-' + profile)
+            run([*command, *pins, '--out', output], expected=expected)
+            run([*command, *pins, '--verify', output], expected=expected)
+            if {p.name for p in output.iterdir()} != {'report.json', 'manifest.json', 'summary.md', 'junit.xml'}:
+                raise RuntimeError('installed diagnostic CI changed its four-file inventory')
+            report = json.loads((output / 'report.json').read_bytes())
+            counts = report['counts']
+            junit = ET.fromstring((output / 'junit.xml').read_bytes())
+            actual = {'tests': len(junit.findall('.//testcase')), 'failures': len(junit.findall('.//failure')),
+                      'errors': len(junit.findall('.//error')), 'skipped': len(junit.findall('.//skipped'))}
+            if (report['exit_code'] != expected or counts != actual or not counts['tests']
+                    or any(int(junit.attrib[key]) != value for key, value in counts.items())
+                    or bool(counts['failures']) != bool(expected) or bool(counts['errors']) != has_errors
+                    or junit.findall('.//skipped')):
+                raise RuntimeError(f'installed diagnostic JUnit hid failures, unknowns or the native exit: {profile}')
+            summary = (output / 'summary.md').read_text(encoding='utf-8').replace(' ', '')
+            if profile == 'grader-exposure' and not all(ratio in summary for ratio in ('4/6', '4/4')):
+                raise RuntimeError('installed diagnostic summary lost full and selected agreement denominators')
+            run([*command, *pins, '--out', output], expected=2)
+            for index in range(1, len(pins), 2):
+                wrong = pins.copy()
+                wrong[index] = '0' * 64
+                rejected = root / ('ci-diagnostic-rejected-' + profile)
+                run([*command, *wrong, '--out', rejected], expected=2)
+                run([*command, *wrong, '--verify', output], expected=2)
+                if rejected.exists():
+                    raise RuntimeError('installed diagnostic CI wrote a receipt for rejected controls')
+            (output / 'unexpected.txt').write_text('Synthetic extra member.', encoding='utf-8')
+            run([*command, *pins, '--verify', output], expected=2)
         packet = revision_root / 'reordered'
         pin = hashlib.sha256((packet / 'request.json').read_bytes()).hexdigest()
         revision_copy = root / 'outcome-revision-copy'

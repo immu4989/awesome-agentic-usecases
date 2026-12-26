@@ -176,6 +176,8 @@ def export_ci(request_raw, directory: Path, *, request_sha256, out=None, verify=
 
 
 def main(argv=None):
+    from .evidence_ci_diagnostics import PINS, export_diagnostic
+
     parser = argparse.ArgumentParser(prog='aau review-ci', description=__doc__)
     commands = parser.add_subparsers(dest='mode', required=True)
     for mode in ('intake', 'series'):
@@ -189,15 +191,33 @@ def main(argv=None):
         output = command.add_mutually_exclusive_group(required=True)
         output.add_argument('--out', type=Path)
         output.add_argument('--verify', type=Path)
+    diagnostic = commands.add_parser('diagnostic', allow_abbrev=False,
+                                     help='replay a complete diagnostic packet and preserve its native flags')
+    diagnostic.add_argument('directory', type=Path)
+    diagnostic.add_argument('--expect', choices=sorted(PINS), required=True, action='append')
+    fields = sorted({key for keys in PINS.values() for key in keys})
+    for key in fields:
+        profiles = ', '.join(profile for profile, keys in PINS.items() if key in keys)
+        diagnostic.add_argument('--' + key.replace('_', '-'), action='append', help='required for: ' + profiles)
+    destination = diagnostic.add_mutually_exclusive_group(required=True)
+    destination.add_argument('--out', type=Path)
+    destination.add_argument('--verify', type=Path)
     args = parser.parse_args(argv)
     try:
-        report = export_ci(_read_request(args.request), args.directory, request_sha256=args.request_sha256,
-                           plan_raw=_read_request(args.plan) if args.mode == 'series' else None,
-                           plan_sha256=args.plan_sha256 if args.mode == 'series' else None, out=args.out, verify=args.verify)
+        if args.mode == 'diagnostic':
+            values = {key: getattr(args, key) for key in fields if getattr(args, key) is not None}
+            if len(args.expect) != 1 or any(len(v) != 1 for v in values.values()):
+                raise InspectionError('diagnostic_ci_repeated_controls')
+            report = export_diagnostic(args.directory, profile=args.expect[0],
+                                       controls={k: v[0] for k, v in values.items()}, out=args.out, verify=args.verify)
+        else:
+            report = export_ci(_read_request(args.request), args.directory, request_sha256=args.request_sha256,
+                               plan_raw=_read_request(args.plan) if args.mode == 'series' else None,
+                               plan_sha256=args.plan_sha256 if args.mode == 'series' else None, out=args.out, verify=args.verify)
         print(f"{report['status']}: exit {report['exit_code']}; {report['counts']['failures']} failed checks; "
               f"{report['counts']['errors']} unavailable/invalid checks. Not deployment approval.")
         return report['exit_code']
-    except (ValueError, OSError, KeyError, TypeError, RecursionError) as exc:
+    except (ValueError, OSError, KeyError, TypeError, RecursionError, OverflowError) as exc:
         reason = str(exc) if isinstance(exc, InspectionError) else 'ci_input_or_output_rejected'
         print(f'error: {reason}; no verified CI presentation produced.', file=sys.stderr)
         return 2

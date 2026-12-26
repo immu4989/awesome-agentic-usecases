@@ -389,7 +389,7 @@ def build_parser() -> argparse.ArgumentParser:
     sub.add_parser("review-series", add_help=False,
                    help="Review every planned checkpoint under fixed requirements without hiding earlier failures or gaps")
     sub.add_parser("review-ci", add_help=False,
-                   help="Present recomputed pinned intake or history reviews as JUnit, JSON, and Markdown")
+                   help="Present recomputed diagnostic, intake or history reviews as JUnit, JSON, and Markdown")
     sub.add_parser("failure-bound-pack", add_help=False,
                    help="Create or verify a complete offline failure-bound reviewer pack")
     sub.add_parser("failure-bound-demo", add_help=False,

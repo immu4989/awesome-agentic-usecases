@@ -2026,6 +2026,65 @@ family, negative/unknown outcomes, source replay, and an isolated installed whee
 in presentation and may compare ordinal test names between jobs: such comparisons do not establish
 matching plans, populations, authentic chronology, or improvement. Consult the original pinned review.
 
+### Publish source-pinned diagnostics without turning warnings into approval
+
+`aau review-ci diagnostic` adds a presentation-only route for four complete native diagnostic
+packets; existing `intake` and `series` commands are unchanged. Select the expected profile and
+provide **exactly its independent pins**, not a report JSON or candidate-provided favorable summary:
+
+| `--expect` | Required independent byte pins |
+|---|---|
+| `exposure-review` | `--plan-sha256` |
+| `outcome-monitor` | `--plan-sha256` and `--outcomes-sha256` |
+| `outcome-revision` | `--request-sha256` |
+| `grader-exposure` | `--exposure-plan-sha256` and `--judgments-sha256` |
+
+Use `aau review-ci diagnostic DIRECTORY --expect PROFILE EXACT_PINS --out NEW`, or replace
+`--out NEW` with `--verify EXISTING` to recompute and compare a saved presentation. Missing, wrong
+or stray pins reject the invocation. Use an approved current checkout/local wheel, immutable trusted
+job code and a fresh workspace. Retain expected hashes outside candidate control; neither matching
+bytes nor this command authenticates the source, reviewer or receiving authority.
+
+The new bundle contains `junit.xml`, `summary.md`, `report.json` and `manifest.json`. JSON retains
+the native exit, summary, exact source inventory hashes and every presented check. The full
+source packets are **retained separately**, together with their independently controlled pins and
+the matching implementation. Verification needs those originals and recomputes the presentation;
+repairing its manifest cannot legitimize an altered report. Put the output outside the source tree.
+
+JUnit uses unique check names and ordinal checkpoints, not supplied labels. This matters because
+[GitLab ignores duplicate test names and uses the script exit to set job status](https://docs.gitlab.com/ci/testing/unit_test_reports/).
+Preserve that exit and retain approved artifacts on failure; do not use `|| true` or turn missing
+reports into successful jobs. Decide disclosure and retention rules before enabling CI uploads:
+ordinal XML is not anonymization, and native JSON can retain identifiers, hashes and chronology.
+
+Interpret denominators in the native report, not the dashboard's pass percentage. Checks are
+related mechanical checks, not independent cases. Exposure uncertainty remains unknown;
+outcome checkpoints revisit the same planned cohort. An unchanged earlier outcome history does
+not erase later native warnings. Grader agreement keeps the full validation audit beside its
+known-overlap, unknown and no-declared-overlap strata; empty groups are not perfect agreement,
+and overlapping groups must not be pooled. No cases are removed to improve the CI result.
+
+Try this **synthetic-only** recipe with fresh paths (the locally calculated pin is for the demo,
+not a pattern for approving supplier-controlled evidence):
+
+```bash
+aau outcome-revision demo --out /tmp/aau-ci-revision-demo
+DEMO_REQUEST_SHA256=$(python -c "import hashlib,pathlib; print(hashlib.sha256(pathlib.Path('/tmp/aau-ci-revision-demo/later-arrivals/request.json').read_bytes()).hexdigest())")
+aau review-ci diagnostic /tmp/aau-ci-revision-demo/later-arrivals --expect outcome-revision \
+  --request-sha256 "$DEMO_REQUEST_SHA256" --out /tmp/aau-ci-revision-result
+# Expected exit 1: history_exit_code is 0, but the combined native exit_code remains 1.
+aau review-ci diagnostic /tmp/aau-ci-revision-demo/later-arrivals --expect outcome-revision \
+  --request-sha256 "$DEMO_REQUEST_SHA256" --verify /tmp/aau-ci-revision-result
+# Replay also returns 1; native missing/late/overturned outcomes were not erased.
+```
+
+Exit **0** means no recorded diagnostic tripwires, not approval or demonstrated correctness.
+Warnings and unavailable checks return **1**, including when their JUnit representation is an
+`error`; none is `skipped`. Invalid controls, source packets or output/replay mismatches return
+**2**. Unlike the intake error-only presentation, rejected diagnostic inputs create **no new
+bundle**. This route does not run a model, rescore evidence, change CI configuration or authorize
+deployment. The GitLab/Azure recipes above remain opt-in; no hosted run is claimed.
+
 ## Start an evidence project in five minutes
 
 `aau init` generates a complete, non-overwriting evaluation project around an agent you already
