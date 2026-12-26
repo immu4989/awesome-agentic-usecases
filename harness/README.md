@@ -1719,6 +1719,82 @@ No model, network, notification, eligibility action or review process is execute
 hashes and timing are unauthenticated declarations and can be sensitive. Keep the complete packet
 private unless disclosure is cleared; it is not anonymized. Retain the matching trusted harness.
 
+## Compare two outcome histories without erasing earlier warnings
+
+`aau outcome-revision` compares two complete `outcome-monitor` packets under one pinned cohort
+plan. It asks whether a newer log changes the recorded evidence at earlier planned cutoffs, not
+whether an edit was authorized or a review really existed at the declared time. Both native packets
+must replay exactly; neither their summary counts nor a newly repaired manifest is sufficient.
+
+Use the current trusted checkout/local wheel and new output locations:
+
+```bash
+aau outcome-revision demo --out /tmp/outcome-revisions
+# Alternative: aau workflows demo outcome-revision --out /tmp/revision-learning
+aau outcome-revision create approved-revision-request.json before-monitor after-monitor \
+  --request-sha256 "$APPROVED_REVISION_REQUEST_SHA256" --out revision-packet
+aau outcome-revision verify revision-packet --request-sha256 "$APPROVED_REVISION_REQUEST_SHA256"
+```
+
+The request has exactly these fields. Replace hash placeholders with independently retained,
+lowercase 64-character SHA-256 values, then retain the request's **exact raw JSON byte hash**:
+
+```json
+{
+  "request_version": "aau-outcome-revision-request/1.0",
+  "plan_sha256": "COHORT_PLAN_SHA256",
+  "before_sha256": "BEFORE_OUTCOMES_SHA256",
+  "after_sha256": "AFTER_OUTCOMES_SHA256",
+  "through_s": 150
+}
+```
+
+`plan_sha256` pins the common native `plan.json`; `before_sha256` and `after_sha256` pin the
+respective original `outcomes.json` bytes, not their reports or whole directories. `through_s`
+must equal an actual cutoff in that plan. Compare every planned cutoff **through and including**
+that value. Do not reconstruct trusted hashes solely from a newly received replacement.
+
+At each cutoff, only events with `available_s <= cutoff` are visible. Comparison treats them as
+a multiset of normalized event contents: JSON formatting, field order and event order do not create
+history changes, but duplicate occurrences are counted. Decision/evidence fingerprints, outcomes,
+both timestamps and unlinked events all participate. Offsetting edits can leave aggregate counts
+unchanged while changing the evidence. A new event claiming early availability is a historical
+change; an event becoming available only after the comparison horizon is not an earlier arrival.
+
+Read `checkpoints[]` in `report.json`: each cutoff retains `added_events`, `removed_events`,
+before/after checkpoint results and `changed_rows`. Changed decision rows carry their original
+`ordinal`, both states and `direct_event_change`. After cancelling exact copies, `change` identifies
+what differs in a single replacement; multiple unmatched records are never arbitrarily paired.
+A row can be affected indirectly—for example,
+another event reusing its evidence fingerprint—without its own event being edited.
+
+The six synthetic contrasts use a comparison horizon of 150 and a native later cutoff of 300:
+
+| Example | What stays visible | Combined exit |
+|---|---|---:|
+| `reordered` | Same events in a different order; both native monitors have no tripwires | 0 |
+| `later-arrivals` | Earlier history unchanged, but native gaps, an overturn and late reviews remain | 1 |
+| `removed-overturn` | An earlier overturned result disappears | 1 |
+| `backfilled` | New records claim availability before the earlier cutoff | 1 |
+| `offsetting-changes` | An overturn moves between decisions while totals stay the same | 1 |
+| `changed-evidence` | Outcomes stay the same but a review-evidence fingerprint changes | 1 |
+
+`history_exit_code`, `before_exit_code` and `after_exit_code` are separate. Combined `exit_code`
+is **1** if any is 1, including native findings **after** `through_s`; shortening the comparison
+horizon cannot hide them. **0** means no recorded history or native flags, not correctness or approval.
+**2** rejects invalid requests, pins, inputs, output or replay. Demo creation returns 0 for producing
+all six contrasts, not for endorsing the revisions. Retain both originals and the matching harness.
+
+[GAO-20-283G](https://www.gao.gov/products/gao-20-283g) frames data reliability around accuracy,
+completeness and fitness for the intended audit. [BEA's correction policy](https://www.bea.gov/about/policies-and-information/correction)
+distinguishes corrections and revisions incorporating new or revised source data. These are
+analogies for inspecting and explaining changes, not prescribed procedures for this tool or endorsements.
+A detected change may be legitimate; investigate its reason instead of inferring misconduct.
+Pins do not authenticate chronology, reviewer authority or an append-only log. No actual correctness,
+remedy, restored right, conformance or deployment approval is established. No notification, model,
+service or network is run. Full native records remain private evidence: IDs, hashes and timestamps
+can enable linkage, and the packet is not redacted or cleared for disclosure.
+
 ## Preserve failed and missing checkpoints across an evidence history
 
 A latest passing review does not explain what happened at earlier checkpoints. `aau review-series`

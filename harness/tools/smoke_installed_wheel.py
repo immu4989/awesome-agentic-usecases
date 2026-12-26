@@ -365,6 +365,47 @@ def smoke(wheel: Path) -> None:
         with (packet / 'outcomes.json').open('ab') as stream:
             stream.write(b' ')
         run([*command, ledger_pin], expected=2)
+        run([cli, 'outcome-revision', 'demo', '--out', 'outcome-revision-demo'])
+        revision_cases = (('reordered', 0, 0, 0, 0, 0), ('later-arrivals', 1, 1, 0, 0, 0),
+                          ('removed-overturn', 1, 1, 1, 0, 1), ('backfilled', 1, 1, 1, 8, 0),
+                          ('offsetting-changes', 1, 1, 1, 2, 2), ('changed-evidence', 0, 0, 1, 1, 1))
+        revision_root = root / 'outcome-revision-demo'
+        if {p.name for p in revision_root.iterdir() if p.is_dir()} != {row[0] for row in revision_cases}:
+            raise RuntimeError('installed revision demo changed its six variants')
+        for name, before_code, after_code, history_code, added, removed in revision_cases:
+            packet = revision_root / name
+            pin = hashlib.sha256((packet / 'request.json').read_bytes()).hexdigest()
+            expected = int(bool(before_code or after_code or history_code))
+            run([cli, 'outcome-revision', 'verify', packet, '--request-sha256', pin], expected=expected)
+            report = json.loads((packet / 'report.json').read_bytes())
+            checkpoints = report['checkpoints']
+            if (report['history_exit_code'] != history_code or report['before_exit_code'] != before_code
+                    or report['after_exit_code'] != after_code or report['exit_code'] != expected
+                    or len(checkpoints) != 1 or checkpoints[0]['added_events'] != added
+                    or checkpoints[0]['removed_events'] != removed):
+                raise RuntimeError('installed revision lost provenance changes or adverse native outcomes')
+            if (name in ('reordered', 'later-arrivals') and checkpoints[0]['changed_rows']
+                    or name == 'offsetting-changes' and not checkpoints[0]['changed_rows']):
+                raise RuntimeError('installed revision confused reordering, late arrivals or offsetting changes')
+        packet = revision_root / 'reordered'
+        pin = hashlib.sha256((packet / 'request.json').read_bytes()).hexdigest()
+        revision_copy = root / 'outcome-revision-copy'
+        command = [cli, 'outcome-revision', 'create', packet / 'request.json', packet / 'before', packet / 'after']
+        run([*command, '--request-sha256', '0' * 64, '--out', revision_copy], expected=2)
+        run([*command, '--request-sha256', pin, '--out', packet / 'before/nested'], expected=2)
+        run([*command, '--request-sha256', pin, '--out', revision_copy])
+        run([cli, 'outcome-revision', 'verify', revision_copy, '--request-sha256', pin])
+        if (revision_copy / 'report.json').read_bytes() != (packet / 'report.json').read_bytes():
+            raise RuntimeError('installed revision create changed its deterministic replay')
+        run([*command, '--request-sha256', pin, '--out', revision_copy], expected=2)
+        run([cli, 'outcome-revision', 'verify', revision_copy, '--request-sha256', '0' * 64], expected=2)
+        with (revision_copy / 'after/outcomes.json').open('ab') as stream:
+            stream.write(b' ')
+        run([cli, 'outcome-revision', 'verify', revision_copy, '--request-sha256', pin], expected=2)
+        report = json.loads((packet / 'report.json').read_bytes())
+        report['history_exit_code'] = 1
+        (packet / 'report.json').write_text(json.dumps(report, indent=2) + '\n', encoding='utf-8')
+        run([cli, 'outcome-revision', 'verify', packet, '--request-sha256', pin], expected=2)
         run([cli, "workflows", "demo", "sarif-evidence", "--out", "sarif-learning"])
         for name, expected in (("empty-recorded-success", 0), ("suppressed-failure", 1),
                                ("failed-empty-run", 1), ("external-results", 1), ("mixed-duplicates", 1)):

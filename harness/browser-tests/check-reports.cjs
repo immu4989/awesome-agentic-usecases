@@ -71,6 +71,9 @@ const REPORTS = [
   'outcome-monitor/selective-review/review.html',
   'outcome-monitor/late-arrival/review.html',
   'outcome-monitor/reused-evidence/review.html',
+  'outcome-revision/changed-evidence/review.html',
+  'outcome-revision/later-arrivals/review.html',
+  'outcome-revision/offsetting-changes/review.html',
   'garak-review/complete-with-hit/review.html', 'garak-review/incomplete/review.html',
   'garak-review/changed-summary/review.html',
   'garak-compare/net-gain-new-hit/review.html',
@@ -201,6 +204,11 @@ async function main() {
       for (const width of [1280, 320]) {
         await page.setViewportSize({ width, height: 900 });
         await page.goto(allowedFile);
+        if (relative.startsWith('outcome-revision/')) {
+          assert.equal(await page.locator('h1').innerText(), 'Outcome history comparison');
+          assert.equal(await page.locator('h2#cutoffs').innerText(), 'Cutoff comparison');
+          assert.equal(await page.locator('h2#decisions').innerText(), 'Decision changes');
+        }
         await inspectStructure(page);
         keyboardScrolls += await exerciseKeyboard(page);
         await page.emulateMedia({ forcedColors: 'active' });
@@ -208,6 +216,7 @@ async function main() {
         assert.ok(parseFloat(await page.locator('.scroll').first().evaluate(el => getComputedStyle(el).outlineWidth)) >= 2);
         await page.emulateMedia({ forcedColors: 'none' });
         const screenshotName = {
+          'outcome-revision/changed-evidence/review.html': 'outcome-revision-changed-evidence',
           'outcome-monitor/late-arrival/review.html': 'outcome-monitor-late-arrival',
           'scrt-retest/omitted-defect/review.html': 'scrt-retest-omitted-defect',
           'service-index/complete-with-open-findings/review.html': 'service-complete-open-findings',

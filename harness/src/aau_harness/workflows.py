@@ -152,6 +152,12 @@ ENTRIES = (
            ['aau', 'outcome-monitor', 'demo'], 'See conditional whole-cohort ranges, delayed reviews, duplicate evidence and unlinked events.',
            'Recorded overturns are not authenticated errors. The reviewed fraction is not a population error estimate.',
            'harness/README.md#monitor-delayed-decisions-without-counting-missing-reviews-as-correct'),
+    _entry('outcome-revision', 'Did a new review ledger change what was recorded earlier?', 'monitoring retrospective changes backfill provenance',
+           'Two complete outcome-monitor packets for the same plan and a pinned comparison request.',
+           'Pin the shared plan, both ledger roles and a scheduled comparison cutoff independently of the packets.',
+           ['aau', 'outcome-revision', 'demo'], 'See changed evidence and offsetting decisions even when totals stay the same.',
+           'Changes can be legitimate corrections. Supplied times do not establish historical availability.',
+           'harness/README.md#compare-two-outcome-histories-without-erasing-earlier-warnings'),
     _entry('exposure-review', 'Do validation items repeat older examples or calibration families?', 'holdout split validation exposure leakage grader reuse',
            'Current and prior grader plans, an independently controlled history inventory and case-family declarations.',
            'Pin the exposure plan with the current and historical plan byte hashes. Preserve missing releases and unknown families.',
@@ -259,6 +265,8 @@ def _run_demo(identity, directory):
         from .exposure_demo import create_demo
     elif identity == 'outcome-monitor':
         from .outcome_demo import create_demo
+    elif identity == 'outcome-revision':
+        from .outcome_revision_demo import create_demo
     else:
         raise ValueError('workflow_demo_not_available')
     create_demo(directory)
