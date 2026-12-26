@@ -105,6 +105,8 @@ jobs:
           harness/browser-tests/node_modules/.bin/playwright install --with-deps chromium --only-shell
           python harness/tools/make_report_accessibility_fixtures.py --out "$RUNNER_TEMP/aau-report-fixtures"
           node harness/browser-tests/check-reports.cjs "$RUNNER_TEMP/aau-report-fixtures"
+          python -I -B docs/build_evaluator_workbook.py
+          node harness/browser-tests/check-workbook-preview.cjs docs/evaluator-workbook
           # These exact reports came from the no-index installation, not the editable checkout.
           node harness/browser-tests/check-reports.cjs "$RUNNER_TEMP/aau-kit-workflows" "$RUNNER_TEMP/aau-kit-keyboard" --profile kit-workflows
       - name: Replay offline rating worksheets from actual keyboard-driven browser downloads

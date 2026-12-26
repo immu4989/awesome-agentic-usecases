@@ -1,0 +1,135 @@
+"""Build a fixed synthetic Pages preview in a clean checkout; never publish a supplied folder."""
+
+import hashlib
+import io
+import json
+import os
+from pathlib import Path
+import re
+import subprocess
+import sys
+import tarfile
+from tempfile import TemporaryDirectory
+from zipfile import ZipFile
+
+
+ROOT = Path(__file__).resolve().parents[1]
+PACKAGE = 'harness/src/aau_harness'
+BUILDERS = ('docs/build_evaluator_workbook.py', 'docs/evaluator_workbook_archive.py')
+ARCHIVE = 'evaluator-start.zip'
+DEFAULT_REPO = 'immu4989/awesome-agentic-usecases'
+
+
+def _require(condition, message):
+    if not condition:
+        raise ValueError(message)
+
+
+def _source_revision(root, requested):
+    """Compare raw implementation bytes (including line endings) with the declared Git commit."""
+    def git(*args):
+        return subprocess.check_output(['git', *args], cwd=root)
+
+    revision = git('rev-parse', 'HEAD').decode().strip()
+    _require(re.fullmatch('[a-f0-9]{40}', revision) and requested == revision,
+             'workbook_revision_must_match_checkout')
+    tracked = set()
+    bundle = git('archive', '--format=tar', revision, '--', PACKAGE, *BUILDERS)
+    with tarfile.open(fileobj=io.BytesIO(bundle), mode='r:') as source:
+        for item in source:
+            if item.isdir():
+                continue
+            path = root / item.name
+            _require(item.isfile() and path.is_file() and not path.is_symlink()
+                     and source.extractfile(item).read() == path.read_bytes(),
+                     'workbook_source_does_not_match_commit')
+            tracked.add(item.name)
+    actual = {p.relative_to(root).as_posix() for p in (root / PACKAGE).rglob('*.py')}
+    _require(actual and actual | set(BUILDERS) == tracked, 'workbook_source_inventory_mismatch')
+    return revision
+
+
+def _preview(index, descriptor):
+    anchor = '</header>'
+    _require(index.count(anchor) == 1, 'workbook_index_template_changed')
+    size = (descriptor['zip_bytes'] + 1023) // 1024
+    revision = descriptor['source_commit']
+    url = descriptor['source_url']
+    panel = (
+        '<section class="example" style="padding:1rem 1.2rem" aria-labelledby="take-home">'
+        '<h2 id="take-home" style="margin-top:0">Read here or take it offline</h2>'
+        '<p>Start with any lesson below. No software installation is needed to read the reports.</p>'
+        f'<p><a class="example-link" download href="{ARCHIVE}">Download the complete workbook '
+        f'(ZIP, {size:,} KiB)</a> · <a href="SHA256SUMS">SHA-256 checksum</a> · '
+        '<a href="build.json">Build details</a></p>'
+        '<details><summary class="example-summary">How to verify the download</summary>'
+        '<p>Check the ZIP checksum before extraction. Keep the empty folders. The archive contains '
+        'synthetic examples and reports, not an installer. From the parent of the extracted folder, '
+        'use a separately trusted harness built from the '
+        f'<a href="{url}">source commit <code>{revision[:12]}</code> on GitHub</a> '
+        'with original LF line endings:</p>'
+        '<pre><code>aau workflows verify-workbook evaluator-start</code></pre>'
+        '<p>After verification, open <code>evaluator-start/index.html</code>. Run the example commands '
+        'from inside that folder. A same-site checksum detects transfer errors, not publisher identity. '
+        'Three examples return 0 and fifteen deliberately return 1.</p></details></section>')
+    return index.replace(anchor, anchor + panel)
+
+
+def _write(path, raw):
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with path.open('xb') as stream:
+        stream.write(raw)
+
+
+def build(destination, revision, repository=DEFAULT_REPO):
+    """No input directory or downloaded evidence: every example comes from the trusted generators."""
+    _require(re.fullmatch('[0-9a-f]{40}', revision) and
+             re.fullmatch(r'[A-Za-z0-9-]+/[A-Za-z0-9_][A-Za-z0-9._-]*', repository),
+             'invalid_workbook_source_reference')
+    _require(not destination.exists() and not destination.is_symlink(), 'new_preview_directory_required')
+    from aau_harness.evaluator_workbook import create_workbook
+    from evaluator_workbook_archive import write_archive
+
+    with TemporaryDirectory(prefix='aau-pages-workbook-') as scratch:
+        workbook = Path(scratch) / 'evaluator-start'
+        guide = create_workbook(workbook)
+        examples = [entry for lesson in guide['lessons'] for entry in lesson['examples']]
+        _require(sorted(e['exit_code'] for e in examples) == [0] * 3 + [1] * 15,
+                 'unexpected_native_outcome_census')
+        destination.mkdir()
+        archive = destination / ARCHIVE
+        checksum = write_archive(workbook, archive)
+        # Publish just the linked reports, read from the exact verified archive bytes.
+        with ZipFile(archive) as package:
+            manifest = package.read('evaluator-start/manifest.json')
+            index = package.read('evaluator-start/index.html').decode()
+            for entry in examples:
+                name = entry['report_path']
+                _require(re.fullmatch(r'[a-z-]+/[a-z-]+/review\.html', name)
+                         and index.count(f'href="{name}"') == 1, 'unexpected_workbook_link')
+                _write(destination / name, package.read('evaluator-start/' + name))
+        descriptor = {
+            'schema': 'aau-evaluator-workbook-preview/1.0', 'source_commit': revision,
+            'source_url': f'https://github.com/{repository}/commit/{revision}',
+            'zip_file': ARCHIVE, 'zip_bytes': archive.stat().st_size, 'zip_sha256': checksum,
+            'workbook_manifest_sha256': hashlib.sha256(manifest).hexdigest(),
+            'synthetic': True, 'evidence_acceptance': 'not_assessed',
+            'examples': len(examples), 'native_exit_counts': {'0': 3, '1': 15},
+            'boundary': 'Build identifiers, not independent authentication, approval or field results.',
+        }
+        _write(destination / 'index.html', _preview(index, descriptor).encode())
+        _write(destination / 'build.json', (json.dumps(descriptor, indent=2, sort_keys=True) + '\n').encode())
+        _write(destination / 'SHA256SUMS', f'{checksum}  {ARCHIVE}\n'.encode())
+        return descriptor
+
+
+def main():
+    _require(len(sys.argv) == 1, 'no_workbook_build_arguments_allowed')
+    revision = _source_revision(ROOT, os.environ.get('GITHUB_SHA'))
+    sys.path[:0] = [str(ROOT / 'harness/src'), str(ROOT / 'docs')]
+    result = build(ROOT / 'docs/evaluator-workbook', revision, os.environ.get('GITHUB_REPOSITORY', DEFAULT_REPO))
+    print(f"Built {result['examples']} synthetic reports from {revision}; ZIP SHA-256 {result['zip_sha256']}")
+
+
+if __name__ == '__main__':
+    main()

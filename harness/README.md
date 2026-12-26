@@ -149,7 +149,16 @@ This is an onboarding aid, not a complete agency evaluation process or independe
 
 ## Work through a verified offline evaluator workbook
 
-Use an approved current checkout or locally built wheel for one ordered learning session without
+[Browse the 18 synthetic reports or download the complete ZIP](https://immu4989.github.io/awesome-agentic-usecases/evaluator-workbook/).
+The online preview needs no account or installation. Its `build.json` records the producing
+commit, ZIP SHA-256, and workbook manifest SHA-256. Keep it outside the extracted folder.
+Check `SHA256SUMS` against the download before extraction; a same-site digest detects transfer
+errors, not authenticity. Review and approve the source independently. Use a harness built from
+that exact commit with LF source bytes, not just the same version number. Preserve empty folders
+when extracting: missing history is itself one of the lessons. Run the verification command below
+from the parent of `evaluator-start/` before opening transferred files. No installer is included.
+
+To generate your own copy, use an approved current checkout or locally built wheel without
 accounts, model credentials, agency data or a web server:
 
 ```bash

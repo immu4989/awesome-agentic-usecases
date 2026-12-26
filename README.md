@@ -31,7 +31,9 @@ question: **“how do I know it works?”**
 from mission definition to grader checks, reproducible evidence, lifecycle costs, and a bounded
 pilot. Start offline with synthetic data; no claim of agency adoption, compliance, or authorization.
 
-With a trusted current checkout or a matching local wheel, create the
+**[Read the evaluator workbook online or download the ZIP](https://immu4989.github.io/awesome-agentic-usecases/evaluator-workbook/).**
+See how a better average can hide worse results in both service channels. No installation is needed to read.
+With a trusted current checkout or a matching local wheel, create your own
 [offline evaluator workbook](harness/README.md#work-through-a-verified-offline-evaluator-workbook)
 with `aau workflows workbook --profile evaluator-start --out evaluator-start`, then run
 `aau workflows verify-workbook evaluator-start` before opening its local `index.html`.

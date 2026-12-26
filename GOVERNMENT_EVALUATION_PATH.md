@@ -21,7 +21,9 @@ It explains inputs, receiving controls and unresolved human decisions without in
 An explicit `aau workflows demo supplier-evidence --out NEW_DIRECTORY` builds synthetic learning
 material only; its native failures and unknowns remain visible, and its pins are not agency approvals.
 
-For a single guided first session, use the [offline evaluator workbook](harness/README.md#work-through-a-verified-offline-evaluator-workbook)
+For a single guided first session, [read all 18 synthetic examples without installing software](https://immu4989.github.io/awesome-agentic-usecases/evaluator-workbook/).
+For restricted networks, review the download and its matching source revision before transfer.
+You can also create the [offline evaluator workbook](harness/README.md#work-through-a-verified-offline-evaluator-workbook)
 from the trusted current installation:
 
 ```bash

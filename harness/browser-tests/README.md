@@ -45,6 +45,21 @@ declining fixed-mix results; missing-cell and masked-regression reports are also
 Narrow table images show the initial horizontal position; keyboard
 scrolling and reachability are exercised separately by the assertions.
 
+## Public workbook preview
+
+From a clean trusted checkout, build the same fixed synthetic preview as Pages. The builder
+checks the commit and exact harness source bytes, and requires a new `docs/evaluator-workbook/`
+directory. This is generated output; do not commit the generated files.
+
+```bash
+GITHUB_SHA="$(git rev-parse HEAD)" python3 -I -B docs/build_evaluator_workbook.py
+node harness/browser-tests/check-workbook-preview.cjs docs/evaluator-workbook
+```
+
+The read-only Pages build regenerates the workbook before upload. A separate deployment job
+depends on that build; full CI and browser checks are separate from deployment. The local
+Chromium preview test does not assess screen-reader behavior or establish conformance.
+
 ## Offline-kit workflow profile
 
 For trusted synthetic workflow output produced by the installed offline kit, use the closed
