@@ -331,6 +331,62 @@ def smoke(wheel: Path) -> None:
         pin = hashlib.sha256((packet / 'plan.json').read_bytes()).hexdigest()
         (packet / 'history').rmdir()
         run([cli, 'exposure-review', 'verify', packet, '--plan-sha256', pin], expected=2)
+        run([cli, 'grader-exposure', 'demo', '--out', 'grader-exposure-demo'])
+        exposure_strata = {}
+        for name, planned, numerator, denominator, false_passes, assisted in (
+                ('complete-separated', 8, 8, 8, 0, 2), ('selective-exclusion', 6, 4, 4, 0, 0),
+                ('exposed-correct', 6, 2, 4, 2, 2), ('missing-history', 0, 0, 0, 0, 0),
+                ('unknown-family', 7, 4, 5, 1, 1), ('reordered-plan', 6, 4, 4, 0, 0)):
+            packet = root / 'grader-exposure-demo' / name
+            exposure_pin = hashlib.sha256((packet / 'exposure/plan.json').read_bytes()).hexdigest()
+            judgments_pin = hashlib.sha256((packet / 'grader/judgments.json').read_bytes()).hexdigest()
+            pins = ['--exposure-plan-sha256', exposure_pin, '--judgments-sha256', judgments_pin]
+            expected = int(name != 'complete-separated')
+            run([cli, 'grader-exposure', 'verify', packet, *pins], expected=expected)
+            report = json.loads((packet / 'report.json').read_bytes())
+            native = json.loads((packet / 'grader/report.json').read_bytes())
+            strata = report['strata']
+            exposure_strata[name] = strata
+            overall = next(s for s in strata['no_declared_overlap'] if s['group_id'] == 'overall')
+            group = next(s for s in strata['no_declared_overlap'] if s['group_id'] == 'assisted-channel')
+            ratio = overall['agreement_on_paired_decisions']
+            if (report['exit_code'] != expected or report['exposure_exit_code'] != expected
+                    or report['grader_review_required'] is not bool(native['review_item_count'])
+                    or report['holdout_independence'] != 'not_assessed'
+                    or strata['all'] != [s for s in native['scopes'] if s['split'] == 'validation']
+                    or overall['planned_items'] != planned or overall['false_passes'] != false_passes
+                    or group['planned_items'] != assisted
+                    or ratio != {'numerator': numerator, 'denominator': denominator,
+                                 'value': numerator / denominator if denominator else None}):
+                raise RuntimeError(f'installed exposure strata lost errors, exclusions or coverage: {name}')
+            counts = [next(s for s in strata[key] if s['group_id'] == 'overall')['planned_items']
+                      for key in ('known_overlap', 'unknown', 'no_declared_overlap')]
+            if sum(counts) != 8 or name == 'missing-history' and counts != [0, 8, 0]:
+                raise RuntimeError('installed exposure strata dropped unknown validation items')
+        if exposure_strata['reordered-plan'] != exposure_strata['selective-exclusion']:
+            raise RuntimeError('installed exposure join depends on unrelated row positions')
+        packet = root / 'grader-exposure-demo/complete-separated'
+        pins = ['--exposure-plan-sha256', hashlib.sha256((packet / 'exposure/plan.json').read_bytes()).hexdigest(),
+                '--judgments-sha256', hashlib.sha256((packet / 'grader/judgments.json').read_bytes()).hexdigest()]
+        exposure_copy = root / 'grader-exposure-copy'
+        command = [cli, 'grader-exposure', 'create', packet / 'exposure', packet / 'grader']
+        for index in (1, 3):
+            wrong = pins.copy()
+            wrong[index] = '0' * 64
+            run([cli, 'grader-exposure', 'verify', packet, *wrong], expected=2)
+            run([*command, *wrong, '--out', exposure_copy], expected=2)
+        run([*command, *pins, '--out', exposure_copy])
+        run([cli, 'grader-exposure', 'verify', exposure_copy, *pins])
+        if (exposure_copy / 'report.json').read_bytes() != (packet / 'report.json').read_bytes():
+            raise RuntimeError('installed grader exposure create changed deterministic replay')
+        run([*command, *pins, '--out', exposure_copy], expected=2)
+        with (exposure_copy / 'grader/judgments.json').open('ab') as stream:
+            stream.write(b' ')
+        run([cli, 'grader-exposure', 'verify', exposure_copy, *pins], expected=2)
+        report = json.loads((packet / 'report.json').read_bytes())
+        report['holdout_independence'] = 'verified'
+        (packet / 'report.json').write_text(json.dumps(report, indent=2) + '\n', encoding='utf-8')
+        run([cli, 'grader-exposure', 'verify', packet, *pins], expected=2)
         run([cli, 'workflows', 'demo', 'outcome-monitor', '--out', 'outcome-learning'])
         outcome_names = ('complete', 'selective-review', 'late-arrival', 'conflicting',
                          'reused-evidence', 'wrong-decision', 'no-reviews')

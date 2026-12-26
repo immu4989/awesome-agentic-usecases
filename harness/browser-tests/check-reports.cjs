@@ -68,6 +68,9 @@ const REPORTS = [
   'exposure-review/separated/review.html',
   'exposure-review/related-variant/review.html',
   'exposure-review/missing-history/review.html',
+  'grader-exposure/selective-exclusion/review.html',
+  'grader-exposure/missing-history/review.html',
+  'grader-exposure/exposed-correct/review.html',
   'outcome-monitor/selective-review/review.html',
   'outcome-monitor/late-arrival/review.html',
   'outcome-monitor/reused-evidence/review.html',
@@ -204,6 +207,11 @@ async function main() {
       for (const width of [1280, 320]) {
         await page.setViewportSize({ width, height: 900 });
         await page.goto(allowedFile);
+        if (relative.startsWith('grader-exposure/')) {
+          assert.equal(await page.locator('h1').innerText(), 'Grader agreement by exposure');
+          assert.equal(await page.locator('h2#groups').innerText(), 'Validation groups');
+          assert.equal(await page.locator('h2#items').innerText(), 'Item coverage');
+        }
         if (relative.startsWith('outcome-revision/')) {
           assert.equal(await page.locator('h1').innerText(), 'Outcome history comparison');
           assert.equal(await page.locator('h2#cutoffs').innerText(), 'Cutoff comparison');
@@ -216,6 +224,7 @@ async function main() {
         assert.ok(parseFloat(await page.locator('.scroll').first().evaluate(el => getComputedStyle(el).outlineWidth)) >= 2);
         await page.emulateMedia({ forcedColors: 'none' });
         const screenshotName = {
+          'grader-exposure/selective-exclusion/review.html': 'grader-exposure-selective-exclusion',
           'outcome-revision/changed-evidence/review.html': 'outcome-revision-changed-evidence',
           'outcome-monitor/late-arrival/review.html': 'outcome-monitor-late-arrival',
           'scrt-retest/omitted-defect/review.html': 'scrt-retest-omitted-defect',

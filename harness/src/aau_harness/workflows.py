@@ -158,6 +158,12 @@ ENTRIES = (
            ['aau', 'outcome-revision', 'demo'], 'See changed evidence and offsetting decisions even when totals stay the same.',
            'Changes can be legitimate corrections. Supplied times do not establish historical availability.',
            'harness/README.md#compare-two-outcome-histories-without-erasing-earlier-warnings'),
+    _entry('grader-exposure', 'Does grader agreement change when exposed or unknown cases disappear?', 'holdout exposure validation grader subgroup sensitivity',
+           'A complete exposure review and grader audit for the exact same current plan.',
+           'Independently pin the exposure plan and judgments. Freeze family rules before examining labels.',
+           ['aau', 'grader-exposure', 'demo'], 'Compare all cases with known overlap, unknown exposure and no declared overlap, including empty groups.',
+           'Removing false passes does not fix them. A retrospective subset is not an untouched holdout.',
+           'harness/README.md#audit-grader-agreement-without-hiding-exposed-or-unknown-cases'),
     _entry('exposure-review', 'Do validation items repeat older examples or calibration families?', 'holdout split validation exposure leakage grader reuse',
            'Current and prior grader plans, an independently controlled history inventory and case-family declarations.',
            'Pin the exposure plan with the current and historical plan byte hashes. Preserve missing releases and unknown families.',
@@ -263,6 +269,8 @@ def _run_demo(identity, directory):
         from .scrt_retest_demo import create_demo
     elif identity == 'exposure-review':
         from .exposure_demo import create_demo
+    elif identity == 'grader-exposure':
+        from .grader_exposure_demo import create_demo
     elif identity == 'outcome-monitor':
         from .outcome_demo import create_demo
     elif identity == 'outcome-revision':

@@ -4854,6 +4854,81 @@ packet, including the history directory even when empty. Missing inventories, un
 unseen fingerprints, an absent calibration or validation split, and overlap require review.
 An exit of zero cannot establish that a model never saw an example or that a holdout was protected.
 
+### Audit grader agreement without hiding exposed or unknown cases
+
+`aau grader-exposure` joins a complete exposure-review packet to a complete grader-review packet.
+It keeps the original validation census and shows fixed exposure strata alongside it. It never
+rewrites the grader plan, removes judgments or decides which subset should be used for acceptance.
+
+Use the current trusted checkout/local wheel; the six synthetic examples require no model calls:
+
+```bash
+aau grader-exposure demo --out /tmp/grader-exposure-examples
+aau grader-exposure create exposure-packet grader-packet \
+  --exposure-plan-sha256 "$APPROVED_EXPOSURE_PLAN_SHA256" \
+  --judgments-sha256 "$RETAINED_JUDGMENTS_SHA256" --out stratified-packet
+aau grader-exposure verify stratified-packet \
+  --exposure-plan-sha256 "$APPROVED_EXPOSURE_PLAN_SHA256" \
+  --judgments-sha256 "$RETAINED_JUDGMENTS_SHA256"
+```
+
+Before inspecting scores, independently review the historical inventory, family assignments and
+current validation partition. Keep their rationale and access history separately; do not tune family
+labels after seeing grader errors. Retain the exact exposure-plan byte pin through your controlled
+process, plus a separate pin for the specific native `judgments.json` bytes—not its report or manifest.
+The second control prevents another valid grading from silently replacing the recording under review.
+
+Both complete native packets must replay. `exposure/current.json` must equal `grader/plan.json`
+byte-for-byte; the exposure plan pins that shared plan, which in turn pins the reference labels.
+Matching item names alone is insufficient. Exposure ordinals refer to the original plan order;
+the join resolves them through the shared plan rather than zipping them to sorted grader observations.
+Reordered plans therefore cannot move a false pass to another item's exposure stratum.
+
+`rows` retains each validation item's original `ordinal` and `stratum`. `strata` contains:
+
+- `all`: the complete original validation population, never an exposure-filtered replacement.
+- `known_overlap`: an exact historical fingerprint, a declared historical family relation or a
+  current calibration-family relation is known. Multiple witnesses do not multiply an item.
+- `unknown`: no positive overlap is known, but required history or calibration is missing, a historical or
+  calibration family is unknown, or this validation item's family is missing.
+- `no_declared_overlap`: no overlap was found with applicable history and family coverage present;
+  this is not an independently validated, secret or contamination-free holdout.
+
+Known overlap remains known despite additional coverage gaps. A missing family on one validation
+item affects that row only; unknown historical/calibration families can affect every unmatched row.
+No calibration items adds `no_calibration_items`: unmatched validation rows remain `unknown`,
+while rows with positive overlap witnesses remain `known_overlap`.
+The three specific strata partition `all`. Each retains the native validation matrices, coverage
+denominators and reference-resolution ranges per criterion and declared group, including `overall`.
+Empty groups remain visible with undefined ratios. Groups may overlap and must never be pooled.
+Calibration is not mixed into these validation summaries; its full native audit remains retained.
+
+In `selective-exclusion`, the full audit has **4/6 agreement on decided validation pairs** and two
+assisted-channel false passes. Both failures have declared exposure. The no-declared-overlap stratum
+then shows **4/4**, but contains only six planned items, two unresolved references and **zero assisted
+cases**. The errors moved to `known_overlap`; neither was corrected. `reordered-plan` gives the same
+result despite reversing the source item order. Inspect coverage and each group before citing a ratio.
+
+`exposed-correct` instead exposes two correctly graded cases: agreement goes from 4/6 to 2/4 while
+both false passes remain. `missing-history` leaves all eight validation items exposure-unknown;
+`unknown-family` keeps one false pass unknown rather than dropping it. Only `complete-separated`
+has combined exit 0, using separately constructed resolved labels and matching judgments.
+
+The report preserves native `exposure_exit_code`. `grader_review_required` is true when the original
+grader's `review_item_count` is nonzero, **including calibration findings**; native grader replay
+itself is not a performance pass/fail gate. Combined exit **1** means either review flag remains;
+**0** means neither was reported, not certification; **2** rejects invalid inputs, pins, output or replay.
+Keep `review.html`, `report.json` and complete originals under `exposure/` and `grader/` together.
+
+[NIST AITE](https://pages.nist.gov/ai-technology-evaluation/) uses blind, sequestered evaluation data;
+this retrospective join does not provide that protection. [scikit-learn's grouped-data guidance](https://scikit-learn.org/stable/modules/cross_validation.html#cross-validation-iterators-for-grouped-data)
+explains why dependent examples need group-aware separation. Our declared-family strata are a review
+aid, not that cross-validation procedure or an endorsement by either source. Pins cannot authenticate
+prospective planning, reviewer authority, label truth, model access or training contamination. Missing
+judgments, abstentions and unresolved references remain explicit; no population inference or approval
+follows. No grader, model, network or supplied code runs. Full IDs, labels and hashes remain sensitive:
+keep the packet private unless disclosure is authorized; it is not anonymized or cleared for sharing.
+
 ### Audit the grader before trusting its scores
 
 An automated judge can accept an unsafe action, reject a legitimate solution, or produce a
