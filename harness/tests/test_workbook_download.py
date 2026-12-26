@@ -70,6 +70,31 @@ def test_published_download_receipt_ignores_sidecar_claims_and_creates_nothing(p
     assert before == {p.name: p.read_bytes() for p in tmp_path.iterdir()}
 
 
+def test_json_receipt_binds_verified_bytes_without_paths_and_rejection_is_silent(published, tmp_path, capsys):
+    delivered = tmp_path / 'private-submitted-filename.zip'
+    delivered.write_bytes(published)
+    args = ['workflows', 'verify-workbook-archive', str(delivered), '--json']
+    with zipfile.ZipFile(BytesIO(published)) as trusted:
+        manifest_pin = sha256(trusted.read('evaluator-start/manifest.json')).hexdigest()
+    assert main(args) == 0
+    captured = capsys.readouterr()
+    assert captured.err == ''
+    assert json.loads(captured.out) == {
+        'format': 'aau-workbook-archive-receipt/1.0',
+        'archive_sha256': sha256(published).hexdigest(), 'archive_bytes': len(published),
+        'workbook_manifest_sha256': manifest_pin, 'profile': 'evaluator-start', 'examples': 18,
+        'native_exit_counts': {'0': 3, '1': 15}, 'evidence_acceptance': 'not_assessed',
+        'publisher_authentication': 'not_assessed', 'synthetic': True,
+    }
+    assert str(tmp_path) not in captured.out and delivered.name not in captured.out
+    assert delivered.read_bytes() == published and list(tmp_path.iterdir()) == [delivered]
+    delivered.write_bytes(b'private-submitted-value-not-a-zip')
+    assert main(args) == 2
+    captured = capsys.readouterr()
+    assert captured.out == ''
+    assert 'private-submitted' not in captured.err and str(tmp_path) not in captured.err
+
+
 def rewrite(published, defect):
     # Only parse our trusted fixture to construct explicit hostile deliveries; never extract it.
     with zipfile.ZipFile(BytesIO(published)) as original:

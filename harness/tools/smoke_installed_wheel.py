@@ -186,6 +186,15 @@ def smoke(wheel: Path, *, workbook_archive=None, workbook_sha256=None) -> None:
             result = run(command)
             if '18 synthetic examples' not in result or '15 with review flags' not in result:
                 raise RuntimeError('installed pre-extraction review lost the adverse example count')
+            receipt_stdout = run([*command, '--json'])
+            receipt = json.loads(receipt_stdout)
+            if (receipt['archive_sha256'] != hashlib.sha256(raw).hexdigest()
+                    or receipt['archive_bytes'] != len(raw) or receipt['profile'] != 'evaluator-start'
+                    or receipt['native_exit_counts'] != {'0': 3, '1': 15}
+                    or receipt['evidence_acceptance'] != 'not_assessed'
+                    or receipt['publisher_authentication'] != 'not_assessed'
+                    or received.name in receipt_stdout or str(received) in receipt_stdout):
+                raise RuntimeError('installed archive JSON receipt lost byte binding or non-acceptance boundaries')
             if received.read_bytes() != raw or (root / 'evaluator-start').exists():
                 raise RuntimeError('archive verification modified or extracted the download')
             received.write_bytes(raw[:-1] + bytes([raw[-1] ^ 1]))

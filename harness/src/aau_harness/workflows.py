@@ -348,13 +348,18 @@ def main(argv=None):
     verify.add_argument('directory', type=Path)
     download = commands.add_parser('verify-workbook-archive', help='compare a fixed workbook ZIP before extraction')
     download.add_argument('archive', type=Path)
+    download.add_argument('--json', action='store_true', help='emit an aggregate, path-free receipt on a match')
     args = parser.parse_args(argv)
     try:
         if args.command == 'verify-workbook-archive':
             from .workbook_archive import verify_archive
-            verify_archive(args.archive)
-            print('Archive matches: 18 synthetic examples, 15 with review flags. '
-                  'No extraction. Not evidence approval or publisher authentication.')
+            receipt = verify_archive(args.archive)
+            if args.json:
+                print(json.dumps(receipt, indent=2, sort_keys=True))
+            else:
+                print(f"Archive matches: {receipt['examples']} synthetic examples, "
+                      f"{receipt['native_exit_counts']['1']} with review flags. "
+                      "No extraction. Not evidence approval or publisher authentication.")
             return 0
         if args.command in ('workbook', 'verify-workbook'):
             from .evaluator_workbook import create_workbook, verify_workbook

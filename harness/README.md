@@ -161,6 +161,12 @@ aau workflows verify-workbook-archive evaluator-start.zip
 aau workflows verify-workbook evaluator-start
 ```
 
+Optionally run `aau workflows verify-workbook-archive evaluator-start.zip --json` for a fixed aggregate receipt.
+Its `format` is `aau-workbook-archive-receipt/1.0`; it records exact archive size/SHA-256,
+manifest SHA-256, profile and 18 examples (3 clean, 15 flagged), without submitted paths or sidecars.
+Rejected deliveries emit no stdout. Neither approval nor publisher authentication is established.
+Retain the original ZIP: saved JSON is not a signature or a substitute for the original.
+
 The first command reads at most 64,000,000 bytes from a regular file, rebuilds the fixed
 synthetic examples locally and compares the entire canonical ZIP. It never parses member names
 or extracts the received ZIP. It ignores sidecars; replacing the ZIP and its checksum cannot

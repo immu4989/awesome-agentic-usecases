@@ -1,5 +1,7 @@
 """Reproduce the fixed teaching ZIP; never parse or extract the incoming archive."""
 
+from collections import Counter
+from hashlib import sha256
 from io import BytesIO
 import os
 from pathlib import Path
@@ -67,4 +69,15 @@ def verify_archive(path: Path):
     for packet, folders in packets.items():
         directories.update(f'{packet}/{name}' for name in folders)
     _require(received == canonical_bytes(files, directories))
-    return workbook
+    # Use the same captured archive and exact regenerated manifest, not a second
+    # read of a possibly changed input or a digest from a supplied sidecar.
+    counts = Counter(str(example['exit_code']) for lesson in workbook['lessons']
+                     for example in lesson['examples'])
+    return {
+        'format': 'aau-workbook-archive-receipt/1.0',
+        'profile': workbook['profile'], 'synthetic': True,
+        'archive_sha256': sha256(received).hexdigest(), 'archive_bytes': len(received),
+        'workbook_manifest_sha256': sha256(files['manifest.json']).hexdigest(),
+        'examples': sum(counts.values()), 'native_exit_counts': dict(counts),
+        'evidence_acceptance': 'not_assessed', 'publisher_authentication': 'not_assessed',
+    }
