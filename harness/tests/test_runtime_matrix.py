@@ -35,6 +35,11 @@ def test_audit_precedes_actual_fresh_installed_workflows():
     prepare = next(i for i, cmd in enumerate(commands) if 'pip download' in cmd)
     optional = next(i for i, cmd in enumerate(commands) if 'smoke_openacr_wheel.py' in cmd)
     assert audit < core < kit < prepare < optional
+    build_zip = commands.index('python -I -B docs/build_evaluator_workbook.py')
+    assert audit < build_zip < core
+    assert '--workbook-archive docs/evaluator-workbook/evaluator-start.zip' in commands[core]
+    reference = commands[core].split('--workbook-sha256 ', 1)[1].strip()
+    assert len(reference) == 64 and set(reference) <= set('0123456789abcdef')
     # build 1.3.0's argparse color workaround fails on Python 3.15 before building.
     assert 'build==1.6.1' in commands[audit]
     assert '--require-hashes' in commands[prepare] and '--only-binary=:all:' in commands[prepare]

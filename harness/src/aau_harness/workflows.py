@@ -346,8 +346,16 @@ def main(argv=None):
     workbook.add_argument('--out', type=Path, required=True)
     verify = commands.add_parser('verify-workbook', help='regenerate and compare the full evaluator workbook')
     verify.add_argument('directory', type=Path)
+    download = commands.add_parser('verify-workbook-archive', help='compare a fixed workbook ZIP before extraction')
+    download.add_argument('archive', type=Path)
     args = parser.parse_args(argv)
     try:
+        if args.command == 'verify-workbook-archive':
+            from .workbook_archive import verify_archive
+            verify_archive(args.archive)
+            print('Archive matches: 18 synthetic examples, 15 with review flags. '
+                  'No extraction. Not evidence approval or publisher authentication.')
+            return 0
         if args.command in ('workbook', 'verify-workbook'):
             from .evaluator_workbook import create_workbook, verify_workbook
             if args.command == 'workbook':

@@ -15,7 +15,9 @@ import venv
 from xml.etree import ElementTree as ET
 
 
-def smoke(wheel: Path) -> None:
+def smoke(wheel: Path, *, workbook_archive=None, workbook_sha256=None) -> None:
+    if (workbook_archive is None) != (workbook_sha256 is None):
+        raise ValueError('supply the workbook archive and independent reference digest together')
     if sys.version_info < (3, 11):
         raise ValueError("this no-dependency wheel smoke requires Python 3.11+; it is not the minimum-version test")
     wheel = wheel.resolve(strict=True)
@@ -170,6 +172,24 @@ def smoke(wheel: Path) -> None:
         run([cli, 'workflows', 'workbook', '--profile', 'evaluator-start', '--out', 'evaluator-workbook'])
         workbook_root = root / 'evaluator-workbook'
         run([cli, 'workflows', 'verify-workbook', workbook_root])
+        if workbook_archive is not None:
+            # A local round trip alone would miss a platform-specific source or ZIP byte change.
+            if (workbook_archive.is_symlink() or not workbook_archive.is_file()
+                    or not 0 < workbook_archive.stat().st_size <= 64_000_000):
+                raise ValueError('expected a bounded regular synthetic workbook ZIP')
+            raw = workbook_archive.read_bytes()
+            if hashlib.sha256(raw).hexdigest() != workbook_sha256:
+                raise RuntimeError('generated ZIP differs from the reviewed cross-platform reference')
+            received = root / 'evaluator-start.zip'
+            received.write_bytes(raw)
+            command = [cli, 'workflows', 'verify-workbook-archive', received]
+            result = run(command)
+            if '18 synthetic examples' not in result or '15 with review flags' not in result:
+                raise RuntimeError('installed pre-extraction review lost the adverse example count')
+            if received.read_bytes() != raw or (root / 'evaluator-start').exists():
+                raise RuntimeError('archive verification modified or extracted the download')
+            received.write_bytes(raw[:-1] + bytes([raw[-1] ^ 1]))
+            run(command, expected=2)
         run([cli, 'workflows', 'workbook', '--profile', 'evaluator-start', '--out', workbook_root], expected=2)
         workbook = json.loads((workbook_root / 'workbook.json').read_bytes())
         families = ['outcome-revision', 'grader-exposure', 'case-mix']
@@ -1672,9 +1692,11 @@ write_json(responses, Path('service-responses.json'))
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("wheel", type=Path)
+    parser.add_argument("--workbook-archive", type=Path)
+    parser.add_argument("--workbook-sha256")
     args = parser.parse_args()
     try:
-        smoke(args.wheel)
+        smoke(args.wheel, workbook_archive=args.workbook_archive, workbook_sha256=args.workbook_sha256)
     except (OSError, ValueError, RuntimeError, subprocess.TimeoutExpired) as exc:
         print(f"error: {exc}", file=sys.stderr)
         return 1

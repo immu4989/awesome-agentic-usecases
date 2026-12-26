@@ -152,11 +152,30 @@ This is an onboarding aid, not a complete agency evaluation process or independe
 [Browse the 18 synthetic reports or download the complete ZIP](https://immu4989.github.io/awesome-agentic-usecases/evaluator-workbook/).
 The online preview needs no account or installation. Its `build.json` records the producing
 commit, ZIP SHA-256, and workbook manifest SHA-256. Keep it outside the extracted folder.
-Check `SHA256SUMS` against the download before extraction; a same-site digest detects transfer
-errors, not authenticity. Review and approve the source independently. Use a harness built from
-that exact commit with LF source bytes, not just the same version number. Preserve empty folders
-when extracting: missing history is itself one of the lessons. Run the verification command below
-from the parent of `evaluator-start/` before opening transferred files. No installer is included.
+Before opening or extracting anything, use a separately trusted harness built from that exact
+commit with LF source bytes, not just the same version number. No installer is included.
+
+```bash
+aau workflows verify-workbook-archive evaluator-start.zip
+# Only after a match, extract with your approved tool, preserving empty folders.
+aau workflows verify-workbook evaluator-start
+```
+
+The first command reads at most 64,000,000 bytes from a regular file, rebuilds the fixed
+synthetic examples locally and compares the entire canonical ZIP. It never parses member names
+or extracts the received ZIP. It ignores sidecars; replacing the ZIP and its checksum cannot
+make altered bytes match independent regeneration. Exit 0 means an exact match, not successful
+native findings, publisher authentication or approval. Exit 2 means stop: check the revision,
+source bytes and transfer. Even a benign re-compression or a changed timestamp will differ.
+The second command checks the extracted directory including the intentionally empty history
+folder. Use an immutable copy between checks. A same-site `SHA256SUMS` alone checks transfer
+integrity, not authenticity.
+
+The installed-runtime jobs each rebuild from the tested checkout and compare with one reviewed
+ZIP digest in [CI](../.github/workflows/ci.yml), then require a one-byte change to fail. This
+checks agreement with a shared byte reference, not a live download in every job. When deliberately
+changing the examples, review the extracted evidence and regeneration diff before updating
+`--workbook-sha256`; do not substitute a digest computed inside the job.
 
 To generate your own copy, use an approved current checkout or locally built wheel without
 accounts, model credentials, agency data or a web server:

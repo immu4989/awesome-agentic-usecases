@@ -642,8 +642,14 @@ jobs:
           python -m pip install build==1.6.1 setuptools==80.9.0
           python -m build --no-isolation --outdir harness/platform-dist harness
           python harness/tools/audit_package_contents.py harness/platform-dist/aau_harness-*.tar.gz harness/platform-dist/aau_harness-*.whl --out harness/platform-audit.json
+      - name: Rebuild the Pages workbook from the exact tested revision
+        run: python -I -B docs/build_evaluator_workbook.py
       - name: Exercise installed core workflows outside the checkout without package-index access
-        run: python harness/tools/smoke_installed_wheel.py harness/platform-dist/aau_harness-*.whl
+        # One reviewed ZIP digest across all platforms; never derive this from the current test run.
+        run: |
+          python harness/tools/smoke_installed_wheel.py harness/platform-dist/aau_harness-*.whl \
+            --workbook-archive docs/evaluator-workbook/evaluator-start.zip \
+            --workbook-sha256 60c816aedb8c7f289607a17730ad44da277d4b1077473d9f3bf94d23688bcf6c
       - name: Exercise the complete offline kit and installed-source comparison
         run: python harness/tools/smoke_offline_kit.py harness/platform-dist/aau_harness-*.tar.gz harness/platform-dist/aau_harness-*.whl
       - name: Prepare the approved optional parser separately

@@ -23,6 +23,8 @@ material only; its native failures and unknowns remain visible, and its pins are
 
 For a single guided first session, [read all 18 synthetic examples without installing software](https://immu4989.github.io/awesome-agentic-usecases/evaluator-workbook/).
 For restricted networks, review the download and its matching source revision before transfer.
+With a trusted build of that revision, run `aau workflows verify-workbook-archive evaluator-start.zip`
+before extraction. A match is exact reproduction of synthetic material, not publisher authentication.
 You can also create the [offline evaluator workbook](harness/README.md#work-through-a-verified-offline-evaluator-workbook)
 from the trusted current installation:
 

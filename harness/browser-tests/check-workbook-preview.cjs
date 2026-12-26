@@ -15,7 +15,9 @@ const REPORTS = Object.entries(LESSONS).flatMap(([family, variants]) => variants
 const TITLES = {'outcome-revision': 'Outcome history comparison', 'grader-exposure': 'Grader agreement by exposure',
   'case-mix': 'Fixed case-mix comparison'};
 const DOWNLOADS = ['evaluator-start.zip', 'SHA256SUMS', 'build.json'];
-const COMMIT = /^https:\/\/github\.com\/[A-Za-z0-9][A-Za-z0-9-]*\/[A-Za-z0-9][A-Za-z0-9_.-]*\/commit\/([a-f0-9]{40})$/;
+const COMMIT = /^https:\/\/github\.com\/[A-Za-z0-9][A-Za-z0-9-]*\/[A-Za-z0-9_][A-Za-z0-9_.-]*\/commit\/([a-f0-9]{40})$/;
+const VERIFY_COMMANDS = ['aau workflows verify-workbook-archive evaluator-start.zip',
+  'aau workflows verify-workbook evaluator-start'];
 
 async function structure(page, title) {
   assert.equal(await page.locator('h1').count(), 1);
@@ -63,6 +65,22 @@ async function keyboard(page) {
   assert.equal(await page.locator('details.example').count(), 15);
   assert.equal(await page.locator('summary').filter({hasText: /^How to verify the download$/}).count(), 1);
   await openDisclosures(page);
+  for (const command of VERIFY_COMMANDS) {
+    const code = page.locator('pre code').filter({hasText: command});
+    assert.equal(await code.count(), 1, 'missing or repeated verification command');
+    assert.equal(await code.innerText(), command, 'verification command is not exact');
+    assert.ok(await code.isVisible(), 'verification command is hidden');
+    assert.ok(await code.evaluate(el => {
+      for (let node = el; node; node = node.parentElement) {
+        if (getComputedStyle(node).userSelect === 'none') return false;
+      }
+      const selection = getSelection(), range = document.createRange();
+      range.selectNodeContents(el); selection.removeAllRanges(); selection.addRange(range);
+      const selected = selection.toString() === el.textContent;
+      selection.removeAllRanges();
+      return selected;
+    }), 'verification command cannot be selected');
+  }
   const selector = 'a[href],summary,[tabindex="0"]';
   const count = await page.locator(selector).count(), reached = new Set();
   for (let i = 0; i < count + 4; i++) {
