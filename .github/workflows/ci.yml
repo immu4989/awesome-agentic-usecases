@@ -601,6 +601,23 @@ jobs:
           python -m build --no-isolation --outdir "$RUNNER_TEMP/artifact-dist" harness
           python harness/tools/audit_package_contents.py "$RUNNER_TEMP"/artifact-dist/aau_harness-*.tar.gz "$RUNNER_TEMP"/artifact-dist/aau_harness-*.whl --out "$RUNNER_TEMP/artifact-package-audit.json"
           python harness/tools/smoke_artifact_wheel.py "$RUNNER_TEMP"/artifact-dist/aau_harness-*.whl --cosign "$RUNNER_TEMP/artifact-tools/cosign-linux-amd64"
+      - name: Require the native test cases skipped by the general harness job
+        run: |
+          python -m pip install -e 'harness[dev]'
+          AAU_COSIGN="$RUNNER_TEMP/artifact-tools/cosign-linux-amd64" python -m pytest -q \
+            harness/tests/test_artifact_verifier.py::test_actual_pinned_native_verifier \
+            harness/tests/test_artifact_review.py::test_saved_native_signatures_preserve_receiving_mismatches \
+            harness/tests/test_artifact_review.py::test_native_cli_routes_create_and_replay_exact_packet \
+            --junitxml="$RUNNER_TEMP/native-receiving.xml"
+          python - "$RUNNER_TEMP/native-receiving.xml" <<'PY'
+          import sys
+          from xml.etree import ElementTree
+
+          cases = ElementTree.parse(sys.argv[1]).findall('.//testcase')
+          if len(cases) < 13 or any(case.find('skipped') is not None for case in cases):
+              raise SystemExit('Native receiving coverage incomplete or skipped')
+          print(f'{len(cases)} native receiving cases executed with the prepared verifier')
+          PY
       - name: Native verification did not rewrite the reviewed public fixtures
         run: git diff --exit-code harness/compatibility/artifact harness/tests/fixtures/artifact
 

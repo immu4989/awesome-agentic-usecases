@@ -7768,6 +7768,10 @@ It separately compares the artifact/key byte hashes, declared builder ID, build 
 external parameters with an independently pinned receiving plan. A correctly signed
 unexpected build remains a mismatch; a familiar filename never substitutes for a digest.
 
+The general harness job does not provision Cosign. The separate **Native signed artifact
+receiving** job runs the verifier, receiver and CLI tests with its prepared binary. It rejects
+skipped cases or fewer than 13 results in that group.
+
 This optional profile supports macOS ARM64 and Linux AMD64. It adds no Python runtime
 dependency and never downloads a tool during review. From a trusted checkout, prepare the
 tool on an approved networked machine, then transfer the complete preparation directory
