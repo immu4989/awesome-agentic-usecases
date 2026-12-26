@@ -4680,6 +4680,30 @@ criteria, and repeats cannot exceed 10,000. Nested plans retain their 500-case, 
 is exact and flat; extra files, directories, and symlinks fail verification. Nothing is executed,
 uploaded, sanitized, or approved for disclosure. Keep raw labels and identifiers private unless authorized.
 
+### Check validation exposure before interpreting grader results
+
+Has a validation case already appeared in a public release, a development inventory or a
+previous evaluation? A new ID can hide a reused example, and distinct files can be variants
+of one scenario. Review the split before interpreting the grader's results:
+
+```bash
+aau workflows show exposure-review
+aau exposure-review demo --out /tmp/exposure-examples
+```
+
+Compare `separated/review.html` with `renamed-copy/review.html`, `related-variant/review.html`
+and `missing-history/review.html`. The demo guide lists exact replay commands. Each earlier use
+is retained, but each validation item contributes at most once to each count. The counts can
+overlap: an exact copy in one release and a related variant in another produce two flags for
+one item. Group numbers are local to the report. A missing family is unknown, never a new group.
+
+For your own data, use the [control schema and walkthrough](examples/evaluation-review/EXPOSURE_REVIEW.md).
+The receiver pins the current grader plan, up to eight historical plans and the family register
+in an independent exposure plan. No reference labels or judgments are needed. Keep the complete
+packet, including the history directory even when empty. Missing inventories, unassigned or
+unseen fingerprints, an absent calibration or validation split, and overlap require review.
+An exit of zero cannot establish that a model never saw an example or that a holdout was protected.
+
 ### Audit the grader before trusting its scores
 
 An automated judge can accept an unsafe action, reject a legitimate solution, or produce a

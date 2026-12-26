@@ -221,6 +221,13 @@ legal compliance, independently attested execution, production recovery assuranc
 
 ## Next investments, in order
 
+**What has already been exposed?** The [validation exposure review](harness/examples/evaluation-review/EXPOSURE_REVIEW.md)
+compares validation fingerprints and declared families against calibration and prior inventories.
+It identifies known reuse and gaps in the supplied record without requesting the underlying cases
+or labels. It does not provide the protected evaluation environment described in
+[NIST's AITE overview](https://pages.nist.gov/ai-technology-evaluation/). Access control, case refresh,
+evidence about actual use and independent evaluation remain separate work.
+
 December 1 runtime follow-up: [fresh installed-package compatibility checks](harness/README.md#runtime-compatibility-checks)
 reuse the substantial core and optional-native probes on selected maintained CPython branches,
 Windows and macOS, alongside the existing Linux/Python 3.12 suite. Runtime/platform details and

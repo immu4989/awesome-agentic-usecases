@@ -80,6 +80,7 @@ accessibility handoffs with linked failures, altered citations and missing SCRT 
 linked grader false passes and substituted reference-label deliveries,
 matched original grader materials and a changed-rubric delivery,
 repeated grader contradictions, consistent errors, and incomplete deliveries,
+declared exposure reviews with separated families, a related public variant and missing history,
 garak scan hits, unfinished attempts, inconsistent summaries, and their three payload-minimized
 synthetic scan-review counterparts,
 SARIF deliveries with suppressed results, failed empty runs and repeated findings,

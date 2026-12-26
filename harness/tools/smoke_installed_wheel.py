@@ -304,6 +304,33 @@ def smoke(wheel: Path) -> None:
         with (packet / 'before/source.json').open('ab') as stream:
             stream.write(b' ')
         run([cli, 'scrt-retest', 'verify', packet, '--plan-sha256', pin], expected=2)
+        run([cli, 'workflows', 'demo', 'exposure-review', '--out', 'exposure-learning'])
+        exposure_counts = ('exact_overlap', 'family_overlap', 'calibration_overlap', 'unknown_families', 'missing_history')
+        for name, flag in (('separated', None), ('renamed-copy', 'exact_overlap'),
+                           ('related-variant', 'family_overlap'), ('calibration-relative', 'calibration_overlap'),
+                           ('missing-history', 'missing_history'), ('unknown-family', 'unknown_families'),
+                           ('prior-validation', 'exact_overlap')):
+            packet = root / 'exposure-learning/example' / name
+            pin = hashlib.sha256((packet / 'plan.json').read_bytes()).hexdigest()
+            expected = int(flag is not None)
+            run([cli, 'exposure-review', 'verify', packet, '--plan-sha256', pin], expected=expected)
+            report = json.loads((packet / 'report.json').read_bytes())
+            counts = report['counts']
+            if (report['exit_code'] != expected or report['holdout_independence'] != 'not_assessed'
+                    or report['training_contamination'] != 'not_assessed'
+                    or counts['calibration'] != 2 or counts['validation'] != 8
+                    or any(counts[key] != int(key == flag) for key in exposure_counts)):
+                raise RuntimeError('installed exposure review lost its census, overlap, uncertainty or non-decision')
+        packet = root / 'exposure-learning/example/separated'
+        pin = hashlib.sha256((packet / 'plan.json').read_bytes()).hexdigest()
+        run([cli, 'exposure-review', 'verify', packet, '--plan-sha256', '0' * 64], expected=2)
+        with (packet / 'history/public-v1.json').open('ab') as stream:
+            stream.write(b' ')
+        run([cli, 'exposure-review', 'verify', packet, '--plan-sha256', pin], expected=2)
+        packet = root / 'exposure-learning/example/missing-history'
+        pin = hashlib.sha256((packet / 'plan.json').read_bytes()).hexdigest()
+        (packet / 'history').rmdir()
+        run([cli, 'exposure-review', 'verify', packet, '--plan-sha256', pin], expected=2)
         run([cli, "workflows", "demo", "sarif-evidence", "--out", "sarif-learning"])
         for name, expected in (("empty-recorded-success", 0), ("suppressed-failure", 1),
                                ("failed-empty-run", 1), ("external-results", 1), ("mixed-duplicates", 1)):

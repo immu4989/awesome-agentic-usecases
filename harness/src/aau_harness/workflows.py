@@ -146,6 +146,12 @@ ENTRIES = (
            ['aau', 'garak-reproducer', 'demo'], 'Compare minimized diagnostics and their retained missingness/outcomes; inspect every exported file.',
            'Minimization is not anonymization or sharing approval; counts and equality patterns may remain sensitive.',
            'harness/README.md#reproduce-a-scan-review-failure-without-copying-original-payloads'),
+    _entry('exposure-review', 'Do validation items repeat older examples or calibration families?', 'holdout split validation exposure leakage grader reuse',
+           'Current and prior grader plans, an independently controlled history inventory and case-family declarations.',
+           'Pin the exposure plan with the current and historical plan byte hashes. Preserve missing releases and unknown families.',
+           ['aau', 'exposure-review', 'demo'], 'See exact copies, related variants, calibration relatives and incomplete history.',
+           'No training data, labels or original traces are inspected. No holdout independence or absence of contamination is proven.',
+           'harness/README.md#check-validation-exposure-before-interpreting-grader-results'),
     _entry('vendor-claims', 'Which required OpenACR vendor claims are missing, disabled or adverse?', 'openacr vendor claims accessibility procurement yaml',
            'Original OpenACR YAML, a separately pinned catalog and receiving census; approved optional PyYAML 6.0.4 installation.',
            'Independently retain the receiving-plan and catalog pins; justify required criterion/component slots.',
@@ -243,6 +249,8 @@ def _run_demo(identity, directory):
         from .scrt_demo import create_demo
     elif identity == 'scrt-retest':
         from .scrt_retest_demo import create_demo
+    elif identity == 'exposure-review':
+        from .exposure_demo import create_demo
     else:
         raise ValueError('workflow_demo_not_available')
     create_demo(directory)
