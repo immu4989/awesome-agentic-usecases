@@ -147,6 +147,56 @@ The guide is tested against actual command help, documentation anchors and every
 the installed-wheel/offline-kit checks also exercise discovery and representative demos without a checkout.
 This is an onboarding aid, not a complete agency evaluation process or independent adoption evidence.
 
+## Work through a verified offline evaluator workbook
+
+Use an approved current checkout or locally built wheel for one ordered learning session without
+accounts, model credentials, agency data or a web server:
+
+```bash
+aau workflows workbook --profile evaluator-start --out evaluator-start
+aau workflows verify-workbook evaluator-start
+```
+
+After verification, open `evaluator-start/index.html` directly in a browser as a local file.
+The workbook links to its retained native reports and gives the question, an observation to check,
+an interpretation caution and a replay command for every example. No external links are needed.
+Unlike the ordinary `workflows demo` wrapper, this learning folder has its own exact replay verifier.
+
+| Lesson, in order | Contrast to inspect | Native exit-0 control |
+| --- | --- | --- |
+| `outcome-revision` | Later arrivals versus changes to earlier history; unchanged earlier records do not erase later alerts | `reordered` |
+| `grader-exposure` | Full agreement of 4/6 versus selected agreement of 4/4; excluding errors does not correct them | `complete-separated` |
+| `case-mix` | Raw success rises from 49/110 to 83/110 while both channel rates and the fixed-mixture index fall | `stable-mix` |
+
+Every lesson retains all six native demo variants, not just its favorable example. There are **18
+examples: three native exit `0` and fifteen native exit `1`**. An exit-1 diagnostic is an intended
+learning result, not a corrupt packet. Do not combine their replay commands with `&&`.
+
+The top level contains `index.html`, `workbook.json`, `manifest.json` and the three native-demo
+directories `outcome-revision/`, `grader-exposure/` and `case-mix/`. Each report is at
+`FAMILY/VARIANT/review.html`; original native inputs, reports, manifests and guides remain beside it.
+`workbook.json` records profile `evaluator-start`, `evidence_acceptance: "not_assessed"`, and an
+ordered `lessons` list. Each lesson records `id`, `question`, `observation`, `caution` and `examples`;
+each example records `variant`, `description`, `exit_code`, `report_path` and a plain-text `command`.
+The recorded commands use paths relative to the workbook root: change into `evaluator-start/`
+before running them. Their pins are synthetic teaching controls, not real receiving approvals.
+
+`verify-workbook` regenerates the fixed trusted examples with the installed implementation and
+compares the complete inventory and exact bytes, including the index and recorded commands.
+It does not execute commands, scripts or other supplied input from the workbook. Use the matching
+trusted implementation and verify a received workbook before opening its HTML. Neither a self-written
+manifest nor plausible-looking reports substitute for this replay.
+
+Workbook creation and successful verification return `0` even though fifteen native examples return
+`1`. Invalid profiles, existing creation destinations, tampered or substituted content, and failed
+verification return `2`. Use a fresh output directory; never overwrite a previous learning record.
+No model, external worker, network, installation or upload is required after the harness is installed.
+
+This is generated synthetic instruction, **not a real evaluation**, protected holdout, independent
+reproduction, population-performance estimate or conformance assessment. Workbook verification does
+not accept evidence or approve a deployment. Real controls, collection, review authority, privacy,
+accessibility and mission-specific evaluation remain separate responsibilities.
+
 ## Check an installation without a checkout
 
 **Availability:** `aau self-check` requires the current checkout or a reviewed locally built wheel;

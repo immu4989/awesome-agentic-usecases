@@ -21,6 +21,22 @@ It explains inputs, receiving controls and unresolved human decisions without in
 An explicit `aau workflows demo supplier-evidence --out NEW_DIRECTORY` builds synthetic learning
 material only; its native failures and unknowns remain visible, and its pins are not agency approvals.
 
+For a single guided first session, use the [offline evaluator workbook](harness/README.md#work-through-a-verified-offline-evaluator-workbook)
+from the trusted current installation:
+
+```bash
+aau workflows workbook --profile evaluator-start --out evaluator-start
+aau workflows verify-workbook evaluator-start
+```
+
+After verification, open `evaluator-start/index.html` directly as a local file; no server or external
+links are required. Follow outcome-history revisions, exposure-stratified grader agreement, then
+fixed case-mix comparisons. The workbook retains all six examples in each lesson, including three
+native exit-0 and fifteen native exit-1 results. Its native replay commands are relative to the
+workbook directory. Verification regenerates trusted synthetic examples and checks exact bytes;
+it does not execute supplied input or establish a real evaluation, independent reproduction,
+evidence acceptance or agency readiness. Use a new destination; existing folders are not overwritten.
+
 If the review environment cannot use a package index, use the
 [audited offline installation kit](harness/README.md#prepare-an-offline-installation-kit).
 It separates preparation, independently checked transfer pins, explicit hash-locked installation,

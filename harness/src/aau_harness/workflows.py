@@ -341,8 +341,22 @@ def main(argv=None):
     demo = commands.add_parser('demo')
     demo.add_argument('identity')
     demo.add_argument('--out', type=Path, required=True)
+    workbook = commands.add_parser('workbook', help='build a local course with 18 synthetic replay exercises')
+    workbook.add_argument('--profile', choices=('evaluator-start',), required=True)
+    workbook.add_argument('--out', type=Path, required=True)
+    verify = commands.add_parser('verify-workbook', help='regenerate and compare the full evaluator workbook')
+    verify.add_argument('directory', type=Path)
     args = parser.parse_args(argv)
     try:
+        if args.command in ('workbook', 'verify-workbook'):
+            from .evaluator_workbook import create_workbook, verify_workbook
+            if args.command == 'workbook':
+                create_workbook(args.out, profile=args.profile)
+                print('Created a synthetic evaluator workbook. Open index.html locally. No evidence approved.')
+            else:
+                verify_workbook(args.directory)
+                print('Workbook matches: 18 synthetic examples, 15 with review flags. Not evidence approval.')
+            return 0
         if args.command == 'demo':
             code = create_workspace(args.identity, args.out)
             print('Learning workspace created; inspect native outcomes. No evidence acceptance or deployment approval.')

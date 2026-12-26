@@ -167,6 +167,48 @@ def smoke(wheel: Path) -> None:
         run([cli, "workflows", "demo", "accessibility", "--out", "must-not-create"], expected=2)
         if (root / 'must-not-create').exists():
             raise RuntimeError('checkout-only workflow wrote files')
+        run([cli, 'workflows', 'workbook', '--profile', 'evaluator-start', '--out', 'evaluator-workbook'])
+        workbook_root = root / 'evaluator-workbook'
+        run([cli, 'workflows', 'verify-workbook', workbook_root])
+        run([cli, 'workflows', 'workbook', '--profile', 'evaluator-start', '--out', workbook_root], expected=2)
+        workbook = json.loads((workbook_root / 'workbook.json').read_bytes())
+        families = ['outcome-revision', 'grader-exposure', 'case-mix']
+        if (workbook['profile'] != 'evaluator-start' or workbook['evidence_acceptance'] != 'not_assessed'
+                or [lesson['id'] for lesson in workbook['lessons']] != families
+                or {p.name for p in workbook_root.iterdir()} != {'index.html', 'workbook.json', 'manifest.json', *families}):
+            raise RuntimeError('installed workbook changed its ordered lessons, inventory or non-acceptance boundary')
+        workbook_examples = []
+        controls = {'outcome-revision': 'reordered', 'grader-exposure': 'complete-separated', 'case-mix': 'stable-mix'}
+        for lesson in workbook['lessons']:
+            family = lesson['id']
+            examples = lesson['examples']
+            if (len(examples) != 6 or len({e['variant'] for e in examples}) != 6
+                    or not all(isinstance(lesson[key], str) and lesson[key].strip()
+                               for key in ('question', 'observation', 'caution'))):
+                raise RuntimeError('installed workbook lost a complete six-variant lesson or its interpretation guide')
+            for example in examples:
+                relative = f"{family}/{example['variant']}"
+                native = json.loads((workbook_root / relative / 'report.json').read_bytes())
+                if (example['exit_code'] != int(example['variant'] != controls[family])
+                        or native['exit_code'] != example['exit_code']
+                        or example['report_path'] != relative + '/review.html'
+                        or not (workbook_root / relative / 'review.html').is_file()
+                        or not example['command'].startswith(f'aau {family} verify {relative} ')
+                        or not example['description'].strip()):
+                    raise RuntimeError('installed workbook hid a native finding or changed a relative replay recipe')
+                workbook_examples.append(example)
+        if (sum(e['exit_code'] == 0 for e in workbook_examples), sum(e['exit_code'] == 1 for e in workbook_examples)) != (3, 15):
+            raise RuntimeError('installed workbook turned adverse examples into successful evidence')
+        packet = workbook_root / 'case-mix/reversal'
+        pin = hashlib.sha256((packet / 'request.json').read_bytes()).hexdigest()
+        adverse = next(e for e in workbook['lessons'][2]['examples'] if e['variant'] == 'reversal')
+        if adverse['command'] != f'aau case-mix verify case-mix/reversal --request-sha256 {pin}':
+            raise RuntimeError('installed workbook case-mix command is not bound to the independently read request')
+        # Execute only our fixed native command, never command text read from a workbook.
+        run([cli, 'case-mix', 'verify', packet, '--request-sha256', pin], expected=1)
+        with (workbook_root / 'index.html').open('ab') as stream:
+            stream.write(b' ')
+        run([cli, 'workflows', 'verify-workbook', workbook_root], expected=2)
         run([cli, 'workflows', 'demo', 'referral-closure', '--out', 'referral-learning'])
         for name in ('complete', 'missing-referral', 'decision-only', 'late-completion',
                      'duplicate-event', 'corrected-after-failure', 'abandoned', 'orphan-event'):

@@ -31,6 +31,13 @@ question: **“how do I know it works?”**
 from mission definition to grader checks, reproducible evidence, lifecycle costs, and a bounded
 pilot. Start offline with synthetic data; no claim of agency adoption, compliance, or authorization.
 
+With a trusted current checkout or a matching local wheel, create the
+[offline evaluator workbook](harness/README.md#work-through-a-verified-offline-evaluator-workbook)
+with `aau workflows workbook --profile evaluator-start --out evaluator-start`, then run
+`aau workflows verify-workbook evaluator-start` before opening its local `index.html`.
+Three ordered lessons retain 18 native examples, including 15 adverse outcomes; no server, account,
+external links or real evaluation data are needed. A verified learning workbook is not accepted evidence.
+
 **Evidence transparency:** the [recorded metric audit](EVALUATION_METRIC_AUDIT.md) recomputes all
 287 saved evaluation files and discloses 23 historical summary differences. Original observations
 are preserved; internal consistency is not proof of real-world effectiveness.

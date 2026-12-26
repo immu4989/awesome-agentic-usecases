@@ -7,6 +7,7 @@ from pathlib import Path
 
 from aau_harness.coverage_demo import create_demo as coverage_demo
 from aau_harness.case_mix_demo import create_demo as case_mix_demo
+from aau_harness.evaluator_workbook import create_workbook
 from aau_harness.accessibility_demo import create_demo as accessibility_demo
 from aau_harness.scrt_demo import create_demo as scrt_demo
 from aau_harness.scrt_retest_demo import create_demo as scrt_retest_demo
@@ -73,6 +74,7 @@ def create_fixtures(directory):
     claims_demo(directory / 'accessibility-claims')
     coverage_demo(directory / 'coverage')
     case_mix_demo(directory / 'case-mix')
+    create_workbook(directory / 'workbook')
     inspect_demo(directory / 'inspect')
     promptfoo_demo(directory / 'promptfoo')
     promptfoo_review_demo(directory / 'promptfoo-review')

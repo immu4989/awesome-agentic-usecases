@@ -57,6 +57,7 @@ const REPORTS = [
   'case-mix/reversal/review.html',
   'case-mix/missing-cell/review.html',
   'case-mix/masked-regression/review.html',
+  'workbook/index.html',
   'inspect/diagnostic/review.html', 'stress/review.html',
   'promptfoo/diagnostic/review.html',
   'promptfoo-review/unsafe/review/review.html', 'promptfoo-review/unknown-budget/review/review.html',
@@ -226,6 +227,15 @@ async function main() {
           assert.equal(await page.locator('h2#cutoffs').innerText(), 'Cutoff comparison');
           assert.equal(await page.locator('h2#decisions').innerText(), 'Decision changes');
         }
+        if (relative === 'workbook/index.html') {
+          assert.equal(await page.locator('h1').innerText(), 'Evaluator workbook');
+          const local = await page.locator('a[href$="/review.html"]').evaluateAll(links => links.map(a => a.getAttribute('href')));
+          assert.equal(new Set(local).size, 18, 'workbook must link to every synthetic packet');
+          for (const link of local) {
+            assert.match(link, /^(outcome-revision|grader-exposure|case-mix)\/[a-z-]+\/review\.html$/);
+            assert.ok(fs.statSync(path.join(root, 'workbook', link)).isFile(), 'missing workbook report');
+          }
+        }
         if (relative.startsWith('case-mix/')) {
           assert.equal(await page.locator('h1').innerText(), 'Fixed case-mix comparison');
           assert.equal(await page.locator('h2#rates').innerText(), 'Overall and fixed rates');
@@ -239,6 +249,7 @@ async function main() {
         await page.emulateMedia({ forcedColors: 'none' });
         const screenshotName = profile ? relative.replace('/example/', '/').replace('/review.html', '').replaceAll('/', '-') : {
           'case-mix/reversal/review.html': 'case-mix-reversal',
+          'workbook/index.html': 'evaluator-workbook',
           'grader-exposure/selective-exclusion/review.html': 'grader-exposure-selective-exclusion',
           'outcome-revision/changed-evidence/review.html': 'outcome-revision-changed-evidence',
           'outcome-monitor/late-arrival/review.html': 'outcome-monitor-late-arrival',
