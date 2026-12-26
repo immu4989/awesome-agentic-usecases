@@ -493,6 +493,8 @@ def smoke(wheel: Path) -> None:
              (('--plan-sha256', 'plan.json'), ('--outcomes-sha256', 'outcomes.json')), 1, True),
             ('outcome-revision', revision_root / 'reordered',
              (('--request-sha256', 'request.json'),), 0, False),
+            ('case-mix', workbook_root / 'case-mix/reversal',
+             (('--request-sha256', 'request.json'),), 1, False),
             ('grader-exposure', root / 'grader-exposure-demo/selective-exclusion',
              (('--exposure-plan-sha256', 'exposure/plan.json'), ('--judgments-sha256', 'grader/judgments.json')), 1, True),
         )
@@ -516,6 +518,9 @@ def smoke(wheel: Path) -> None:
                     or junit.findall('.//skipped')):
                 raise RuntimeError(f'installed diagnostic JUnit hid failures, unknowns or the native exit: {profile}')
             summary = (output / 'summary.md').read_text(encoding='utf-8').replace(' ', '')
+            if profile == 'case-mix' and (counts['tests'] != 2 or counts['failures'] != 1
+                    or not all(ratio in summary for ratio in ('49/110', '83/110', '65%', '55%', '-1/10', '9/22'))):
+                raise RuntimeError('installed diagnostic lost the reversal or double-counted a regression')
             if profile == 'grader-exposure' and not all(ratio in summary for ratio in ('4/6', '4/4')):
                 raise RuntimeError('installed diagnostic summary lost full and selected agreement denominators')
             run([*command, *pins, '--out', output], expected=2)

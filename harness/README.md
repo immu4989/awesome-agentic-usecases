@@ -2088,11 +2088,11 @@ matching plans, populations, authentic chronology, or improvement. Consult the o
 ### Publish source-pinned diagnostics without turning warnings into approval
 
 For GitHub Actions, use the [receiver-owned diagnostic Action](../.github/actions/aau-diagnostic-review/).
-It runs these same four profiles from the reviewed Action checkout, with no install or automatic
+It runs these same five profiles from the reviewed Action checkout, with no install or automatic
 upload. Export and verify are separate modes; both preserve adverse results. The downstream
 walkthrough explains what to retain for replay in a different workspace.
 
-`aau review-ci diagnostic` adds a presentation-only route for four complete native diagnostic
+`aau review-ci diagnostic` adds a presentation-only route for five complete native diagnostic
 packets; existing `intake` and `series` commands are unchanged. Select the expected profile and
 provide **exactly its independent pins**, not a report JSON or candidate-provided favorable summary:
 
@@ -2102,6 +2102,22 @@ provide **exactly its independent pins**, not a report JSON or candidate-provide
 | `outcome-monitor` | `--plan-sha256` and `--outcomes-sha256` |
 | `outcome-revision` | `--request-sha256` |
 | `grader-exposure` | `--exposure-plan-sha256` and `--judgments-sha256` |
+| `case-mix` | `--request-sha256` |
+
+For [case-mix review](#compare-changing-cohorts-with-a-fixed-case-mix), keep both complete
+coverage packets and the approved request. The two JUnit questions are “was a regression
+recorded anywhere?” and “was evidence unavailable?” A decline visible in multiple views is
+one finding, not several failed tests. Both checks can flag at once. Read the raw and fixed
+rates, coverage, bounds and within-channel versus composition contributions in the presentation;
+unsupported decompositions stay withheld. The native packet retains the channel identities.
+
+```bash
+aau review-ci diagnostic case-mix-packet --expect case-mix \
+  --request-sha256 "$APPROVED_CASE_MIX_REQUEST_SHA256" --out mix-findings
+# From a separate workspace with both original directories, keep the same expected pin:
+aau review-ci diagnostic case-mix-packet --expect case-mix \
+  --request-sha256 "$APPROVED_CASE_MIX_REQUEST_SHA256" --verify mix-findings
+```
 
 Use `aau review-ci diagnostic DIRECTORY --expect PROFILE EXACT_PINS --out NEW`, or replace
 `--out NEW` with `--verify EXISTING` to recompute and compare a saved presentation. Missing, wrong

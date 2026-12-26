@@ -40,6 +40,13 @@ approved bytes. A plan pin is not a signature on subsequent observations.
 | `outcome-monitor` | `plan-sha256`, `outcomes-sha256` |
 | `outcome-revision` | `request-sha256` |
 | `grader-exposure` | `exposure-plan-sha256`, `judgments-sha256` |
+| `case-mix` | `request-sha256` |
+
+For a [case-mix comparison](../../../harness/README.md#compare-changing-cohorts-with-a-fixed-case-mix),
+use `profile: case-mix` and the separately approved case-mix request hash. The two CI checks
+cover recorded regressions and unavailable evidence. Read `summary.md` for the raw and fixed
+comparisons, declining or unavailable channels and the decomposition when supported. A missing
+channel is not a zero rate, and checks are not independent people or trials.
 
 Paths are separate workspace-relative folders. Use letters, digits, dot, hyphen or underscore in
 each component, separated by forward slashes. No absolute paths, links, traversal, overlap, or

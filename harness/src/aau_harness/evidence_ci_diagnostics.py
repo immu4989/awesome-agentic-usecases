@@ -13,7 +13,8 @@ from .intake_review import _sha
 PINS = {'exposure-review': ('plan_sha256',),
         'outcome-monitor': ('plan_sha256', 'outcomes_sha256'),
         'outcome-revision': ('request_sha256',),
-        'grader-exposure': ('exposure_plan_sha256', 'judgments_sha256')}
+        'grader-exposure': ('exposure_plan_sha256', 'judgments_sha256'),
+        'case-mix': ('request_sha256',)}
 BOUNDARY = (
     'Mechanical diagnostic checks, not independent samples or policy gates. A failure is a recorded '
     'finding to investigate, not proof of a defect or misconduct. An error signals unavailable or '
@@ -32,7 +33,7 @@ def _reject():
 
 def _replay(profile, files, dirs, controls):
     """Use native generators on exactly the bytes we hash. Never open source paths a second time."""
-    from . import exposure_review, grader_exposure, outcome_monitor, outcome_revision
+    from . import case_mix, exposure_review, grader_exposure, outcome_monitor, outcome_revision
 
     def members(prefix):
         return {k.removeprefix(prefix): v for k, v in files.items() if k.startswith(prefix)}
@@ -51,6 +52,10 @@ def _replay(profile, files, dirs, controls):
     elif profile == 'grader-exposure':
         folders = set(grader_exposure.DIRECTORIES)
         result, expected = grader_exposure._payloads(members('exposure/'), members('grader/'), **controls)
+    elif profile == 'case-mix':
+        folders = set(case_mix.ARMS)
+        result, expected = case_mix._payloads(files['request.json'], members('baseline/'),
+                                              members('candidate/'), **controls)
     else:
         _reject()
     if files != expected or set(dirs) != folders:
@@ -111,6 +116,31 @@ def _grader(review, native, suites):
     return rows
 
 
+def _case_mix(review, suites):
+    # These are two diagnostic questions, not separate counts of every view of
+    # the same regression or gap. Never pool uncertain memberships into people.
+    parts = review.get('decomposition')
+    unavailable_cells = sum(any(cell[side]['coverage'] != 'coverage_met' or cell[side]['unknown']
+                                or cell[side]['possible_additional_cases']
+                                or cell[side]['complete_cases'] < cell[side]['cases']
+                                for side in ('baseline', 'candidate')) for cell in review['cells'])
+    regressed = bool(review['declining_cells'] or review['raw']['direction'] == 'decrease'
+                     or review['standardized']['direction'] == 'decrease')
+    unavailable = bool(any(review['incomplete_cases'].values())
+                       or any(review['standardized'][side]['value'] is None for side in ('baseline', 'candidate'))
+                       or parts is not None and parts['status'] == 'withheld')
+    suites.append(_suite('case-mix', [_case('recorded-regression', regressed),
+                                    _case('unavailable-evidence', unavailable, unknown=True)]))
+    return {**{key: review[key] for key in ('raw', 'standardized', 'reversal', 'total_weight',
+                                           'incomplete_cases', 'coverage', 'shared_scenario_fingerprints')},
+            'cells': {'total': len(review['cells']), 'declining': review['declining_cells'],
+                      'unavailable': unavailable_cells},
+            # Omit the native per-cell decomposition: its coordinates are supplied labels.
+            'decomposition': ({key: parts[key] for key in
+                               ('method', 'status', 'reasons', 'within_cell', 'composition', 'raw_change')}
+                              if parts is not None else None)}
+
+
 def _project(profile, review, files):
     suites, summary = [], {}
     # Nested reports are used only after byte-for-byte native regeneration from the same capture.
@@ -133,6 +163,8 @@ def _project(profile, review, files):
         summary['monitoring'] = []
         for side in ('before', 'after'):
             summary['monitoring'].extend(_monitor(json.loads(files[f'{side}/report.json']), side, suites))
+    elif profile == 'case-mix':
+        summary['case_mix'] = _case_mix(review, suites)
     counts = _counts([case for suite in suites for case in suite['cases']])
     if (not counts['tests'] or len({s['name'] for s in suites}) != len(suites)
             or review['exit_code'] != int(bool(counts['failures'] or counts['errors']))):
@@ -142,6 +174,55 @@ def _project(profile, review, files):
 
 def _fraction(value):
     return f"{value['numerator']}/{value['denominator']}" if value['denominator'] else 'undefined'
+
+
+def _case_mix_markdown(review):
+    def rate(bounds, delta=False):
+        unit = ' pp' if delta else '%'
+        if bounds['value'] is not None:
+            return f'{100 * bounds["value"]:.6g}{unit}'
+        return f'{100 * bounds["lower"]:.6g} to {100 * bounds["upper"]:.6g}{unit} (unknown)'
+
+    def cohort(bounds):
+        low, high = bounds['successes'], bounds['cases'] - bounds['failures']
+        successes = str(low) if low == high else f'{low} to {high}'
+        return f'{successes}/{bounds["cases"]} ({rate(bounds)})'
+
+    lines = ['', '## Raw and fixed case mix', '',
+             'One case counts once within each cohort. Shared cases do not become independent samples. '
+             'The two checks are unions of recorded regressions and unavailable evidence, not counts '
+             'of people or separate votes from raw, fixed and cell-level views.', '',
+             '| Measure | Baseline | Candidate | Change (percentage points) | Direction |',
+             '|---|---:|---:|---:|---|']
+    for label, pair, formatter in (('Raw inventory', review['raw'], cohort),
+                                    ('Fixed reference mix', review['standardized'], rate)):
+        lines.append(f'| {label} | {formatter(pair["baseline"])} | {formatter(pair["candidate"])} | '
+                     f'{rate(pair["delta"], True)} | {pair["direction"]} |')
+    cells, incomplete = review['cells'], review['incomplete_cases']
+    lines.extend(['', f'Declared cells: {cells["total"]}; declining: {cells["declining"]}; '
+                  f'unavailable: {cells["unavailable"]}. Each affected cell counts once per category; '
+                  'these categories can overlap. Possible memberships are not summed.',
+                  f'Incomplete cases: baseline {incomplete["baseline"]}; candidate {incomplete["candidate"]}. '
+                  f'Shared declared scenario fingerprints: {review["shared_scenario_fingerprints"]}.',
+                  'Raw/fixed reversal: ' + ('recorded.' if review['reversal'] else 'not established.'),
+                  '', '## Decomposition of the raw change', ''])
+    parts = review['decomposition']
+    if parts is not None and parts['status'] == 'computed':
+        lines.extend(['Midpoint shares and rates, not the chosen reference weights. '
+                      'This is an accounting identity, not causal attribution.', '',
+                      '| Contribution | Exact rate fraction | Percentage points |', '|---|---:|---:|'])
+        for key, label in (('within_cell', 'Within-cell rates'), ('composition', 'Case composition'),
+                           ('raw_change', 'Raw change')):
+            quantity = parts[key]
+            lines.append(f'| {label} | {_fraction(quantity)} | {100 * quantity["value"]:.6g} |')
+    else:
+        lines.append('Decomposition withheld; unknown or unsupported inputs are not zero contributions.')
+        if parts is not None:
+            lines.append('Native reasons: ' + ', '.join(parts['reasons']) + '.')
+    lines.extend(['', 'Fixed weighting and decomposition do not establish population representativeness, '
+                  'causal improvement, fairness or approval. Missing cells retain their reference weight. '
+                  'Bounds are not confidence intervals or necessarily jointly attainable.'])
+    return lines
 
 
 def _markdown(report):
@@ -181,6 +262,8 @@ def _markdown(report):
         for s in summary['validation']:
             lines.append(f"| {s['scope']} | {s['stratum'].replace('_', ' ')} | {s['planned']} | "
                          f"{_fraction(s['agreement'])} | {s['false_passes']} | {s['false_failures']} |")
+    if 'case_mix' in summary:
+        lines.extend(_case_mix_markdown(summary['case_mix']))
     return '\n'.join([*lines, '', BOUNDARY, '']).encode()
 
 
