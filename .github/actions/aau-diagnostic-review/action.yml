@@ -1,0 +1,60 @@
+name: AAU receiver-owned diagnostic review
+description: Replay source-pinned recorded diagnostics with the receiver's trusted harness; no installation or upload.
+inputs:
+  mode:
+    description: Export a new presentation and replay it, or verify an existing presentation.
+    default: export
+  profile:
+    description: exposure-review, outcome-monitor, outcome-revision, or grader-exposure.
+    required: true
+  packet:
+    description: Workspace-relative native packet directory; data only, never producer code.
+    required: true
+  presentation:
+    description: Separate workspace-relative presentation directory; parent must already exist.
+    required: true
+  plan-sha256:
+    description: Independent exposure-review or outcome-monitor plan pin.
+    default: ''
+  outcomes-sha256:
+    description: Independent outcome-monitor outcomes pin.
+    default: ''
+  request-sha256:
+    description: Independent outcome-revision request pin.
+    default: ''
+  exposure-plan-sha256:
+    description: Independent grader-exposure exposure-plan pin.
+    default: ''
+  judgments-sha256:
+    description: Independent grader-exposure judgments pin.
+    default: ''
+outputs:
+  exit-code:
+    description: Verified native exit 0 or 1; no value on rejection.
+    value: ${{ steps.diagnostic.outputs['exit-code'] }}
+  checks:
+    description: Mechanical check count, not independent observations.
+    value: ${{ steps.diagnostic.outputs.checks }}
+  failures:
+    description: Checks with recorded findings.
+    value: ${{ steps.diagnostic.outputs.failures }}
+  errors:
+    description: Checks with unavailable or unresolved evidence.
+    value: ${{ steps.diagnostic.outputs.errors }}
+runs:
+  using: composite
+  steps:
+    - id: diagnostic
+      name: Replay recorded diagnostics without accepting evidence
+      shell: bash
+      env:
+        AAU_DIAG_MODE: ${{ inputs.mode }}
+        AAU_DIAG_PROFILE: ${{ inputs.profile }}
+        AAU_DIAG_PACKET: ${{ inputs.packet }}
+        AAU_DIAG_PRESENTATION: ${{ inputs.presentation }}
+        AAU_DIAG_PLAN_SHA256: ${{ inputs.plan-sha256 }}
+        AAU_DIAG_OUTCOMES_SHA256: ${{ inputs.outcomes-sha256 }}
+        AAU_DIAG_REQUEST_SHA256: ${{ inputs.request-sha256 }}
+        AAU_DIAG_EXPOSURE_PLAN_SHA256: ${{ inputs.exposure-plan-sha256 }}
+        AAU_DIAG_JUDGMENTS_SHA256: ${{ inputs.judgments-sha256 }}
+      run: python -I -B "$GITHUB_ACTION_PATH/run.py"

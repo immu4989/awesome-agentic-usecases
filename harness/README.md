@@ -2087,6 +2087,11 @@ matching plans, populations, authentic chronology, or improvement. Consult the o
 
 ### Publish source-pinned diagnostics without turning warnings into approval
 
+For GitHub Actions, use the [receiver-owned diagnostic Action](../.github/actions/aau-diagnostic-review/).
+It runs these same four profiles from the reviewed Action checkout, with no install or automatic
+upload. Export and verify are separate modes; both preserve adverse results. The downstream
+walkthrough explains what to retain for replay in a different workspace.
+
 `aau review-ci diagnostic` adds a presentation-only route for four complete native diagnostic
 packets; existing `intake` and `series` commands are unchanged. Select the expected profile and
 provide **exactly its independent pins**, not a report JSON or candidate-provided favorable summary:
