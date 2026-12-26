@@ -331,6 +331,40 @@ def smoke(wheel: Path) -> None:
         pin = hashlib.sha256((packet / 'plan.json').read_bytes()).hexdigest()
         (packet / 'history').rmdir()
         run([cli, 'exposure-review', 'verify', packet, '--plan-sha256', pin], expected=2)
+        run([cli, 'workflows', 'demo', 'outcome-monitor', '--out', 'outcome-learning'])
+        outcome_names = ('complete', 'selective-review', 'late-arrival', 'conflicting',
+                         'reused-evidence', 'wrong-decision', 'no-reviews')
+        outcome_root, outcome_reports = root / 'outcome-learning/example', {}
+        if {p.name for p in outcome_root.iterdir() if p.is_dir()} != set(outcome_names):
+            raise RuntimeError('installed outcome demo changed its seven native variants')
+        for name in outcome_names:
+            packet = outcome_root / name
+            pin = hashlib.sha256((packet / 'plan.json').read_bytes()).hexdigest()
+            ledger_pin = hashlib.sha256((packet / 'outcomes.json').read_bytes()).hexdigest()
+            expected = int(name != 'complete')
+            run([cli, 'outcome-monitor', 'verify', packet, '--plan-sha256', pin,
+                 '--outcomes-sha256', ledger_pin], expected=expected)
+            report = json.loads((packet / 'report.json').read_bytes())
+            if (report['decision_count'] != 10 or report['exit_code'] != expected
+                    or report['actual_correctness'] != 'not_assessed' or report['approval'] != 'not_assessed'):
+                raise RuntimeError('installed outcome review lost its census or invented correctness')
+            outcome_reports[name] = report
+        outcome_selective = outcome_reports['selective-review']['checkpoints'][0]
+        outcome_late = outcome_reports['late-arrival']['checkpoints']
+        if (outcome_selective['error_count_bounds'] != {'lower': 1, 'upper': 9, 'denominator': 10}
+                or outcome_selective['observed_error_fraction'] != {'numerator': 1, 'denominator': 2, 'value': 0.5}
+                or outcome_reports['no-reviews']['checkpoints'][-1]['observed_error_fraction']['value'] is not None
+                or outcome_late[0] != outcome_selective or outcome_late[-1]['late'] != 8
+                or outcome_late[-1]['error_count_bounds'] != {'lower': 1, 'upper': 1, 'denominator': 10}):
+            raise RuntimeError('installed outcome review hid unknowns, future availability or late results')
+        packet = outcome_root / 'complete'
+        pin = hashlib.sha256((packet / 'plan.json').read_bytes()).hexdigest()
+        ledger_pin = hashlib.sha256((packet / 'outcomes.json').read_bytes()).hexdigest()
+        command = [cli, 'outcome-monitor', 'verify', packet, '--plan-sha256', pin, '--outcomes-sha256']
+        run([*command, '0' * 64], expected=2)
+        with (packet / 'outcomes.json').open('ab') as stream:
+            stream.write(b' ')
+        run([*command, ledger_pin], expected=2)
         run([cli, "workflows", "demo", "sarif-evidence", "--out", "sarif-learning"])
         for name, expected in (("empty-recorded-success", 0), ("suppressed-failure", 1),
                                ("failed-empty-run", 1), ("external-results", 1), ("mixed-duplicates", 1)):

@@ -68,6 +68,9 @@ const REPORTS = [
   'exposure-review/separated/review.html',
   'exposure-review/related-variant/review.html',
   'exposure-review/missing-history/review.html',
+  'outcome-monitor/selective-review/review.html',
+  'outcome-monitor/late-arrival/review.html',
+  'outcome-monitor/reused-evidence/review.html',
   'garak-review/complete-with-hit/review.html', 'garak-review/incomplete/review.html',
   'garak-review/changed-summary/review.html',
   'garak-compare/net-gain-new-hit/review.html',
@@ -205,6 +208,7 @@ async function main() {
         assert.ok(parseFloat(await page.locator('.scroll').first().evaluate(el => getComputedStyle(el).outlineWidth)) >= 2);
         await page.emulateMedia({ forcedColors: 'none' });
         const screenshotName = {
+          'outcome-monitor/late-arrival/review.html': 'outcome-monitor-late-arrival',
           'scrt-retest/omitted-defect/review.html': 'scrt-retest-omitted-defect',
           'service-index/complete-with-open-findings/review.html': 'service-complete-open-findings',
           'service-index/missing-follow-up/review.html': 'service-missing-follow-up',

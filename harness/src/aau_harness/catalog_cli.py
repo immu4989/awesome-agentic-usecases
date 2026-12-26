@@ -304,6 +304,8 @@ def build_parser() -> argparse.ArgumentParser:
                    help="audit recorded grader judgments against pinned reference labels without hiding coverage gaps")
     sub.add_parser("exposure-review", add_help=False,
                    help="find validation overlap with calibration and earlier inventories before grading")
+    sub.add_parser("outcome-monitor", add_help=False,
+                   help="replay late review records while preserving unreviewed decisions and uncertainty")
     sub.add_parser("grader-pack", add_help=False,
                    help="retain complete grader audits and bind them to reference-label provenance")
     sub.add_parser("grader-materials", add_help=False,
@@ -555,6 +557,9 @@ def main(argv: list[str] | None = None) -> int:
     if raw_args and raw_args[0] == "exposure-review":
         from .exposure_review import main as exposure_main
         return exposure_main(raw_args[1:])
+    if raw_args and raw_args[0] == "outcome-monitor":
+        from .outcome_monitor import main as outcome_main
+        return outcome_main(raw_args[1:])
     if raw_args and raw_args[0] == "grader-review":
         from .grader_review import main as grader_main
         return grader_main(raw_args[1:])

@@ -37,6 +37,7 @@ with separate result/statement/inventory-table images. Suppressed findings, fail
 findings, unresolved declarations, conflicting claims, and stale inherited timestamps can also
 receive visual review, alongside explicit SBOM graphs, missing leaf rows and duplicate references.
 The omitted-defect SCRT retest report is also captured at both widths.
+The delayed-outcome report with late-arriving reviews has desktop and narrow screenshots too.
 Narrow table images show the initial horizontal position; keyboard
 scrolling and reachability are exercised separately by the assertions.
 
@@ -81,6 +82,7 @@ linked grader false passes and substituted reference-label deliveries,
 matched original grader materials and a changed-rubric delivery,
 repeated grader contradictions, consistent errors, and incomplete deliveries,
 declared exposure reviews with separated families, a related public variant and missing history,
+delayed-outcome monitoring with selective review, late availability and reused evidence,
 garak scan hits, unfinished attempts, inconsistent summaries, and their three payload-minimized
 synthetic scan-review counterparts,
 SARIF deliveries with suppressed results, failed empty runs and repeated findings,

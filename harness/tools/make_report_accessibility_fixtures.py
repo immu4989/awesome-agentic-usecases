@@ -28,6 +28,7 @@ from aau_harness.grader_pack_demo import create_demo as grader_handoff_demo
 from aau_harness.grader_materials_demo import create_demo as grader_materials_demo
 from aau_harness.grader_repeats_demo import create_demo as grader_repeats_demo
 from aau_harness.exposure_demo import create_demo as exposure_demo
+from aau_harness.outcome_demo import create_demo as outcome_demo
 from aau_harness.garak_demo import create_demo as garak_demo
 from aau_harness.garak_compare_demo import create_demo as garak_compare_demo
 from aau_harness.garak_reproducer import create_demo as garak_reproducer_demo
@@ -79,6 +80,7 @@ def create_fixtures(directory):
     grader_materials_demo(directory / 'grader-materials')
     grader_repeats_demo(directory / 'grader-repeats')
     exposure_demo(directory / 'exposure-review')
+    outcome_demo(directory / 'outcome-monitor')
     garak_demo(directory / 'garak-review')
     garak_compare_demo(directory / 'garak-compare')
     garak_reproducer_demo(directory / 'garak-reproducer')

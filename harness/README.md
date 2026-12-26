@@ -1645,6 +1645,80 @@ the request and its expected hash defeats the boundary. The separate
 protections are unchanged and not replaced. Requires this checkout or its local wheel; not included
 in the currently documented PyPI 1.6.0 release.
 
+## Monitor delayed decisions without counting missing reviews as correct
+
+`aau outcome-monitor` replays a fixed public-service decision census as recorded human reviews
+become available. It keeps unreviewed decisions unknown, even when the reviewed subset looks
+favorable. This is retrospective file review, not a live monitoring service or authenticated adjudication.
+
+[NIST MEASURE 2.4](https://airc.nist.gov/airmf-resources/playbook/measure/) calls for monitoring
+production functionality and behavior; [GAO-21-519SP](https://www.gao.gov/products/gao-21-519sp)
+includes performance and monitoring in its AI accountability framework. This bounded implementation
+supports inspecting delayed records, not compliance with either framework or endorsement by either agency.
+
+Use the current trusted checkout/local wheel and new output directories:
+
+```bash
+aau outcome-monitor demo --out /tmp/outcome-examples
+# Alternative learning wrapper: aau workflows demo outcome-monitor --out /tmp/outcome-learning
+aau outcome-monitor create approved-cohort.json recorded-outcomes.json \
+  --plan-sha256 "$APPROVED_PLAN_SHA256" --outcomes-sha256 "$RETAINED_OUTCOMES_SHA256" --out outcome-packet
+aau outcome-monitor verify outcome-packet \
+  --plan-sha256 "$APPROVED_PLAN_SHA256" --outcomes-sha256 "$RETAINED_OUTCOMES_SHA256"
+```
+
+Review the cohort, build, follow-up period and cutoffs independently before interpreting results.
+Retain the exact plan-byte pin separately from the later outcome-log byte pin; a log supplied with
+its own hash does not authenticate completeness or historical availability. Use one documented
+clock. Example seconds and deadlines below are illustrative, not recommended operational or legal limits.
+
+The plan has exactly these fields; replace hash placeholders with lowercase 64-character SHA-256 values:
+
+```json
+{
+  "plan_version": "aau-outcome-plan/1.0", "build_sha256": "BUILD_SHA256",
+  "cohort_start_s": 0, "cohort_end_s": 100, "followup_s": 100, "cutoffs_s": [150, 300],
+  "decisions": [{"decision_id": "d-1", "decision_sha256": "DECISION_SHA256", "decided_s": 10}]
+}
+```
+
+The cohort interval includes its start and excludes its end. Declare 1–500 decisions with unique
+IDs and fingerprints; use a positive follow-up period and 1–10 strictly increasing cutoffs at or
+after cohort end. The separately pinned log has this exact shape, with at most 3,000 events:
+
+```json
+{
+  "format_version": "aau-outcomes/1.0",
+  "events": [{"decision_id": "d-1", "decision_sha256": "DECISION_SHA256",
+              "evidence_sha256": "REVIEW_EVIDENCE_SHA256", "occurred_s": 30,
+              "available_s": 50, "outcome": "upheld"}]
+}
+```
+
+Outcomes are only `upheld` or `overturned`, with `occurred_s <= available_s`. A checkpoint uses
+only events whose `available_s <= cutoff`; an early occurrence cannot backdate a late arrival.
+An unknown decision is overdue when `cutoff >= decided_s + followup_s`. A usable review is late
+only when availability exceeds that deadline. Wrong decision hashes, reviews predating the
+decision, multiple reviews (even agreeing ones), or reused evidence leave affected decisions unknown.
+Later conflicts can invalidate a previously usable review without rewriting the earlier checkpoint.
+
+The seven demos share ten decisions. Only `complete` returns **0** individually. `selective-review`
+has two reviews, one overturned: the reviewed-only fraction is 1/2, but the full cohort could contain
+**1–9 errors out of 10**, conditional on accepting the supplied judgments. `late-arrival`,
+`conflicting`, `reused-evidence`, `wrong-decision` and `no-reviews` retain their respective gaps.
+Zero reviews means an undefined reviewed-only fraction, not zero errors. Read the generated guide.
+
+Exit **0** means no recorded tripwires at any planned checkpoint; **1** preserves any checkpoint
+with unknowns, overturns, late reviews or anomalies, even if later evidence improves; **2** rejects
+invalid schema, controls, output or replay. Demo creation returns 0 for generating all contrasts.
+The error range lets each unknown be correct or wrong: it is not a confidence interval or population
+estimate, and selective review does not establish representative accuracy. Upheld/overturned judgments
+do not prove service correctness, delivered remedies or restored rights; both correctness and approval
+remain `not_assessed`. Review `review.html` and the retained original plan/log with qualified humans.
+No model, network, notification, eligibility action or review process is executed. Build IDs, decision
+hashes and timing are unauthenticated declarations and can be sensitive. Keep the complete packet
+private unless disclosure is cleared; it is not anonymized. Retain the matching trusted harness.
+
 ## Preserve failed and missing checkpoints across an evidence history
 
 A latest passing review does not explain what happened at earlier checkpoints. `aau review-series`

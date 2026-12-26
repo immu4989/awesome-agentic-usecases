@@ -146,6 +146,12 @@ ENTRIES = (
            ['aau', 'garak-reproducer', 'demo'], 'Compare minimized diagnostics and their retained missingness/outcomes; inspect every exported file.',
            'Minimization is not anonymization or sharing approval; counts and equality patterns may remain sensitive.',
            'harness/README.md#reproduce-a-scan-review-failure-without-copying-original-payloads'),
+    _entry('outcome-monitor', 'How many decisions still have no usable outcome at each cutoff?', 'monitoring appeals delayed decisions omissions cohort outcomes recourse',
+           'A closed census of decisions and a separate review ledger with occurrence and availability times.',
+           'Pin the cohort plan and ledger separately. Fix cutoffs and follow-up horizons before interpreting results.',
+           ['aau', 'outcome-monitor', 'demo'], 'See conditional whole-cohort ranges, delayed reviews, duplicate evidence and unlinked events.',
+           'Recorded overturns are not authenticated errors. The reviewed fraction is not a population error estimate.',
+           'harness/README.md#monitor-delayed-decisions-without-counting-missing-reviews-as-correct'),
     _entry('exposure-review', 'Do validation items repeat older examples or calibration families?', 'holdout split validation exposure leakage grader reuse',
            'Current and prior grader plans, an independently controlled history inventory and case-family declarations.',
            'Pin the exposure plan with the current and historical plan byte hashes. Preserve missing releases and unknown families.',
@@ -251,6 +257,8 @@ def _run_demo(identity, directory):
         from .scrt_retest_demo import create_demo
     elif identity == 'exposure-review':
         from .exposure_demo import create_demo
+    elif identity == 'outcome-monitor':
+        from .outcome_demo import create_demo
     else:
         raise ValueError('workflow_demo_not_available')
     create_demo(directory)
