@@ -49,7 +49,7 @@ jobs:
         run: |
           python -m pip install build==1.3.0 setuptools==80.9.0
           python -m build --no-isolation --outdir "$RUNNER_TEMP/aau-offline-dist" harness
-          python harness/tools/smoke_offline_kit.py "$RUNNER_TEMP"/aau-offline-dist/aau_harness-*.tar.gz "$RUNNER_TEMP"/aau-offline-dist/aau_harness-*.whl
+          python harness/tools/smoke_offline_kit.py "$RUNNER_TEMP"/aau-offline-dist/aau_harness-*.tar.gz "$RUNNER_TEMP"/aau-offline-dist/aau_harness-*.whl --workflow-fixtures "$RUNNER_TEMP/aau-kit-workflows"
       - name: Cross-check offline evidence bags with the pinned Library of Congress implementation
         run: |
           bag_probe=$(mktemp -d "$RUNNER_TEMP/aau-bagit-probe.XXXXXX")
@@ -105,6 +105,8 @@ jobs:
           harness/browser-tests/node_modules/.bin/playwright install --with-deps chromium --only-shell
           python harness/tools/make_report_accessibility_fixtures.py --out "$RUNNER_TEMP/aau-report-fixtures"
           node harness/browser-tests/check-reports.cjs "$RUNNER_TEMP/aau-report-fixtures"
+          # These exact reports came from the no-index installation, not the editable checkout.
+          node harness/browser-tests/check-reports.cjs "$RUNNER_TEMP/aau-kit-workflows" "$RUNNER_TEMP/aau-kit-keyboard" --profile kit-workflows
       - name: Replay offline rating worksheets from actual keyboard-driven browser downloads
         env:
           PLAYWRIGHT_BROWSERS_PATH: ${{ runner.temp }}/aau-report-browsers
@@ -119,6 +121,7 @@ jobs:
           node --test harness/browser-tests/check-axe.test.cjs
           node --test harness/browser-tests/check-scrt-exporter.test.cjs
           node harness/browser-tests/check-axe.cjs "$RUNNER_TEMP/aau-report-fixtures" "$RUNNER_TEMP/aau-report-axe-results"
+          node harness/browser-tests/check-axe.cjs "$RUNNER_TEMP/aau-kit-workflows" "$RUNNER_TEMP/aau-kit-axe" --profile kit-workflows
       - name: Prepare synthetic evaluation Action fixtures (not independent approval)
         id: eval-review-fixtures
         run: |

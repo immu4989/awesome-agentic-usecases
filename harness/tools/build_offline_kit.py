@@ -108,6 +108,31 @@ The kit's source archive is for authorized review, not an installation fallback;
 extracts it. Retain all nine kit files, including the repository license, audit evidence, independent pins,
 and your local test results. Source project: https://github.com/immu4989/awesome-agentic-usecases
 
+## Two questions to try without a checkout
+
+From the verified environment, use new directories outside this kit. No agency data is needed.
+
+```bash
+python -m aau_harness.catalog_cli workflows find backfill
+python -m aau_harness.catalog_cli workflows show outcome-revision
+python -m aau_harness.catalog_cli workflows demo outcome-revision --out ../outcome-revision
+python -m aau_harness.catalog_cli workflows find "agreement exposure"
+python -m aau_harness.catalog_cli workflows show grader-exposure
+python -m aau_harness.catalog_cli workflows demo grader-exposure --out ../grader-exposure
+```
+
+- Did the earlier evidence change? Open ../outcome-revision/example/changed-evidence/review.html.
+  Both original monitors are clear, but replacing one evidence fingerprint changes history.
+  In later-arrivals, earlier records are unchanged but the full monitoring warnings remain.
+- Can a perfect fraction hide mistakes? Open ../grader-exposure/example/selective-exclusion/review.html.
+  Agreement goes from 4/6 to 4/4 while the subset loses every assisted-channel case.
+  In missing-history, all eight items have unknown exposure, not perfect agreement.
+
+Each example/README.txt lists six synthetic packets and their replay commands. Run those from
+the corresponding example directory. Exit 0 from demo only confirms creation. For the individual
+verifications expect 0 for reordered and complete-separated, 1 for the other ten, and 2 for
+invalid inputs. Never adopt a demo hash as a receiving control. Keep all original evidence private.
+
 {BOUNDARY}
 '''.encode()
     if any(len(raw) > (MAX_ARTIFACT if name in names.values() else MAX_FILE) for name, raw in files.items()):

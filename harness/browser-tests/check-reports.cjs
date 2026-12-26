@@ -4,6 +4,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const { pathToFileURL } = require('node:url');
 const { chromium } = require('playwright');
+const { parseInvocation } = require('./report-profiles.cjs');
 
 const REPORTS = [
   'service-index/complete-with-open-findings/review.html',
@@ -185,9 +186,14 @@ async function exerciseKeyboard(page) {
 }
 
 async function main() {
-  const root = path.resolve(process.argv[2] || '');
-  assert.ok(process.argv[2] && fs.statSync(root).isDirectory(), 'provide the generated synthetic-fixture directory');
-  const screenshots = process.argv[3] ? path.resolve(process.argv[3]) : null;
+  const invocation = parseInvocation(process.argv.slice(2), REPORTS);
+  const { reports, profile } = invocation;
+  const root = path.resolve(invocation.root);
+  assert.ok(fs.statSync(root).isDirectory(), 'provide the generated synthetic-fixture directory');
+  for (const relative of reports) {
+    assert.ok(fs.statSync(path.join(root, relative)).isFile(), 'report must be a regular file');
+  }
+  const screenshots = invocation.output ? path.resolve(invocation.output) : null;
   if (screenshots) fs.mkdirSync(screenshots, { recursive: false });
   const browser = await chromium.launch({ headless: true });
   let keyboardScrolls = 0;
@@ -202,7 +208,7 @@ async function main() {
       unexpectedRequests.push(url);
       return route.abort();
     });
-    for (const relative of REPORTS) {
+    for (const relative of reports) {
       allowedFile = pathToFileURL(path.join(root, relative)).href;
       for (const width of [1280, 320]) {
         await page.setViewportSize({ width, height: 900 });
@@ -223,7 +229,7 @@ async function main() {
         await page.locator('.scroll').first().focus();
         assert.ok(parseFloat(await page.locator('.scroll').first().evaluate(el => getComputedStyle(el).outlineWidth)) >= 2);
         await page.emulateMedia({ forcedColors: 'none' });
-        const screenshotName = {
+        const screenshotName = profile ? relative.replace('/example/', '/').replace('/review.html', '').replaceAll('/', '-') : {
           'grader-exposure/selective-exclusion/review.html': 'grader-exposure-selective-exclusion',
           'outcome-revision/changed-evidence/review.html': 'outcome-revision-changed-evidence',
           'outcome-monitor/late-arrival/review.html': 'outcome-monitor-late-arrival',
@@ -291,7 +297,7 @@ async function main() {
     assert.ok(keyboardScrolls > 0, 'no actual horizontal scrolling was exercised');
     assert.deepEqual(unexpectedRequests, [], 'reports attempted resource or network loads');
     // Negative controls prove the test detects missing focus/name/headers and page-wide overflow.
-    allowedFile = pathToFileURL(path.join(root, 'stress/review.html')).href;
+    allowedFile = pathToFileURL(path.join(root, profile ? reports[0] : 'stress/review.html')).href;
     const defects = [
       () => document.querySelector('.scroll').setAttribute('tabindex', '-1'),
       () => document.querySelector('.scroll').removeAttribute('aria-label'),
@@ -303,7 +309,7 @@ async function main() {
       await page.evaluate(defect);
       await assert.rejects(() => inspectStructure(page), /report structure/);
     }
-    console.log(JSON.stringify({ reports: REPORTS.length, viewports: [1280, 320], keyboardScrolls,
+    console.log(JSON.stringify({ ...(profile ? { profile } : {}), reports: reports.length, viewports: [1280, 320], keyboardScrolls,
       rejectedNegativeControls: defects.length, browser: browser.version(), playwright: require('playwright/package.json').version,
       boundary: 'Targeted Chromium DOM, keyboard, focus, disclosure and reflow checks only. Not screen-reader testing, all-browser coverage, WCAG/Section 508 conformance, certification, or user-study evidence.' }));
   } finally {

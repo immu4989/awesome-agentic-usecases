@@ -5,6 +5,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const { chromium } = require('playwright');
 const { REPORTS } = require('./check-reports.cjs');
+const { parseInvocation } = require('./report-profiles.cjs');
 
 const VERSION = '4.14.1';
 const CATEGORIES = ['violations', 'incomplete', 'passes', 'inapplicable'];
@@ -54,12 +55,14 @@ function casesFor(relative, bytes) {
 }
 
 async function main() {
-  const root = path.resolve(process.argv[2] || '');
-  const output = process.argv[3] ? path.resolve(process.argv[3]) : null;
-  assert.ok(process.argv[2] && !fs.lstatSync(root).isSymbolicLink() && fs.statSync(root).isDirectory(), 'provide a trusted generated synthetic-fixture directory');
+  const invocation = parseInvocation(process.argv.slice(2), REPORTS);
+  const { reports, profile } = invocation;
+  const root = path.resolve(invocation.root);
+  const output = invocation.output ? path.resolve(invocation.output) : null;
+  assert.ok(!fs.lstatSync(root).isSymbolicLink() && fs.statSync(root).isDirectory(), 'provide a trusted generated synthetic-fixture directory');
   assert.ok(output && !fs.existsSync(output), 'provide a NEW output directory');
-  assert.equal(new Set(REPORTS).size, REPORTS.length, 'duplicate report in test inventory');
-  const sources = new Map(REPORTS.map(relative => [relative, readFixture(root, relative)]));
+  assert.equal(new Set(reports).size, reports.length, 'duplicate report in test inventory');
+  const sources = new Map(reports.map(relative => [relative, readFixture(root, relative)]));
   const expected = [...sources].flatMap(([relative, bytes]) => casesFor(relative, bytes));
   const engineFile = require.resolve('axe-core/axe.min.js');
   const engine = fs.readFileSync(engineFile, 'utf8');
@@ -147,7 +150,8 @@ async function main() {
     assert.deepEqual(unexpected, [], 'unexpected requests escaped CSP');
     const failed = results.filter(r => r.status !== 'no_automated_findings');
     const summary = { schema: 'aau-report-axe-check/1.0', status: failed.length ? 'automated_review_required' : 'no_automated_findings',
-      reports: REPORTS.length, expectedCases: expected.length, completedCases: results.length, viewports: [1280, 320],
+      ...(profile ? { profile, profile_inventory_sha256: sha(fs.readFileSync(path.join(__dirname, 'report-profiles.cjs'))) } : {}),
+      reports: reports.length, expectedCases: expected.length, completedCases: results.length, viewports: [1280, 320],
       axe: VERSION, browser: browser.version(), playwright: require('playwright/package.json').version,
       engine_sha256: sha(engine), package_lock_sha256: sha(fs.readFileSync(path.join(__dirname, 'package-lock.json'))),
       runner_sha256: sha(fs.readFileSync(__filename)), report_inventory_sha256: sha(fs.readFileSync(path.join(__dirname, 'check-reports.cjs'))),
@@ -155,7 +159,7 @@ async function main() {
       cases: results, boundary: BOUNDARY };
     save('summary.json', summary);
     save('manifest.json', { schema: 'aau-report-axe-files/1.0', files_sha256: { ...artifacts } });
-    console.log(JSON.stringify({ reports: REPORTS.length, completedCases: results.length, failedCases: failed.length,
+    console.log(JSON.stringify({ ...(profile ? { profile } : {}), reports: reports.length, completedCases: results.length, failedCases: failed.length,
       negativeControls: negativeControls.length, axe: VERSION, browser: browser.version(), boundary: BOUNDARY,
       findings: failed.map(r => ({ report: r.report, width: r.width, state: r.state, counts: r.counts, rules: r.findingRules })) }));
     if (failed.length) process.exitCode = 1;

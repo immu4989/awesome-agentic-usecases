@@ -3,7 +3,67 @@ const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
 const { test } = require('node:test');
+const { spawnSync } = require('node:child_process');
 const { VERSION, CATEGORIES, summarize, readFixture, casesFor } = require('./check-axe.cjs');
+const { REPORTS } = require('./check-reports.cjs');
+const { KIT_WORKFLOW_REPORTS, parseInvocation } = require('./report-profiles.cjs');
+
+test('the optional kit profile selects exactly six fixed paths without changing the default inventory', () => {
+  assert.equal(parseInvocation(['root'], REPORTS).reports, REPORTS);
+  assert.deepEqual(parseInvocation(['root', 'new-output'], REPORTS),
+    { root: 'root', output: 'new-output', profile: null, reports: REPORTS });
+  assert.deepEqual(KIT_WORKFLOW_REPORTS, [
+    'outcome-revision/example/changed-evidence/review.html',
+    'outcome-revision/example/later-arrivals/review.html',
+    'outcome-revision/example/offsetting-changes/review.html',
+    'grader-exposure/example/selective-exclusion/review.html',
+    'grader-exposure/example/missing-history/review.html',
+    'grader-exposure/example/exposed-correct/review.html',
+  ]);
+  const selected = parseInvocation(['root', 'new-output', '--profile', 'kit-workflows'], REPORTS);
+  assert.equal(selected.reports, KIT_WORKFLOW_REPORTS);
+  assert.equal(selected.profile, 'kit-workflows');
+  assert.equal(selected.output, 'new-output');
+  assert.ok(Object.isFrozen(KIT_WORKFLOW_REPORTS));
+  assert.ok(REPORTS.includes('stress/review.html'));
+  assert.ok(!REPORTS.some(name => name.includes('/example/')));
+});
+
+test('profile selection rejects unknown, repeated, missing and path-list options', () => {
+  for (const args of [[], ['root', '--profile'], ['root', '--profile', 'other'],
+    ['root', '--profile', 'kit-workflows', 'output'],
+    ['root', '--profile', 'kit-workflows', '--profile', 'kit-workflows'],
+    ['root', '--reports', '*.html'], ['root', 'output', 'extra'],
+    ['root', '--profile=kit-workflows'], ['root', 'output', '--profile', '../kit-workflows']]) {
+    assert.throws(() => parseInvocation(args, REPORTS));
+  }
+});
+
+for (const script of ['check-reports.cjs', 'check-axe.cjs']) {
+  test(`${script} rejects a missing kit page before browser launch or output creation`, () => {
+    const root = fs.mkdtempSync(path.join(os.tmpdir(), 'aau-kit-browser-unit-'));
+    try {
+      for (const relative of KIT_WORKFLOW_REPORTS.slice(0, -1)) {
+        const filename = path.join(root, relative);
+        fs.mkdirSync(path.dirname(filename), { recursive: true });
+        fs.writeFileSync(filename, '<main>Trusted placeholder; not opened.</main>');
+      }
+      const output = path.join(root, 'new-output');
+      const run = spawnSync(process.execPath, [path.join(__dirname, script), root, output, '--profile', 'kit-workflows'],
+        { encoding: 'utf8', timeout: 10000 });
+      assert.equal(run.error, undefined);
+      assert.notEqual(run.status, 0);
+      assert.match(run.stderr, /ENOENT/);
+      assert.match(run.stderr, /exposed-correct/);
+      assert.equal(fs.existsSync(output), false);
+      const unknown = spawnSync(process.execPath, [path.join(__dirname, script), root, output, '--profile', 'unknown'],
+        { encoding: 'utf8', timeout: 10000 });
+      assert.match(unknown.stderr, /unknown report profile/);
+      assert.notEqual(unknown.status, 0);
+      assert.equal(fs.existsSync(output), false);
+    } finally { fs.rmSync(root, { recursive: true }); }
+  });
+}
 
 function result() {
   return { testEngine: { name: 'axe-core', version: VERSION }, violations: [], incomplete: [],

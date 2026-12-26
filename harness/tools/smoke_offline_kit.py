@@ -16,6 +16,111 @@ from build_offline_kit import create_kit
 from verify_offline_kit import verify
 
 
+def _fixture_destination(directory, *immutable):
+    """Check a new sibling destination without changing the kit or approved sources."""
+    if directory is None:
+        return None
+    directory = Path(directory)
+    if directory.exists() or directory.is_symlink() or not directory.parent.is_dir():
+        raise ValueError('workflow fixtures require a new directory with an existing parent')
+    resolved = directory.resolve()
+    if any(resolved == Path(source).resolve() or Path(source).resolve() in resolved.parents
+           for source in immutable):
+        raise ValueError('workflow fixtures must be outside immutable sources and the temporary kit')
+    return resolved
+
+
+def _workflow_smoke(run, cli, directory):
+    """Retain only newly generated installed-package examples, never received evidence."""
+    routes = (('backfill', 'outcome-revision'), ('agreement exposure', 'grader-exposure'))
+    for query, identity in routes:
+        found = json.loads(run([*cli, 'workflows', 'find', query, '--json']))
+        shown = json.loads(run([*cli, 'workflows', 'show', identity, '--json']))['workflow']
+        if ([entry['id'] for entry in found['workflows']] != [identity]
+                or shown != found['workflows'][0] or shown['installed_demo_available'] is not True
+                or shown['native_demo_command'] != ['aau', identity, 'demo']):
+            raise RuntimeError('offline installed discovery lost its fixed learning route')
+    directory.mkdir(exist_ok=False)
+    for _, identity in routes:
+        learning = directory / identity
+        run([*cli, 'workflows', 'demo', identity, '--out', learning])
+        receipt = json.loads((learning / 'workflow.json').read_bytes())
+        if (receipt['workflow']['id'] != identity or receipt['creation_exit_code'] != 0
+                or receipt['evidence_acceptance'] != 'not_assessed'
+                or receipt['native_evidence_directory'] != 'example'
+                or not (learning / 'example/README.txt').read_text(encoding='utf-8').strip()):
+            raise RuntimeError('offline learning workspace lost its local guide or invented acceptance')
+        run([*cli, 'workflows', 'demo', identity, '--out', learning], expected=2)
+
+    revisions = (('reordered', 0, 0, 0, 0, 0), ('later-arrivals', 1, 1, 0, 0, 0),
+                 ('removed-overturn', 1, 1, 1, 0, 1), ('backfilled', 1, 1, 1, 8, 0),
+                 ('offsetting-changes', 1, 1, 1, 2, 2), ('changed-evidence', 0, 0, 1, 1, 1))
+    packets = directory / 'outcome-revision/example'
+    if {p.name for p in packets.iterdir() if p.is_dir()} != {r[0] for r in revisions}:
+        raise RuntimeError('offline revision walkthrough changed its fixed census')
+    for name, before, after, history, added, removed in revisions:
+        packet = packets / name
+        pin = hashlib.sha256((packet / 'request.json').read_bytes()).hexdigest()
+        expected = int(bool(before or after or history))
+        run([*cli, 'outcome-revision', 'verify', packet, '--request-sha256', pin], expected=expected)
+        run([*cli, 'outcome-revision', 'verify', packet, '--request-sha256', '0' * 64], expected=2)
+        report = json.loads((packet / 'report.json').read_bytes())
+        checkpoints = report['checkpoints']
+        if (report['exit_code'] != expected or report['history_exit_code'] != history
+                or report['before_exit_code'] != before or report['after_exit_code'] != after
+                or len(checkpoints) != 1 or checkpoints[0]['cutoff_s'] != 150
+                or checkpoints[0]['added_events'] != added or checkpoints[0]['removed_events'] != removed):
+            raise RuntimeError('offline revision lost changed provenance or adverse native outcomes')
+        change = checkpoints[0]
+        if (bool(change['changed_rows']) != bool(history)
+                or name == 'offsetting-changes' and change['before'] != change['after']):
+            raise RuntimeError('offline revision confused aggregate agreement with unchanged history')
+
+    strata_by_variant = {}
+    cases = (('complete-separated', 8, 8, 8, 0, 2), ('selective-exclusion', 6, 4, 4, 0, 0),
+             ('exposed-correct', 6, 2, 4, 2, 2), ('missing-history', 0, 0, 0, 0, 0),
+             ('unknown-family', 7, 4, 5, 1, 1), ('reordered-plan', 6, 4, 4, 0, 0))
+    packets = directory / 'grader-exposure/example'
+    if {p.name for p in packets.iterdir() if p.is_dir()} != {r[0] for r in cases}:
+        raise RuntimeError('offline grader exposure walkthrough changed its fixed census')
+    for name, planned, numerator, denominator, false_passes, assisted in cases:
+        packet = packets / name
+        pins = ['--exposure-plan-sha256', hashlib.sha256((packet / 'exposure/plan.json').read_bytes()).hexdigest(),
+                '--judgments-sha256', hashlib.sha256((packet / 'grader/judgments.json').read_bytes()).hexdigest()]
+        expected = int(name != 'complete-separated')
+        run([*cli, 'grader-exposure', 'verify', packet, *pins], expected=expected)
+        for index in (1, 3):
+            wrong = pins.copy()
+            wrong[index] = '0' * 64
+            run([*cli, 'grader-exposure', 'verify', packet, *wrong], expected=2)
+        report = json.loads((packet / 'report.json').read_bytes())
+        native = json.loads((packet / 'grader/report.json').read_bytes())
+        strata = report['strata']
+        strata_by_variant[name] = strata
+        full = next(s for s in strata['all'] if s['group_id'] == 'overall')
+        overall = next(s for s in strata['no_declared_overlap'] if s['group_id'] == 'overall')
+        group = next(s for s in strata['no_declared_overlap'] if s['group_id'] == 'assisted-channel')
+        ratio = {'numerator': numerator, 'denominator': denominator,
+                 'value': numerator / denominator if denominator else None}
+        full_ratio = {'numerator': 4 if expected else 8, 'denominator': 6 if expected else 8,
+                      'value': 4 / 6 if expected else 1.0}
+        if (report['exit_code'] != expected or report['exposure_exit_code'] != expected
+                or report['grader_review_required'] is not bool(native['review_item_count'])
+                or report['holdout_independence'] != 'not_assessed'
+                or strata['all'] != [s for s in native['scopes'] if s['split'] == 'validation']
+                or full['planned_items'] != 8 or full['false_passes'] != 2 * expected
+                or full['agreement_on_paired_decisions'] != full_ratio
+                or overall['planned_items'] != planned or overall['false_passes'] != false_passes
+                or group['planned_items'] != assisted or overall['agreement_on_paired_decisions'] != ratio):
+            raise RuntimeError('offline exposure strata lost full errors, exclusions or undefined coverage')
+        counts = [next(s for s in strata[key] if s['group_id'] == 'overall')['planned_items']
+                  for key in ('known_overlap', 'unknown', 'no_declared_overlap')]
+        if sum(counts) != 8 or name == 'missing-history' and counts != [0, 8, 0]:
+            raise RuntimeError('offline exposure strata dropped unknown validation items')
+    if strata_by_variant['reordered-plan'] != strata_by_variant['selective-exclusion']:
+        raise RuntimeError('offline exposure join depends on unrelated row positions')
+
+
 def _trial_smoke(kit, pins, root):
     """Exercise the standalone receiver path without relying on a globally installed AAU."""
     receiver = root / 'receiver'
@@ -83,12 +188,14 @@ def _trial_smoke(kit, pins, root):
         raise RuntimeError('altered retry was accepted during replay')
 
 
-def smoke(project, sdist, wheel):
+def smoke(project, sdist, wheel, *, workflow_fixtures=None):
     if sys.version_info < (3, 11):
         raise ValueError('offline kit smoke requires Python 3.11+')
+    workflow_fixtures = _fixture_destination(workflow_fixtures, project, Path(sdist).parent, Path(wheel).parent)
     with tempfile.TemporaryDirectory(prefix='aau-offline-install-') as temporary:
         root = Path(temporary)
         kit = root / 'kit'
+        workflow_fixtures = _fixture_destination(workflow_fixtures, root)
         pins = create_kit(project, sdist, wheel, kit)
         verify(kit, manifest_sha256=pins['manifest_sha256'])
         _trial_smoke(kit, pins, root)
@@ -261,6 +368,8 @@ def smoke(project, sdist, wheel):
         changed['source_files']['catalog_cli.py'] = '0' * 64
         receipt.write_text(json.dumps(changed))
         run([python, kit / 'verify_offline_kit.py', kit, '--manifest-sha256', pins['manifest_sha256'], '--runtime', receipt], expected=2)
+        if workflow_fixtures is not None:
+            _workflow_smoke(run, cli, workflow_fixtures)
         return report
 
 
@@ -269,13 +378,17 @@ def main(argv=None):
     parser.add_argument('sdist', type=Path)
     parser.add_argument('wheel', type=Path)
     parser.add_argument('--project', type=Path, default=Path(__file__).resolve().parents[1])
+    parser.add_argument('--workflow-fixtures', type=Path,
+                        help='retain fixed installed workflow examples in a NEW directory outside kit and source inputs')
     args = parser.parse_args(argv)
-    report = smoke(args.project, args.sdist, args.wheel)
+    report = smoke(args.project, args.sdist, args.wheel, workflow_fixtures=args.workflow_fixtures)
     print(f'Offline kit smoke passed: {report["member_count"]} pinned files, hash-locked no-index install, '
           'failed first transfer retained after successful retry, matching first-party runtime receipt, '
           'nine fixed self-checks, synthetic outcomes 1/0/1, '
           'linked grader handoffs 0/1/1/1, and rejected changed pin/runtime/self-check. '
           'Not an air-gap attestation or deployment approval.')
+    if args.workflow_fixtures is not None:
+        print('Retained installed synthetic workflow examples for optional browser checks; no evidence approved.')
     return 0
 
 

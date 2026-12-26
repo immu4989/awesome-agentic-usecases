@@ -273,6 +273,18 @@ receipt, expected synthetic outcomes, and rejected changed pins/receipts. CI now
 path. It is a no-index installation test, not an OS-enforced air-gap attestation or proof of all-platform
 compatibility. No kit is automatically uploaded, released, or published to PyPI.
 
+The generated guide also walks through two questions **using only the installed CLI**:
+run `aau workflows find backfill` to investigate a replacement record, or
+`aau workflows find "agreement exposure"` to see why 4/4 can hide two false passes.
+The guide lists local reports and replay commands for all twelve constructed packets.
+These examples are separate from the nine-case installation self-check.
+
+For maintainers, `smoke_offline_kit.py SDIST WHEEL --workflow-fixtures NEW` retains the installed
+examples in a fresh directory outside the checkout and artifact directories. CI replays their
+pins and inspects [six of those same HTML reports](browser-tests/README.md) in Chromium, without
+regenerating them from the editable install. The browser tools are separate test dependencies,
+not required on the receiving machine. Automated checks do not establish accessibility conformance.
+
 Research checked November 19, 2026: pip documents [wheelhouses for repeatable installation](https://pip.pypa.io/en/stable/topics/repeatable-installs/)
 and [hash-checked, binary-only installation](https://pip.pypa.io/en/stable/topics/secure-installs/).
 [NIST's SSDF overview](https://csrc.nist.gov/projects/ssdf) describes software-protection practices;

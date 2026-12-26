@@ -43,6 +43,31 @@ The grader-exposure report captures selective exclusion without hiding full vali
 Narrow table images show the initial horizontal position; keyboard
 scrolling and reachability are exercised separately by the assertions.
 
+## Offline-kit workflow profile
+
+For trusted synthetic workflow output produced by the installed offline kit, use the closed
+`kit-workflows` profile. `ROOT` contains `outcome-revision/example/` and `grader-exposure/example/`;
+both output arguments below must name new directories:
+
+```bash
+node harness/browser-tests/check-reports.cjs ROOT SCREENSHOTS --profile kit-workflows
+node harness/browser-tests/check-axe.cjs ROOT RESULT_DIR --profile kit-workflows
+node --test harness/browser-tests/check-axe.test.cjs
+```
+
+Both runners use the same six fixed `review.html` paths: outcome-revision's `changed-evidence`,
+`later-arrivals`, and `offsetting-changes`, plus grader-exposure's `selective-exclusion`,
+`missing-history`, and `exposed-correct`, each below its `example/` directory. Missing files or an
+unknown profile fail; there is no caller-supplied report list or glob. With no profile flag, the
+existing source-checkout inventory and commands above remain unchanged.
+
+The profile retains both viewports, offline/request-denial protections and all existing controls.
+Keyboard negative controls use the first selected page; screenshots capture all six pages at both
+widths. Axe retains disclosure expansion, its pinned engine, CSP and negative/defense controls,
+and records the selected profile and its inventory-source hash. These are report-presentation
+checks on generated synthetic output, not kit authenticity, replay correctness, conformance or
+evaluation of real service users. Do not substitute received or confidential documents.
+
 ## Interactive rating worksheets
 
 Use only fresh **synthetic** inputs from the matching trusted checkout. The separate
