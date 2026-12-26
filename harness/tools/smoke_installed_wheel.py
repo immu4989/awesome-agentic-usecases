@@ -63,10 +63,14 @@ def smoke(wheel: Path) -> None:
             inspected = json.loads(run(command, expected=expected))
             native = json.loads((packet / 'report.json').read_bytes())
             assessment = inspected['assessment']
-            if (inspected['inspection_version'] != 'aau-recorded-pack-inspection/1.2'
+            version = '1.1' if profile == 'scrt-retest' else '1.2'
+            status = native['status']
+            if profile == 'scrt-retest' and status == 'no_retest_gaps':
+                status = 'no_diagnostic_tripwires'
+            if (inspected['inspection_version'] != 'aau-recorded-pack-inspection/' + version
                     or inspected['profile'] != profile or inspected['verification_status'] != 'verified'
                     or inspected['exit_code'] != native['exit_code'] or native['exit_code'] != expected
-                    or assessment['status'] != native['status']
+                    or assessment['status'] != status
                     or any(assessment.get(key) != value for key, value in native.items() if value == 'not_assessed')):
                 raise RuntimeError('installed inspection lost its native outcome or promoted a non-decision')
             if not expected:
@@ -283,6 +287,23 @@ def smoke(wheel: Path) -> None:
             if json.loads((packet / "report.json").read_bytes())["conformance_decision"] != "not_assessed":
                 raise RuntimeError("installed SCRT intake invented conformance")
         run([cli, "scrt-review", "verify", packet, "--plan-sha256", "0" * 64], expected=2)
+        run([cli, 'workflows', 'demo', 'scrt-retest', '--out', 'retest-learning'])
+        for name in ('recorded-retest', 'omitted-defect', 'changed-condition', 'new-regression',
+                     'not-applicable', 'missing-record'):
+            packet = root / 'retest-learning/example' / name
+            expected = int(name != 'recorded-retest')
+            pin = hashlib.sha256((packet / 'plan.json').read_bytes()).hexdigest()
+            run([cli, 'scrt-retest', 'verify', packet, '--plan-sha256', pin], expected=expected)
+            report = json.loads((packet / 'report.json').read_bytes())
+            if (report['conformance_decision'] != 'not_assessed' or report['remediation_decision'] != 'not_assessed'
+                    or report['counts']['baseline_failures'] != 2 or report['exit_code'] != expected):
+                raise RuntimeError('installed retest omitted the baseline or invented a decision')
+            if name in ('recorded-retest', 'omitted-defect'):
+                inspect_recorded('scrt-retest', packet, expected)
+        run([cli, 'scrt-retest', 'verify', packet, '--plan-sha256', '0' * 64], expected=2)
+        with (packet / 'before/source.json').open('ab') as stream:
+            stream.write(b' ')
+        run([cli, 'scrt-retest', 'verify', packet, '--plan-sha256', pin], expected=2)
         run([cli, "workflows", "demo", "sarif-evidence", "--out", "sarif-learning"])
         for name, expected in (("empty-recorded-success", 0), ("suppressed-failure", 1),
                                ("failed-empty-run", 1), ("external-results", 1), ("mixed-duplicates", 1)):

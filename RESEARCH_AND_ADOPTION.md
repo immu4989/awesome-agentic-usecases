@@ -106,12 +106,19 @@ The linked guide records OASIS/GitHub sources and distinguishes engineering trip
 conformance, valid detection, authentic execution, verified fixes, security approval or adoption.
 
 Unified-intake follow-up: the [receiving inspector](harness/README.md#receive-accessibility-evidence-through-the-same-inspector)
-now routes four accessibility packet families alongside its existing twelve evidence families.
+routes native accessibility packets alongside policy, supplier and service evidence.
 Each new route requires an independently retained receiving-plan fingerprint and preserves its
 native diagnostic result without converting it into conformance or policy approval. The linked
 guide distinguishes this engineering integration from GSA's guidance on machine-readable test
 reports and independent validation. Missing optional parsers, wrong pins, altered sources and
 invalid parent packets must fail closed; a favorable nested packet is never a fallback.
+
+[Accessibility retest reconciliation](harness/README.md#track-earlier-accessibility-defects-across-scrt-retests)
+checks whether separately pinned records account for the same original failures and passing controls.
+It preserves unmatched rows, substituted conditions, and pass-to-fail regressions, even when the
+follow-up summary is favorable. A matched recorded pass does not prove that a fix was deployed
+or retested by a qualified person. The guide links the GSA testing and defect-management guidance
+behind this distinction.
 
 December 1 comparison follow-up: [explicit vendor-claim/test associations](harness/README.md#put-vendor-claims-beside-separately-recorded-tests)
 replay both native OpenACR and SCRT packets under separate controls before displaying their records

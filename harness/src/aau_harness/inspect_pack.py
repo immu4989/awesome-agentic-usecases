@@ -35,6 +35,11 @@ def _verify_scrt(directory, *, plan_sha256):
     return verify_pack(directory, plan_sha256=plan_sha256)
 
 
+def _verify_scrt_retest(directory, *, plan_sha256):
+    from .scrt_retest import verify_pack
+    return verify_pack(directory, plan_sha256=plan_sha256)
+
+
 def _verify_openacr(directory, *, plan_sha256):
     from .openacr_review import verify_pack
     return verify_pack(directory, plan_sha256=plan_sha256)
@@ -118,6 +123,7 @@ PROFILES = {
     'failure-bounds': ('aau-failure-bound-pack', ('1.0',), verify_failure_bound_pack, 'diagnostic', 'failure-bound-pack', 'review.html'),
     'accessibility-review': ('aau-accessibility-pack', ('1.0',), _verify_accessibility, 'accessibility', 'accessibility-review', 'review.html'),
     'scrt-review': ('aau-scrt-pack', ('1.0',), _verify_scrt, 'accessibility', 'scrt-review', 'review.html'),
+    'scrt-retest': ('aau-scrt-retest-pack', ('1.0',), _verify_scrt_retest, 'accessibility', 'scrt-retest', 'review.html'),
     'openacr-review': ('aau-openacr-pack', ('1.0',), _verify_openacr, 'accessibility', 'openacr-review', 'review.html'),
     'accessibility-claims': ('aau-accessibility-claims-pack', ('1.0',), _verify_claims, 'accessibility', 'openacr-review', 'review.html'),
     **{name: (route.pack, ('1.0',), route.verify, name, name, 'review.html') for name, route in DIAGNOSTICS.items()},
@@ -300,6 +306,11 @@ def inspect_pack(directory: Path, *, expect=None, require_budget=False, plan_sha
                           or (source and native.get('source_sha256') != source_sha256)):
                 raise InspectionError('unexpected_verifier_outcome')
             assessment, exit_code = _outcome(kind, native)
+            if profile == 'scrt-retest':
+                if (native.get('remediation_decision') != 'not_assessed' or native.get('plan_sha256') != plan_sha256
+                        or native.get('status') != ('review_required' if exit_code else 'no_retest_gaps')):
+                    raise InspectionError('unexpected_verifier_outcome')
+                assessment['remediation_decision'] = 'not_assessed'
             subcommand = 'verify-reconciliation' if profile == 'accessibility-claims' else 'verify'
             argv = ['aau', command, subcommand, 'PATH_TO_PACK']
             if source:

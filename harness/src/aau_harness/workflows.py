@@ -158,6 +158,12 @@ ENTRIES = (
            ['aau', 'scrt-review', 'demo'], 'Inspect positive-summary failures, not-tested results, missing tests and legitimate multiple issues.',
            'Reported outcomes and conformance labels are assertions, not authenticated testing, qualification or official conformance.',
            'harness/README.md#review-existing-scrt-reports-without-re-entering-test-results'),
+    _entry('scrt-retest', 'Did every earlier accessibility defect get its own comparable retest?', 'scrt retest accessibility tracking defects regression',
+           'Two complete SCRT review packets and a separate one-to-one mapping of original Criteria rows.',
+           'Pin both native plans and both original exports in the independent retest plan. Retain its exact byte pin.',
+           ['aau', 'scrt-retest', 'demo'], 'Find omitted defects, changed conditions, applicability changes, absent records and new failures.',
+           'Reported passes do not authenticate a retest, prove a fix, establish conformance or authorize closure.',
+           'harness/README.md#track-earlier-accessibility-defects-across-scrt-retests'),
     _entry('accessibility-evidence', 'What accessibility findings and manual-test evidence remain unresolved?', 'accessibility manual evidence keyboard missing disability',
            'Native axe-core 4.14.1 recordings, a manual result ledger and original supporting note files.',
            'Independently approve and pin the page-state/rule/manual-check plan and exact scan bytes.',
@@ -235,6 +241,8 @@ def _run_demo(identity, directory):
         from .accessibility_demo import create_demo
     elif identity == 'scrt-evidence':
         from .scrt_demo import create_demo
+    elif identity == 'scrt-retest':
+        from .scrt_retest_demo import create_demo
     else:
         raise ValueError('workflow_demo_not_available')
     create_demo(directory)

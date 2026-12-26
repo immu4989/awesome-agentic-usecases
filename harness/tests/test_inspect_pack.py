@@ -17,7 +17,7 @@ from aau_harness import eval_csv_review, eval_demo, eval_failure_demo, eval_fail
 from aau_harness import eval_retry_demo, eval_retry_review, eval_service_review, service_challenge, service_reproducer
 from aau_harness.eval_pack import create_pack
 from aau_harness.eval_import import import_observations
-from aau_harness import accessibility_demo, scrt_demo, openacr_demo, accessibility_claims_demo
+from aau_harness import accessibility_demo, scrt_demo, scrt_retest_demo, openacr_demo, accessibility_claims_demo
 from aau_harness import sarif_demo, openvex_demo, sbom_demo, burden_demo, referral_demo, exit_demo
 
 
@@ -26,6 +26,7 @@ EXAMPLES = ROOT / 'harness/examples/evaluation-review'
 ACCESSIBILITY_PROFILES = {
     'accessibility-review': (accessibility_demo, 'recorded-pass'),
     'scrt-review': (scrt_demo, 'recorded-pass'),
+    'scrt-retest': (scrt_retest_demo, 'recorded-retest'),
     'openacr-review': (openacr_demo, 'declared-support'),
     'accessibility-claims': (accessibility_claims_demo, 'supports-and-pass'),
 }
@@ -140,8 +141,7 @@ def packs(tmp_path_factory):
     return paths
 
 
-def test_all_twenty_two_profiles_are_explicit_and_existing_tuple_contract_is_preserved():
-    assert len(module.PROFILES) == 22
+def test_all_profiles_are_explicit_and_existing_tuple_contract_is_preserved():
     assert set(module.PROFILES) == LEGACY_UNPINNED_PROFILES | PINNED_PROFILES
     assert all(isinstance(profile, tuple) and len(profile) == 6 for profile in module.PROFILES.values())
 
@@ -365,6 +365,7 @@ def test_every_accessibility_contrast_matches_native_replay_and_is_not_conforman
             'kind': 'accessibility_diagnostics_not_conformance',
             'status': 'review_required' if native['exit_code'] else 'no_diagnostic_tripwires',
             'conformance_decision': 'not_assessed', 'policy_status': None,
+            **({'remediation_decision': 'not_assessed'} if profile == 'scrt-retest' else {}),
             'candidate_budget_status': None, 'service_status': None}
         argv = result['specific_verification_argv'][1:]
         assert argv[2] == 'PATH_TO_PACK'
@@ -440,6 +441,7 @@ def test_rehashed_accessibility_mutations_do_not_satisfy_receiving_controls(tmp_
             member = next(p.name for p in folder.glob('*.bin'))
         else:
             member = {'scrt-review': 'source.json', 'openacr-review': 'source.yaml',
+                      'scrt-retest': 'after/source.json',
                       'accessibility-claims': 'tests/source.json'}[profile]
     else:
         member = member_kind + '.json'

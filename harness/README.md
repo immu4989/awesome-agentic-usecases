@@ -722,6 +722,78 @@ contains separate test rows, added issues and summary labels. Our engineering in
 check the original records directly under independent intake controls instead of rekeying results
 or relying only on summaries. This does not establish agency adoption or benefit in production.
 
+## Track earlier accessibility defects across SCRT retests
+
+`aau scrt-retest` compares two complete `scrt-review` packets using an independently pinned
+row mapping. A favorable follow-up summary cannot erase an omitted earlier defect or a newly
+failing control. This is recorded-evidence reconciliation, not a test runner or defect-closure authority.
+
+GSA's [defect-resolution guidance](https://www.section508.gov/test/track-escalate-resolve-section-508-defects/)
+calls for validating fixes using the original reproduction steps, relevant environments and tools,
+manual/automated checks, and regression testing. Its [testing lifecycle](https://www.section508.gov/test/testing-lifecycle-overview/)
+also separates remediation, retesting and ongoing monitoring. This bounded comparison supports
+review of retained records; it does not perform those activities or establish official conformance.
+
+Use the current trusted checkout/local wheel, not the older public PyPI release:
+
+```bash
+aau workflows show scrt-retest
+aau intake-guide scrt-retest
+aau scrt-retest demo --out /tmp/scrt-retest-examples
+# Alternatively: aau workflows demo scrt-retest --out /tmp/another-retest-example
+aau scrt-retest create approved-retest-plan.json before-scrt-packet after-scrt-packet \
+  --plan-sha256 "$APPROVED_RETEST_PLAN_SHA256" --out retest-packet
+aau scrt-retest verify retest-packet --plan-sha256 "$APPROVED_RETEST_PLAN_SHA256"
+```
+
+The supplementary workflow ID is `scrt-retest`. The demo's `README.txt` supplies exact replay
+commands for six constructed examples; its hashes are learning fixtures, not receiving approvals.
+`recorded-retest` pairs two earlier failures and one passing control despite reordered follow-up
+rows. `omitted-defect`, `changed-condition`, `new-regression`, `not-applicable` and `missing-record`
+keep their respective gaps visible. A `Does Not Apply` declaration never counts as a passing retest.
+
+The retest plan has exactly this shape (replace each hash placeholder with its independently
+reviewed, lowercase 64-character SHA-256 value):
+
+```json
+{
+  "plan_version": "aau-scrt-retest-plan/1.0",
+  "before": {"plan_sha256": "BEFORE_PLAN_SHA256", "source_sha256": "BEFORE_SOURCE_SHA256"},
+  "after": {"plan_sha256": "AFTER_PLAN_SHA256", "source_sha256": "AFTER_SOURCE_SHA256"},
+  "matches": [
+    {"before_row": 0, "after_row": 2},
+    {"before_row": 1, "after_row": 1},
+    {"before_row": 2, "after_row": 0}
+  ]
+}
+```
+
+Each side pins the exact native packet's `plan.json` **and original `source.json` bytes**;
+these are not hashes of a rendered summary. Separately retain the retest plan's exact byte hash
+for `--plan-sha256`. Do not derive trusted controls solely from a supplier's received delivery.
+The two native packets are fully recomputed before comparison; a repaired manifest is insufficient.
+
+Indexes are zero-based positions in each original `Criteria` list, not issue numbers or test IDs.
+Map each distinct occurrence explicitly, including previously passing controls: a row may appear
+at most once on either side, with at most 1,000 pairs. Repeated test IDs are not deduplicated.
+Unmapped rows on either side stay visible. Pairing alone does not establish comparability:
+test/criterion identity, condition hashes, planned requirements, product and scope checks matter.
+Product versions may differ, but version labels do not prove chronology or the deployed fix state.
+
+Exit **0** means no gaps in this bounded recorded retest; **1** preserves unresolved failures,
+omissions, regressions, changed requirements/context or other review flags; **2** rejects invalid
+controls, reused/out-of-range mappings, unsupported inputs, existing output or failed replay.
+The demo command returns 0 for generating all six contrasts, not for resolving accessibility.
+Read `review.html`, `report.json` and both retained native packets. Remediation and conformance
+remain `not_assessed` at every exit; no result authorizes closing an issue or accepting a product.
+
+A qualified reviewer must still check reproduction evidence, manual fixes, browser/OS/assistive
+technology conditions, related regression coverage and deployment to the intended environment.
+No browser, scanner, supplied code or network is run. Complete originals are retained under
+`before/` and `after/`, including potentially sensitive tester details, internal URLs and attachments.
+Keep them private unless disclosure is cleared; the compact comparison does not anonymize them.
+Capture is bounded, not atomic; retain stable inputs and the matching trusted harness for replay.
+
 ## Review automated and manual accessibility evidence together
 
 `aau accessibility-review` retains native axe-core **4.14.1** JSON, a separate manual-result
@@ -1263,10 +1335,10 @@ supported policy-review profile and is rejected otherwise. Follow the template's
 required `--plan-sha256`, and supplier-only `--source-sha256` for original source bytes; choose
 these independently. Inspection never falls back to a weaker format or nested packet after failure.
 
-`aau inspect-pack` recognizes 22 supported recorded-evidence pack families and calls the
+`aau inspect-pack` recognizes 23 supported recorded-evidence pack families and calls the
 existing **full verifier** for the recognized format. It does not trust a manifest hash or a
 stored success label as the result. This lets a receiving team inspect a complete folder without
-first choosing among several conversion, handoff, scoring, or diagnostic commands. The four
+first choosing among several conversion, handoff, scoring, or diagnostic commands. The five
 accessibility profiles and six supplier/service/continuity profiles require an independently
 retained receiving-plan fingerprint. SARIF, OpenVEX and SBOM also require a separate fingerprint
 of the original source bytes. Successful replay does not turn diagnostics into approval.
@@ -1327,6 +1399,7 @@ Unknown budget evidence cannot become a pass. Policy and candidate-budget outcom
 | `failure-bounds` | Conditional bounds or withheld inference, not a deployment decision | None |
 | `accessibility-review` | Declared automated/manual evidence and original supporting bytes | `--plan-sha256` |
 | `scrt-review` | All original SCRT test records, planned conditions, counts, and unverified summaries | `--plan-sha256` |
+| `scrt-retest` | Both complete SCRT packets, explicit defect/control row mappings, unresolved failures and regressions | `--plan-sha256` of the independently controlled retest crosswalk |
 | `openacr-review` | Original OpenACR YAML, pinned catalog, and required claim slots; optional parser required | `--plan-sha256` |
 | `accessibility-claims` | Both native claim/test packets and the receiver crosswalk; optional parser required | `--plan-sha256` |
 | `sarif-review` | Original SARIF runs, invocation evidence and every result occurrence | `--plan-sha256`, `--source-sha256` for `source.sarif` |
@@ -1349,7 +1422,7 @@ are replaced. The returned specific command retains `--require-budget` when that
 
 ### Receive accessibility evidence through the same inspector
 
-The same command now handles four accessibility packet types. Obtain the plan fingerprint through
+The same command now handles five accessibility packet types. Obtain the plan fingerprint through
 your own controlled review process, **not by hashing whatever plan arrived with a supplier packet**.
 Replace `INDEPENDENTLY_RETAINED_PLAN_SHA256` below with that independently retained 64-character
 lowercase SHA-256. This is an exact byte binding, not a signature or proof that approval occurred.
@@ -1361,16 +1434,16 @@ aau inspect-pack /path/to/complete-scrt-packet --expect scrt-review \
   --plan-sha256 INDEPENDENTLY_RETAINED_PLAN_SHA256 --verify /path/to/inspection.json
 ```
 
-Select `accessibility-review`, `openacr-review`, or `accessibility-claims` for their corresponding
-complete packets. For associations, supply the **crosswalk** plan pin; replay also checks both
-native parent-plan pins and source-byte pins recorded in that independently controlled crosswalk.
+Select `accessibility-review`, `openacr-review`, `accessibility-claims`, or `scrt-retest` for their
+corresponding complete packets. For associations and retests, supply the **crosswalk** plan pin;
+replay also checks both native plan pins and source-byte pins recorded in that controlled crosswalk.
 Never substitute a valid nested packet for a failed outer packet. The returned specific replay
 command uses `openacr-review verify-reconciliation` for associations.
 
 These accessibility inspections use `aau-recorded-pack-inspection/1.1` and bind the supplied pin
 in `requirements`. The twelve unpinned routes retain their 1.0 shape and reject an unused
 `--plan-sha256`. A missing, wrong, or
-malformed pin cannot produce a verified inspection. `--require-budget` rejects all four accessibility
+malformed pin cannot produce a verified inspection. `--require-budget` rejects all five accessibility
 profiles, and `review-intake` remains limited to its existing policy/budget request families.
 Keep the complete packet and a matching trusted harness; implementation fingerprints bind replay
 to code, so an older packet may need its original trusted version rather than edited hashes.
@@ -1380,9 +1453,10 @@ Their assessment is always `accessibility_diagnostics_not_conformance`, with
 `review_required`, including absent tests, unknown outcomes or adverse records. Full findings stay
 in the native report, not the compact inspection. No majority vote, overall accessibility score,
 authenticity, independent test, or procurement approval is inferred.
+SCRT retests additionally retain `remediation_decision: not_assessed`; a passing comparison is not a verified fix.
 
 OpenACR and associations require the separately installed [optional parser](#review-native-openacr-vendor-claims-without-assuming-conformance).
-The inspector never downloads or installs it. Core accessibility/SCRT intake works without that
+The inspector never downloads or installs it. Core accessibility/SCRT intake and retests work without that
 extra. Synthetic demos and fresh-install probes exercise both clean and adverse cases; they are
 not tests of an agency product or evidence of agency adoption.
 

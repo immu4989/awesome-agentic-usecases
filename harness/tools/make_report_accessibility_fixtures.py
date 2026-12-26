@@ -8,6 +8,7 @@ from pathlib import Path
 from aau_harness.coverage_demo import create_demo as coverage_demo
 from aau_harness.accessibility_demo import create_demo as accessibility_demo
 from aau_harness.scrt_demo import create_demo as scrt_demo
+from aau_harness.scrt_retest_demo import create_demo as scrt_retest_demo
 from aau_harness.sarif_demo import create_demo as sarif_demo
 from aau_harness.openvex_demo import create_demo as openvex_demo
 from aau_harness.supplier_index_demo import create_demo as supplier_index_demo
@@ -54,6 +55,7 @@ def create_fixtures(directory):
     reference_demo(directory / 'reference')
     accessibility_demo(directory / 'accessibility-review')
     scrt_demo(directory / 'scrt-review')
+    scrt_retest_demo(directory / 'scrt-retest')
     sarif_demo(directory / 'sarif-review')
     openvex_demo(directory / 'openvex-review')
     supplier_index_demo(directory / 'supplier-index')

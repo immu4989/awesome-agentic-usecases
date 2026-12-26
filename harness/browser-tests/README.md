@@ -36,6 +36,7 @@ The optional screenshots include all three SARIF, OpenVEX and SBOM cases at both
 with separate result/statement/inventory-table images. Suppressed findings, failed empty runs, repeated
 findings, unresolved declarations, conflicting claims, and stale inherited timestamps can also
 receive visual review, alongside explicit SBOM graphs, missing leaf rows and duplicate references.
+The omitted-defect SCRT retest report is also captured at both widths.
 Narrow table images show the initial horizontal position; keyboard
 scrolling and reachability are exercised separately by the assertions.
 
@@ -66,7 +67,8 @@ prebuilt returns, which contain a disagreement and an omission.
 
 ## Tested scope
 
-Eighty-two reports cover service handoffs (open findings, missing follow-up evidence and
+The shared `REPORTS` inventory in `check-reports.cjs` supplies both browser suites; each runner
+prints its actual report count. Reports cover service handoffs (open findings, missing follow-up evidence and
 changed baselines), applicant burden (dropout, more work despite faster completion,
 and unknown effort), recorded referrals (complete, decision without service completion,
 and correction after an earlier failure), policy failures and passing results, cohort regressions, diagnostic dossiers,
@@ -87,6 +89,8 @@ combined supplier handoffs with open findings, missing inventory and a substitut
 input-pinned scan comparisons with new hits, lost evidence, and changed prompts,
 combined accessibility evidence with recorded passes, manual failures and missing notes,
 SCRT intake with positive-summary failures, untested results and legitimate multiple issues,
+SCRT retest reconciliation with explicitly paired recorded retests, an omitted defect mapping
+and a newly failing control,
 OpenACR declarations with supports labels, disabled chapters and conflicting duplicate claims,
 explicit claim/test associations with mixed issues and unmapped failures,
 hypothetical evaluation designs (found, bounded-search failure, and benchmark withholding),

@@ -42,6 +42,9 @@ const REPORTS = [
   'scrt-review/positive-summary-failure/review.html',
   'scrt-review/not-tested/review.html',
   'scrt-review/planned-multiple-issues/review.html',
+  'scrt-retest/recorded-retest/review.html',
+  'scrt-retest/omitted-defect/review.html',
+  'scrt-retest/new-regression/review.html',
   'accessibility-review/recorded-pass/review.html',
   'accessibility-review/clean-scan-manual-failure/review.html',
   'accessibility-review/missing-note/review.html',
@@ -199,6 +202,7 @@ async function main() {
         assert.ok(parseFloat(await page.locator('.scroll').first().evaluate(el => getComputedStyle(el).outlineWidth)) >= 2);
         await page.emulateMedia({ forcedColors: 'none' });
         const screenshotName = {
+          'scrt-retest/omitted-defect/review.html': 'scrt-retest-omitted-defect',
           'service-index/complete-with-open-findings/review.html': 'service-complete-open-findings',
           'service-index/missing-follow-up/review.html': 'service-missing-follow-up',
           'service-index/changed-baseline/review.html': 'service-changed-baseline',

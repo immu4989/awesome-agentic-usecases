@@ -17,7 +17,7 @@ BUDGET = {'evaluation-review', 'csv-review', 'retry-review', 'otlp-review', 'ser
 PARSER = {'openacr-review', 'accessibility-claims'}
 SOURCE = {'sarif-review': 'source.sarif', 'openvex-review': 'source.openvex.json',
           'sbom-review': 'source.cdx.json'}
-PLAN = set(SOURCE) | PARSER | {'accessibility-review', 'scrt-review', 'referral-review',
+PLAN = set(SOURCE) | PARSER | {'accessibility-review', 'scrt-review', 'scrt-retest', 'referral-review',
                             'burden-review', 'exit-rehearsal'}
 
 
