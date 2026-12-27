@@ -358,6 +358,8 @@ def create_workspace(identity, directory):
         raise ValueError('workflow_output_already_exists')
     directory.mkdir(parents=True, exist_ok=False)
     code = _run_demo(identity, directory / 'example')
+    from . import workflow_handbook
+    local_guide = workflow_handbook.export(identity, directory) if workflow_handbook.available(identity) else None
     receipt = {'format': 'aau-learning-workspace/1.0', 'workflow': entry,
                'creation_exit_code': code, 'evidence_acceptance': 'not_assessed',
                'native_evidence_directory': 'example', 'boundary': BOUNDARY}
@@ -368,8 +370,9 @@ def create_workspace(identity, directory):
         'Demo creation can succeed while its examples deliberately retain failures and unknowns.\n'
         'Installation checks propagate their observed failure exit; inspect the native receipt.\n'
         'Do not edit approved evidence or reuse demonstration pins as real receiving controls.\n'
-        '\n[Full workflow documentation](https://github.com/immu4989/awesome-agentic-usecases/blob/main/'
-        + entry['documentation'] + ')\n', encoding='utf-8')
+        + ('\n[Build-matched offline handbook](' + local_guide + ')\n' if local_guide else
+           '\n[Full workflow documentation](https://github.com/immu4989/awesome-agentic-usecases/blob/main/'
+           + entry['documentation'] + ')\n'), encoding='utf-8')
     return code
 
 

@@ -3063,6 +3063,27 @@ It is a scorer-debugging aid, not evidence of authentic execution, real-world be
 context equivalence, or deployment readiness. Requires this checkout or a locally built wheel,
 not the published PyPI 1.6.0 package.
 
+### Offline handbooks for a first recording
+
+From a trusted current checkout or a wheel built from it, choose the workflow for your
+source. These examples need no checkout at runtime, model, server or network connection.
+
+```bash
+aau workflows demo recording-preflight --out first-json
+aau workflows demo csv-preflight --out first-csv
+aau workflows demo checked-import --out first-import
+```
+
+Open the chosen folder’s **handbook/index.html**. Its table connects each expected exit
+to the actual example file. Follow the local replay instructions from the sibling
+`example/` directory. Keep the folder together when transferring it. See the four local
+references for the full input requirements; no browser scripts are required.
+
+The guides are packaged with the harness. Their manifest distinguishes the UTF-8/LF
+source texts (including one scoped contract excerpt) from the documents with localized
+links. This normalization never touches recorded evidence. A matching digest alone
+does not establish publisher identity or the truth of a score.
+
 ### Import only the recording that passed preflight
 
 Use [checked import](../docs/CHECKED_IMPORT.md) when a separate preflight and conversion could

@@ -1773,6 +1773,22 @@ write_json(responses, Path('service-responses.json'))
                 if (converted / 'recording.json').read_bytes() != (sample / 'recording.json').read_bytes():
                     raise RuntimeError('CSV preflight and import disagree on the original recording')
         run([cli, 'workflows', 'demo', 'checked-import', '--out', 'checked-guide'])
+        guides = (('first-recording-guide', 'recording-preflight'),
+                  ('first-csv-guide', 'csv-preflight'), ('checked-guide', 'checked-import'))
+        for root_name, identity in guides:
+            guide = root / root_name
+            local = guide / 'handbook'
+            manifest = json.loads((local / 'manifest.json').read_bytes())
+            documents = {'RECORDING_PREFLIGHT.md', 'CSV_PREFLIGHT.md', 'CHECKED_IMPORT.md', 'RECORDED_OBSERVATIONS.md'}
+            if (manifest['workflow'] != identity or manifest['format'] != 'aau-workflow-handbook/1.0'
+                    or set(manifest['document_sha256']) != documents
+                    or {p.name for p in local.iterdir()} != documents | {'index.html', 'manifest.json'}
+                    or 'handbook/index.html' not in (guide / 'README.md').read_text(encoding='utf-8')
+                    or '../example/README.txt' not in (local / 'index.html').read_text(encoding='utf-8')):
+                raise RuntimeError('installed offline handbook missing or mismatched')
+            for name, digest in manifest['document_sha256'].items():
+                if hashlib.sha256((local / name).read_bytes()).hexdigest() != digest:
+                    raise RuntimeError('installed handbook reference differs from its declared snapshot')
         checked = root / 'checked-guide/example'
         for kind in ('json', 'csv'):
             for omitted in (False, True):

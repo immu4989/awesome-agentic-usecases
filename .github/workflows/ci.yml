@@ -107,6 +107,11 @@ jobs:
           node harness/browser-tests/check-reports.cjs "$RUNNER_TEMP/aau-report-fixtures"
           python -I -B docs/build_interim_access_lab.py --check
           node harness/browser-tests/check-interim-lab.cjs docs/interim-access-lab.html
+          python -I -B harness/tools/build_workflow_handbook.py --check
+          for guide in recording-preflight csv-preflight checked-import; do
+            aau workflows demo "$guide" --out "$RUNNER_TEMP/aau-handbooks/$guide"
+          done
+          node harness/browser-tests/check-workflow-handbooks.cjs "$RUNNER_TEMP/aau-handbooks" "$RUNNER_TEMP/aau-handbook-results"
           python -I -B docs/build_evaluator_workbook.py
           node harness/browser-tests/check-workbook-preview.cjs docs/evaluator-workbook
           # These exact reports came from the no-index installation, not the editable checkout.

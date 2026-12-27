@@ -39,14 +39,18 @@ feature requires the current checkout/local wheel, not the older published PyPI 
 [recording preflight](docs/RECORDING_PREFLIGHT.md). A two-case export can look complete
 when it quietly dropped the third case from both the rows and its own list. Try
 `aau workflows demo recording-preflight --out first-export` with the current checkout.
-Compare `example/shrunken-census/report.json` and `example/recorded-failure/report.json`.
+Open `first-export/handbook/index.html` offline. Compare the linked “shrunken census”
+and “recorded failure” reports in `first-export/example/`. Run the supplied example
+commands **from that example directory**, not from the repository root.
 Missing evidence and a low score call for different next steps.
 For a spreadsheet export, use [CSV preflight](docs/CSV_PREFLIGHT.md) directly. It retains
 the original file, including blank cells and the original line endings.
+Use `aau workflows demo csv-preflight --out first-csv` for the equivalent CSV handbook.
 
 Ready to normalize the recording? [Checked import](docs/CHECKED_IMPORT.md) repeats the
-preflight on the same captured bytes it imports. Try `aau checked-import demo --out checked`
-and compare `json-recorded-failure` with `json-omitted-input`: the zero survives into an
+preflight on the same captured bytes it imports. Try `aau workflows demo checked-import --out checked`
+and open `checked/handbook/index.html`. Compare `json-recorded-failure` with
+`json-omitted-input` under `checked/example/`: the zero survives into an
 auditable evaluation; the omitted attempts prevent an evaluation from being created.
 
 Already received an evaluation evidence folder and unsure how to verify it? Start with

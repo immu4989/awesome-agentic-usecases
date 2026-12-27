@@ -4,6 +4,24 @@ This suite checks specific browser behavior in synthetic evidence reports. It is
 WCAG or Section 508 conformance assessment, an Accessibility Conformance Report, certification,
 screen-reader test, or evidence that users with disabilities have evaluated the workflow.
 
+## First-recording handbooks
+
+Install the current harness and the pinned browser tools as below. Use fresh directories:
+
+```bash
+python -I -B harness/tools/build_workflow_handbook.py --check
+for guide in recording-preflight csv-preflight checked-import; do
+  aau workflows demo "$guide" --out "learning/$guide"
+done
+node harness/browser-tests/check-workflow-handbooks.cjs learning learning-results
+```
+
+This covers local links, keyboard order, text selection, disclosure controls, narrow
+tables and the pinned automated rules in both collapsed and expanded states. A missing
+document language must be detected as a negative control. Keep screenshots and raw
+results local. If the maintained references change, regenerate the bundled text with
+`python -I -B harness/tools/build_workflow_handbook.py` and inspect its diff.
+
 ## Service-access exercise
 
 With the pinned browser tools installed as below, run from the repository root:
