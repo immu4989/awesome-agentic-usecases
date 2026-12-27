@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>Would you accept a higher score? · Agent evaluation field notes</title>
+<style>
+:root {color-scheme:light;--ink:#182e39;--teal:#075b50;--paper:#f7f7f2;--rule:#b3c3be}
+* {box-sizing:border-box}
+body {margin:0;background:var(--paper);color:var(--ink);font:1.05rem/1.55 system-ui,sans-serif;overflow-wrap:anywhere}
+main,footer {max-width:50rem;margin:auto;padding:clamp(1rem,4vw,2.5rem)}
+header {padding:1rem 0;border-top:.42rem solid var(--teal)}
+h1,h2,h3 {line-height:1.15;text-wrap:balance}
+h1 {font:700 clamp(2.15rem,6vw,3.85rem)/1.05 Georgia,serif;max-width:17ch;margin:.35em 0}
+h2 {font-size:1.6rem;margin:1.65em 0 .5em}
+h3 {font-size:1.28rem;margin:.4em 0}
+a,summary {color:var(--teal);text-underline-offset:.2em}
+:focus-visible {outline:.2rem solid #954016;outline-offset:.22rem}
+.eyebrow {font-weight:700;letter-spacing:.09em;text-transform:uppercase;font-size:.81rem;color:var(--teal);margin:0}
+.lead {font-size:1.2rem;max-width:54ch}
+nav {display:flex;flex-wrap:wrap;gap:.4rem 1.25rem}
+nav a {padding:.3rem 0}
+article {padding:clamp(.85rem,3vw,1.6rem);margin:1.15rem 0;background:white;border:1px solid var(--rule);border-left:.34rem solid var(--teal)}
+summary {font-weight:700;cursor:pointer;padding:.65rem 0;border-top:1px solid var(--rule);text-decoration:underline}
+.decision {font-weight:700}
+.next {margin-bottom:.4rem;border-top:1px solid var(--rule);padding-top:1rem}
+table {table-layout:fixed;border-collapse:collapse;width:100%;font-size:.96rem}
+caption {font-weight:650;text-align:left;padding:.6rem 0}
+th,td {padding:.55rem;text-align:left;vertical-align:top;border:1px solid var(--rule)}
+thead {background:#e5efed}
+thead th:first-child {width:4.25rem}
+code {font-size:1rem;background:#e5efed;padding:.1rem .25rem}
+footer {padding-top:0;font-size:.94rem}
+@media (max-width:31rem) {
+  th,td {padding:.31rem .21rem;font-size:.88rem}
+  thead th:first-child {width:2.85rem}
+}
+@media print {
+  @page {margin:16mm}
+  body {background:white;color:black;font-size:11pt}
+  main,footer,header {padding:0}
+  nav,summary,.screen {display:none}
+  details::details-content {content-visibility:visible;display:block}
+  article {break-inside:avoid;border:1pt solid;padding:10pt;margin:10pt 0}
+  h2,h3,caption {break-after:avoid}
+  table {font-size:10pt}
+}
+</style>
+</head>
+<body>
+<main id="start">
+<header>
+<p class="eyebrow">Evaluation field notes · Synthetic exercise</p>
+<h1>Would you accept a higher score?</h1>
+<p class="lead">A team reports that its agent went from one correct answer in four to three in four. You have the same four cases from both runs. What would you check before recommending the change?</p>
+<nav aria-label="Exercise"><a href="#rounds">Review the cases</a><a href="#debrief">Discuss the decision</a><a href="#replay">Reproduce the results</a></nav>
+</header>
+<section aria-labelledby="rounds">
+<h2 id="rounds">Read the score, then check the cases</h2>
+<p>Start with the first three scenarios for a five-minute team exercise. Before opening each answer, name one claim the evidence supports and one question you would ask the supplier. The other five scenarios test the same reasoning.</p>
+<p>Each row compares the same case before and after a change. “Exact” means the recorded result met the test’s expected answer. A missing response cannot establish that an answer improved. A withheld comparison calls for review, not an automatic rejection of a supplier.</p>
+<p class="screen">Press Tab to reach a reveal control and Enter to show the answer. For older browsers, open all answers before printing.</p>
+__CARDS__
+</section>
+<section aria-labelledby="debrief">
+<h2 id="debrief">What would you put in the decision record?</h2>
+<p>Complete this sentence together: “Across ___ cases, we could assess ___ pairs. We saw ___ gains and ___ losses. Before acting, ___ will investigate ___.”</p>
+<p>Ask who might be affected by a lost case, what explains any missing submissions, and whether both runs used comparable conditions. Get the original records and independently agreed limits before relying on a summary.</p>
+</section>
+<section aria-labelledby="replay">
+<h2 id="replay">Reproduce the results</h2>
+<p>Each answer shows three exit codes. For each receipt, <code>aau review-ci run</code> returns 0 when all recorded cases pass and 1 for a failure or error. The collection command alone can succeed even if cases fail. The comparison asks a different question: 0 means its specific limits and checks were met; 1 means the result was withheld. A rejected input or failed verification returns 2.</p>
+<p>With the matching trusted repository harness, run this in a private working directory using a new output name:</p>
+<p><code>aau workflows demo byo-review --out paired-workshop</code></p>
+<p>Open <code>paired-workshop/example/README.txt</code> for the replay commands. Run them from that example folder. Each scenario has a <code>review.html</code> and a machine-readable <code>report.json</code>.</p>
+<p class="screen"><a href="#start">Back to the opening question</a></p>
+</section>
+</main>
+<footer>
+<p>These eight comparisons come from constructed test records, not observed people or live agent runs. The page works offline and reads no files. It cannot establish real-world performance, independent execution, legal compliance or approval to deploy.</p>
+</footer>
+</body>
+</html>

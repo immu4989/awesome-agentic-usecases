@@ -251,7 +251,8 @@ or credentials. See the [BYO-agent guide](harness/README.md#evaluate-an-existing
 report a separate result for each case, including adapter errors. The guide includes
 a three-case exercise and its deliberately failing counterpart.
 
-**Comparing two versions?** Run `aau workflows demo byo-review --out first-comparison`.
+**Comparing two versions?** [Try the no-install exercise](https://immu4989.github.io/awesome-agentic-usecases/paired-review-lab.html)
+or run `aau workflows demo byo-review --out first-comparison`.
 Open `first-comparison/example/aggregate-gain-with-loss/review.html` and look at case 1.
 The score rose from one to three correct answers out of four, but the only previously
 correct case now fails. [Compare your own two receipts](docs/BYO_REVIEW.md).

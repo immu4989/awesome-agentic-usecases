@@ -7,6 +7,20 @@ the receipts into invented repeat-indexed observations. Both originals remain in
 
 ## Start with eight synthetic contrasts
 
+[Try the exercise in your browser](https://immu4989.github.io/awesome-agentic-usecases/paired-review-lab.html)
+or save [the standalone HTML](paired-review-lab.html) for a disconnected review.
+Predict the result before revealing each table. The build replays the eight
+synthetic packets locally; the page does not inspect your files or execute an agent.
+
+**Why keep an unavailable pair?** An error before an answer arrives tells you about
+the run, not how the agent would have answered. In the baseline-error example the
+candidate has four exact results but there is no earlier answer to compare on any
+case. This distinction is a project design choice informed by the
+[NIST AI RMF Playbook, Measure 1.1](https://airc.nist.gov/airmf-resources/playbook/measure/):
+document what the evaluation cannot measure. It is not a NIST approval or scoring rule.
+
+To regenerate those packets with a trusted matching harness:
+
 ```bash
 aau byo-review demo --out native-receipt-learning
 ```

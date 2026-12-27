@@ -46,6 +46,13 @@ cannot establish the other conditions or replace that assessment.
 
 ### Read or transfer the evaluator workbook
 
+**Five-minute exercise for a supplier review:** [Would you accept a higher score?](https://immu4989.github.io/awesome-agentic-usecases/paired-review-lab.html)
+Ask one reviewer to defend the headline score and another to challenge it. Compare
+the first three synthetic examples, then record the losses, unknowns and follow-up
+owner. [Download the single HTML file](docs/paired-review-lab.html) with **Download raw file**
+for an offline meeting; no installation, JavaScript or uploads are needed.
+The [native review guide](docs/BYO_REVIEW.md) explains how to reproduce the results.
+
 **Five-minute exercise for a service team:** [Was the service really available?](https://immu4989.github.io/awesome-agentic-usecases/interim-access-lab.html)
 Leave the request on time, but change the desk from “Closed” to “No log.” Predict what you can
 say about the remaining 32 hours. Then choose “Open” and delay the response. Which finding

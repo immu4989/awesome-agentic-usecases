@@ -4,6 +4,23 @@ This suite checks specific browser behavior in synthetic evidence reports. It is
 WCAG or Section 508 conformance assessment, an Accessibility Conformance Report, certification,
 screen-reader test, or evidence that users with disabilities have evaluated the workflow.
 
+## Paired comparison exercise
+
+From the repository root, use the pinned browser setup below and a new output folder:
+
+```bash
+python -I -B docs/build_paired_review_lab.py --check
+node harness/browser-tests/check-paired-lab.cjs docs/paired-review-lab.html paired-lab-results
+```
+
+The builder generates and replays eight synthetic packets, then compares the lesson
+to the checked-in bytes. Edit `docs/templates/paired-review.html.in` or the builder
+and run it without `--check` to refresh the page. The browser exercises disclosure
+controls with JavaScript disabled, checks reflow at 320 and 1280 CSS pixels
+([W3C reflow rationale](https://www.w3.org/WAI/WCAG22/Understanding/reflow.html)), and
+checks that closed answers appear in Chromium print mode. It runs axe separately
+on closed and expanded states. Keep screenshots and test output local.
+
 ## First-recording handbooks
 
 Install the current harness and the pinned browser tools as below. Use fresh directories:
