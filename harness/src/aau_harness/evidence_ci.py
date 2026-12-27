@@ -180,10 +180,15 @@ def export_ci(request_raw, directory: Path, *, request_sha256, out=None, verify=
 
 
 def main(argv=None):
+    arguments = list(sys.argv[1:] if argv is None else argv)
+    if arguments and arguments[0] == 'run':
+        from .run_ci import main as run_main
+        return run_main(arguments[1:])
     from .evidence_ci_diagnostics import PINS, export_diagnostic
 
     parser = argparse.ArgumentParser(prog='aau review-ci', description=__doc__)
     commands = parser.add_subparsers(dest='mode', required=True)
+    commands.add_parser('run', add_help=False, help='export complete pinned native agent-run scores as test cases')
     for mode in ('intake', 'series'):
         command = commands.add_parser(mode)
         if mode == 'series':

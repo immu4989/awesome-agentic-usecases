@@ -7,6 +7,7 @@ import json
 import os
 from pathlib import Path
 import platform
+import shlex
 import shutil
 import subprocess
 import sys
@@ -110,6 +111,35 @@ def smoke(wheel: Path, *, workbook_archive=None, workbook_sha256=None) -> None:
             raise RuntimeError("import resolved outside the isolated installation")
         run([cli, "runtime-info", "--out", "runtime.json"])
         run([cli, "runtime-info", "--verify", "runtime.json"])
+        # A successful collection isn't a passing evaluation. Exercise an actual
+        # local command from the installed starter, then a bad response and an error.
+        run([cli, 'init', 'run-example'])
+        suite = root / 'run-example/suite.json'
+        suite_pin = hashlib.sha256(suite.read_bytes()).hexdigest()
+        mixed = root / 'mixed-adapter.py'
+        mixed.write_text(
+            "import json, sys\n"
+            "case = json.load(sys.stdin)['scenario_id']\n"
+            "if case == 'route-003': sys.exit(7)\n"
+            "print(json.dumps({'outcome': 'route_official_source'}))\n", encoding='utf-8')
+        for name, adapter, expected in [('passed-run', root / 'run-example/adapter_command.py', 0),
+                                        ('mixed-run', mixed, 1)]:
+            receipt = root / (name + '.json')
+            output = root / name
+            command = shlex.join([str(python), '-I', '-B', str(adapter)])
+            run([cli, 'evaluate', suite, '--command', command, '--out', receipt])
+            review = [cli, 'review-ci', 'run', suite, receipt, '--suite-sha256', suite_pin,
+                      '--receipt-sha256', hashlib.sha256(receipt.read_bytes()).hexdigest()]
+            run([*review, '--out', output], expected=expected)
+            run([*review, '--verify', output], expected=expected)
+            tree = ET.fromstring((output / 'junit.xml').read_bytes())
+            cases = tree.findall('.//testcase')
+            if (len(cases) != 3 or len({row.attrib['name'] for row in cases}) != 3
+                    or len(tree.findall('.//failure')) != expected
+                    or len(tree.findall('.//error')) != expected or tree.findall('.//skipped')):
+                raise RuntimeError('native run CI did not retain the exact command results')
+            (output / 'junit.xml').write_bytes(b'<testsuites/>')
+            run([*review, '--verify', output], expected=2)
         guide = json.loads(run([cli, 'intake-guide', '--json']))
         profiles = {row['profile'] for row in guide['profiles']}
         if (guide['guide_version'] != 'aau-intake-guide/1.0'

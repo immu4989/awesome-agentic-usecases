@@ -567,6 +567,12 @@ the case request, measures exact outcome and forbidden actions, and emits a priv
 aggregate receipt. Your application does not need to adopt this repository's framework or agent
 loop.
 
+**Did the agent pass, or did the job merely finish?** With the current checkout or a local
+wheel, [turn native receipts into CI test results](docs/NATIVE_RUN_CI.md). A wrong answer
+appears as a JUnit failure, an adapter timeout as an error, and a missing case prevents a
+passing report. The [evaluation Action](.github/actions/aau-evaluate/README.md) offers an
+opt-in gate. For long local runs, [save progress before an interruption](docs/EVALUATION_JOURNAL.md).
+
 ```bash
 
 # Start safely against the deterministic protocol mock.

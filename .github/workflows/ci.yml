@@ -443,6 +443,13 @@ jobs:
       - name: Existing agents connect through the provider-neutral gateway
         run: |
           aau evaluate harness/examples/byo-agent-suite.json --command "python harness/examples/byo_agent_adapter.py" --out "$RUNNER_TEMP/aau-agent-receipt.json"
+          # Approved test fixture; the newly collected receipt is bound to this run only.
+          suite_pin=0bc9cd27094971a805d041a9df589b078091676e3495dc57319ce0524ccc3607
+          receipt_pin=$(sha256sum "$RUNNER_TEMP/aau-agent-receipt.json" | cut -d ' ' -f 1)
+          aau review-ci run harness/examples/byo-agent-suite.json "$RUNNER_TEMP/aau-agent-receipt.json" \
+            --suite-sha256 "$suite_pin" --receipt-sha256 "$receipt_pin" --out "$RUNNER_TEMP/aau-native-ci"
+          aau review-ci run harness/examples/byo-agent-suite.json "$RUNNER_TEMP/aau-agent-receipt.json" \
+            --suite-sha256 "$suite_pin" --receipt-sha256 "$receipt_pin" --verify "$RUNNER_TEMP/aau-native-ci"
           python harness/tools/check_release_version.py harness-v1.6.0
       - name: Agent Evidence Starter is runnable, private by default, and browser-synchronized
         run: |

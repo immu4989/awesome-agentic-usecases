@@ -86,9 +86,15 @@ def main() -> None:
             "issues: write",
         ),
         ROOT / ".github" / "actions" / "aau-evaluate" / "action.yml": (
-            "aau evaluate",
-            "GITHUB_ACTION_PATH",
+            'python -I -B "$GITHUB_ACTION_PATH/run.py"',
+            "AAU_SUITE_SHA256:",
+            "AAU_MODE:",
             "shell: bash",
+        ),
+        ROOT / ".github" / "actions" / "aau-evaluate" / "run.py": (
+            "evaluate.evaluate_suite(",
+            "run_ci.export_run(",
+            "GITHUB_OUTPUT",
         ),
         ROOT / ".github" / "actions" / "aau-release" / "action.yml": (
             "aau_harness.release_gate assess",

@@ -246,6 +246,10 @@ aau evaluate harness/examples/byo-agent-suite.json \
 The command/HTTP adapter protocol is provider-neutral. Its public receipt contains aggregate
 measurements and scenario IDs—not prompts, expected answers, agent responses, reasoning, headers,
 or credentials. See the [BYO-agent guide](harness/README.md#evaluate-an-existing-agent).
+**Collection can finish even when every case fails.** Use
+[`aau review-ci run`](docs/NATIVE_RUN_CI.md) to check the original suite and receipt and
+report a separate result for each case, including adapter errors. The guide includes
+a three-case exercise and its deliberately failing counterpart.
 If you need to stop and resume local command evaluations, start with the
 [evaluation journal](docs/EVALUATION_JOURNAL.md). Completed failures stay in the run;
 an interrupted attempt needs an explicit retry decision.

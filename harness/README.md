@@ -2523,6 +2523,24 @@ sensitive material; never publish it without authorized review. A passing receip
 production validation, certification, model ranking, legal advice, or permission to automate a
 protected decision.
 
+### Did the run pass or merely finish?
+
+`aau evaluate` reports collection completion. With the current checkout or a matching
+local wheel, [`aau review-ci run`](../docs/NATIVE_RUN_CI.md) checks the original suite,
+complete ordered receipt, scoring relationships and aggregates without running the adapter.
+
+```bash
+aau review-ci run suite.json receipt.json \
+  --suite-sha256 "$SUITE_PIN" --receipt-sha256 "$RECEIPT_PIN" --out run-review
+aau review-ci run suite.json receipt.json \
+  --suite-sha256 "$SUITE_PIN" --receipt-sha256 "$RECEIPT_PIN" --verify run-review
+```
+
+Retain separately controlled hashes of both original files. A known failure or adapter
+error produces exit 1 with JSON, Markdown and JUnit evidence. Missing attempts, reordered
+cases, mock self-tests and inconsistent summaries reject with exit 2. Exit 0 means every
+declared case scored exact, not that the scores are authentic or suitable for production.
+
 ### Recover a stopped evaluation
 
 For longer local runs, use [`aau evaluation-journal`](../docs/EVALUATION_JOURNAL.md)
@@ -2537,15 +2555,19 @@ all cases passed.
 ### Run in GitHub Actions
 
 ```yaml
-- uses: immu4989/awesome-agentic-usecases/.github/actions/aau-evaluate@main
+- uses: immu4989/awesome-agentic-usecases/.github/actions/aau-evaluate@REVIEWED_FULL_COMMIT_SHA
   with:
     suite: evals/public-suite.json
     adapter-command: python app/aau_adapter.py
-    receipt: artifacts/aau-agent-receipt.json
+    mode: gate
+    suite-sha256: ${{ vars.APPROVED_SUITE_SHA256 }}
 ```
 
-Pin the action to a release tag or commit SHA in production. The composite action installs the
-repository-pinned harness and returns the public receipt path. See
+Replace the placeholder with an independently reviewed full commit containing the
+[gate inputs](../.github/actions/aau-evaluate/README.md). Use a protected expected
+suite-file hash and a trusted checkout and adapter, never unreviewed pull-request code.
+The default `collect` mode returns a receipt path without gating outcomes. The opt-in
+`gate` mode retains findings even when the step fails. See
 [`harness/PUBLISHING.md`](PUBLISHING.md) for the tokenless PyPI release process.
 
 ### Find the right use case

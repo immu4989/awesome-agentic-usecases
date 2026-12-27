@@ -18,10 +18,33 @@ inputs:
     description: Output path for the public aggregate receipt.
     required: false
     default: aau-agent-receipt.json
+  mode:
+    description: collect preserves collection-only exits; gate requires approved suite bytes and fails on recorded findings.
+    required: false
+    default: collect
+  suite-sha256:
+    description: Independently approved exact suite SHA-256, required only in gate mode.
+    required: false
+  review:
+    description: New workspace-relative gate presentation directory; leave default in collect mode.
+    required: false
+    default: aau-evaluation-review
 outputs:
   receipt:
     description: Path to the generated public receipt.
     value: ${{ steps.evaluate.outputs.receipt }}
+  review:
+    description: Gate presentation directory, retained on recorded findings.
+    value: ${{ steps.evaluate.outputs.review }}
+  suite-sha256:
+    description: Approved exact suite digest in gate mode.
+    value: ${{ steps.evaluate.outputs.suite-sha256 }}
+  receipt-sha256:
+    description: Digest of the receipt generated in-process in gate mode.
+    value: ${{ steps.evaluate.outputs.receipt-sha256 }}
+  exit-code:
+    description: Gate result, 0 or 1; absent on refusal and in collect mode.
+    value: ${{ steps.evaluate.outputs.exit-code }}
 runs:
   using: composite
   steps:
@@ -36,9 +59,9 @@ runs:
         AAU_RECEIPT: ${{ inputs.receipt }}
         AAU_SUITE: ${{ inputs.suite }}
         AAU_TIMEOUT: ${{ inputs.timeout }}
+        AAU_MODE: ${{ inputs.mode }}
+        AAU_SUITE_SHA256: ${{ inputs.suite-sha256 }}
+        AAU_REVIEW: ${{ inputs.review }}
       run: |
-        aau evaluate "$AAU_SUITE" \
-          --command "$AAU_ADAPTER_COMMAND" \
-          --timeout "$AAU_TIMEOUT" \
-          --out "$AAU_RECEIPT"
-        echo "receipt=$AAU_RECEIPT" >> "$GITHUB_OUTPUT"
+        # Preserve aau evaluate collection semantics unless gate is explicitly selected.
+        python -I -B "$GITHUB_ACTION_PATH/run.py"
