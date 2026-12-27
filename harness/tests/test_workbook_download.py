@@ -93,6 +93,19 @@ def test_json_receipt_binds_verified_bytes_without_paths_and_rejection_is_silent
     captured = capsys.readouterr()
     assert captured.out == ''
     assert 'private-submitted' not in captured.err and str(tmp_path) not in captured.err
+    assert 'do not extract' in captured.err and 'trusted source revision' in captured.err
+    assert 'output directory' not in captured.err
+
+
+def test_unverified_folder_gives_recovery_steps_without_echoing_paths(tmp_path, capsys):
+    folder = tmp_path / 'private-submitted-folder'
+    folder.mkdir()
+    assert main(['workflows', 'verify-workbook', str(folder)]) == 2
+    captured = capsys.readouterr()
+    assert captured.out == '' and not list(folder.iterdir())
+    assert 'do not use' in captured.err and 'reverify the original ZIP' in captured.err
+    assert 'private-submitted' not in captured.err and str(tmp_path) not in captured.err
+    assert 'output directory' not in captured.err
 
 
 def rewrite(published, defect):

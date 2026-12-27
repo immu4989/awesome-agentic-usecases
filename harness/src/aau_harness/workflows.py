@@ -444,5 +444,14 @@ def main(argv=None):
                 print('\nUse aau workflows show ID for inputs, controls, limits and walkthrough commands.\n' + BOUNDARY)
         return 0
     except (ValueError, OSError, TypeError, KeyError, OverflowError, RecursionError):
+        if args.command == 'verify-workbook-archive':
+            print('error: workbook_archive_not_verified; do not extract the ZIP. Check the download '
+                  'and use the trusted source revision for this workbook. No receipt issued.', file=sys.stderr)
+            return 2
+        if args.command == 'verify-workbook':
+            print('error: workbook_directory_not_verified; do not use the extracted workbook. '
+                  'Check the trusted source revision and reverify the original ZIP before extracting '
+                  'a new copy with empty folders preserved.', file=sys.stderr)
+            return 2
         print('error: workflow_request_or_demo_rejected; use a known ID and a new output directory. No result approved.', file=sys.stderr)
         return 2
