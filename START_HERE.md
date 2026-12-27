@@ -35,6 +35,15 @@ The [grader-review guide](harness/README.md#audit-the-grader-before-trusting-its
 how to bring your own recorded judgments and independently reviewed reference labels. This
 feature requires the current checkout/local wheel, not the older published PyPI release.
 
+**Bringing a first export of scored observations?** Start with the
+[recording preflight](docs/RECORDING_PREFLIGHT.md). A two-case export can look complete
+when it quietly dropped the third case from both the rows and its own list. Try
+`aau workflows demo recording-preflight --out first-export` with the current checkout.
+Compare `example/shrunken-census/report.json` and `example/recorded-failure/report.json`.
+Missing evidence and a low score call for different next steps.
+For a spreadsheet export, use [CSV preflight](docs/CSV_PREFLIGHT.md) directly. It retains
+the original file, including blank cells and the original line endings.
+
 Already received an evaluation evidence folder and unsure how to verify it? Start with
 **[one-command pack intake](harness/README.md#received-an-evidence-folder-start-with-one-intake-command)**:
 

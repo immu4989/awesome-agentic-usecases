@@ -146,6 +146,27 @@ ENTRIES = (
            ['aau', 'garak-reproducer', 'demo'], 'Compare minimized diagnostics and their retained missingness/outcomes; inspect every exported file.',
            'Minimization is not anonymization or sharing approval; counts and equality patterns may remain sensitive.',
            'harness/README.md#reproduce-a-scan-review-failure-without-copying-original-payloads'),
+    _entry('csv-preflight', 'Is the scored CSV missing attempts even if its declared rows look complete?',
+           'csv spreadsheet export mapping import observations recording preflight gaps',
+           'An independently prepared recording plan, an explicit CSV column mapping and original UTF-8 CSV bytes.',
+           'Keep the three expected hashes separate. Check column meanings, scoring context and planned attempts.',
+           ['aau', 'csv-preflight', 'demo'], 'Compare a recorded zero with missing attempts and blank metric cells.',
+           'No guessed columns or repaired rows. A matching declaration cannot establish authentic scores or context.',
+           'docs/CSV_PREFLIGHT.md'),
+    _entry('recording-preflight', 'Did the first export include every planned case, repeat and required metric?',
+           'recording observations import scores context missing attempts census',
+           'An expected case and scoring plan, and a saved AAU observations JSON export.',
+           'Retain the independently reviewed plan hash and a separate hash of the later recording.',
+           ['aau', 'recording-preflight', 'demo'], 'Compare the reduced case census with a complete low-scoring run.',
+           'Import readiness is not score validity. Do not shorten the plan or invent unobserved attempts.',
+           'docs/RECORDING_PREFLIGHT.md'),
+    _entry('case-mix-support', 'Does the sample support an increase at fixed channel weights?',
+           'uncertainty confidence interval sampling horizon cohort benchmark case mix',
+           'A sampling design and the complete native case-mix packet.',
+           'Freeze coverage, weights and sample sizes first; retain the later comparison request hash separately.',
+           ['aau', 'case-mix-support', 'demo'], 'Compare equal point changes in small, large, fixed and unfinished studies.',
+           'Conditional intervals cannot establish sampling validity, representativeness or causal benefit.',
+           'harness/README.md#check-whether-the-sample-supports-a-fixed-mix-change'),
     _entry('case-mix', 'Did a change in case mix hide a decline in each service channel?', 'cohort reversal weighting standardization composition',
            'Two complete coverage packets with the same conditions, scoring sources and repeat design.',
            'Pin both inventories and evaluations plus the complete reference weights before comparing results.',
@@ -290,6 +311,12 @@ def _run_demo(identity, directory):
         from .outcome_demo import create_demo
     elif identity == 'case-mix':
         from .case_mix_demo import create_demo
+    elif identity == 'case-mix-support':
+        from .case_mix_support_demo import create_demo
+    elif identity == 'recording-preflight':
+        from .recording_preflight import create_demo
+    elif identity == 'csv-preflight':
+        from .csv_preflight import create_demo
     elif identity == 'outcome-revision':
         from .outcome_revision_demo import create_demo
     else:

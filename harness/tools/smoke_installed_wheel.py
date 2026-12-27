@@ -1718,6 +1718,60 @@ write_json(responses, Path('service-responses.json'))
         baseline, candidate = repaired / "baseline-recording.json", repaired / "candidate-recording.json"
         run([cli, "compare-eval-contexts", baseline, candidate, "--input-format", "recordings", "--out", "context.json"])
         run([cli, "compare-eval-contexts", baseline, candidate, "--input-format", "recordings", "--verify", "context.json"])
+        run([cli, 'workflows', 'demo', 'recording-preflight', '--out', 'first-recording-guide'])
+        preflight = root / 'first-recording-guide/example'
+        run([cli, 'recording-preflight', 'demo', '--out', preflight], expected=2)
+        for name in ('complete', 'recorded-failure', 'shrunken-census', 'missing-repeat',
+                     'missing-metric', 'missing-context', 'changed-context'):
+            example = preflight / name
+            plan = example / 'plan.json'
+            recording = example / 'recording.json'
+            report = example / 'report.json'
+            expected = int(name not in ('complete', 'recorded-failure'))
+            command = [cli, 'recording-preflight', 'review', plan, recording,
+                       '--plan-sha256', hashlib.sha256(plan.read_bytes()).hexdigest(),
+                       '--recording-sha256', hashlib.sha256(recording.read_bytes()).hexdigest()]
+            run([*command, '--verify', report], expected=expected)
+            result = json.loads(report.read_bytes())
+            if (result['exit_code'] != expected or result['ready_for_import'] is not (expected == 0)
+                    or result['approval'] != 'not_assessed' or result['counts']['planned_observations'] != 6):
+                raise RuntimeError('installed preflight confused import readiness and recorded score quality')
+            if name == 'shrunken-census':
+                if result['counts']['missing_observations'] != 2:
+                    raise RuntimeError('installed preflight erased a scenario removed from the source census')
+                copied = root / 'preflight-copy.json'
+                run([*command, '--out', copied], expected=1)
+                if copied.read_bytes() != report.read_bytes():
+                    raise RuntimeError('installed preflight does not reproduce its review')
+                run([*command[:-1], '0' * 64, '--verify', copied], expected=2)
+            if name == 'recorded-failure':
+                run([cli, 'import-eval', recording, '--out', 'preflight-imported.json'])
+        run([cli, 'workflows', 'demo', 'csv-preflight', '--out', 'first-csv-guide'])
+        csv_guide = root / 'first-csv-guide/example'
+        for variant in ('complete', 'recorded-failure', 'missing-attempts', 'shrunken-census',
+                        'missing-metric', 'missing-context', 'changed-context'):
+            sample = csv_guide / variant
+            expected = int(variant not in ('complete', 'recorded-failure'))
+            sources = [sample / member for member in ('plan.json', 'mapping.json', 'source.csv')]
+            pins = [arg for role, path in zip(('plan', 'mapping', 'source'), sources)
+                    for arg in ('--' + role + '-sha256', hashlib.sha256(path.read_bytes()).hexdigest())]
+            run([cli, 'csv-preflight', 'verify', sample, *pins], expected=expected)
+            result = json.loads((sample / 'preflight.json').read_bytes())
+            if result['counts']['planned_observations'] != 12 or result['exit_code'] != expected:
+                raise RuntimeError('installed CSV review lost native expectations')
+            if variant == 'missing-attempts':
+                out = root / 'first-csv-copy'
+                run([cli, 'csv-preflight', 'create', *sources, *pins, '--out', out], expected=1)
+                run([cli, 'csv-preflight', 'verify', out, *pins[:-1], '0' * 64], expected=2)
+                if (result['counts']['missing_observations'] != 2
+                        or (out / 'source.csv').read_bytes() != sources[2].read_bytes()
+                        or (out / 'manifest.json').read_bytes() != (sample / 'manifest.json').read_bytes()):
+                    raise RuntimeError('installed preflight modified the delivery or repaired missing attempts')
+            elif variant == 'recorded-failure':
+                converted = root / 'recorded-failure-csv'
+                run([cli, 'csv-eval', 'create', sources[1], sources[2], '--out', converted])
+                if (converted / 'recording.json').read_bytes() != (sample / 'recording.json').read_bytes():
+                    raise RuntimeError('CSV preflight and import disagree on the original recording')
         run([cli, "import-eval", candidate, "--out", "imported.json"])
         run([cli, "import-eval", candidate, "--verify", "imported.json"])
         # These tiny fixtures are created outside the checkout, not loaded from repository examples.

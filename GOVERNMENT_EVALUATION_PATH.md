@@ -21,6 +21,31 @@ It explains inputs, receiving controls and unresolved human decisions without in
 An explicit `aau workflows demo supplier-evidence --out NEW_DIRECTORY` builds synthetic learning
 material only; its native failures and unknowns remain visible, and its pins are not agency approvals.
 
+### Three questions before a pilot review
+
+Try these synthetic exercises with the current repository harness. Each creates a new local
+workspace, not an approval record. Read the native results under `example/` even if demo creation
+succeeds. No service credentials or applicant data are needed.
+
+| Reviewer’s question | Offline exercise | Evidence to challenge |
+|---|---|---|
+| Did the export omit part of the evaluation? | `aau workflows demo recording-preflight --out check-export` | Compare `shrunken-census` with `recorded-failure`. The former drops two of six attempts. The latter is complete despite a low score. |
+| How much does the sample support? | `aau workflows demo case-mix-support --out check-sample` | Contrast `small`, `large` and `fixed-benchmark`. The same 30-point rise does not support the same inference. |
+| Could people still use an alternative route while a defect was open? | `aau workflows demo interim-access --out check-access` | Compare `eight-of-forty` with `unobserved`. Thirty-two hours of recorded downtime and 32 hours of missing evidence need different follow-up. |
+
+If the original delivery is a CSV file, use the [CSV preflight](docs/CSV_PREFLIGHT.md)
+with an explicit mapping. Do not turn blank cells into zeros or remove incomplete attempts
+to satisfy a strict importer. Retain the complete file under the applicable handling rules.
+
+Ask the evidence owner for the independently retained plan **before** reviewing results.
+Preserve the later export separately. Assign someone to resolve omissions, justify sample
+selection and check the actual usability of the alternative route. [GAO’s data reliability
+guide](https://www.gao.gov/products/gao-20-283g) addresses completeness alongside accuracy and
+fitness for the intended purpose. These exercises inspect specific recorded properties; they
+cannot establish the other conditions or replace that assessment.
+
+### Read or transfer the evaluator workbook
+
 For a single guided first session, [read all 18 synthetic examples without installing software](https://immu4989.github.io/awesome-agentic-usecases/evaluator-workbook/).
 For restricted networks, review the download and its matching source revision before transfer.
 With a trusted build of that revision, run `aau workflows verify-workbook-archive evaluator-start.zip`

@@ -268,8 +268,12 @@ def build_parser() -> argparse.ArgumentParser:
 
     sub.add_parser("import-eval", add_help=False,
                    help="normalize recorded metric observations without executing an evaluator")
+    sub.add_parser("recording-preflight", add_help=False,
+                   help="compare recorded observations with a separate plan before importing scores")
     sub.add_parser("csv-eval", add_help=False,
                    help="convert explicitly mapped scored CSV rows into a verifiable source-retaining pack")
+    sub.add_parser("csv-preflight", add_help=False,
+                   help="retain original CSV rows and diagnose missing evidence before strict import")
     sub.add_parser("inspect-eval", add_help=False,
                    help="convert Inspect JSON sample scores offline with an independently pinned mapping plan")
     sub.add_parser("promptfoo-eval", add_help=False,
@@ -533,6 +537,9 @@ def main(argv: list[str] | None = None) -> int:
         from .eval_csv_review import main as csv_review_main
 
         return csv_review_main(raw_args[1:])
+    if raw_args and raw_args[0] == "csv-preflight":
+        from .csv_preflight import main as csv_preflight_main
+        return csv_preflight_main(raw_args[1:])
     if raw_args and raw_args[0] == "csv-eval":
         from .eval_csv import main as csv_main
 
@@ -736,6 +743,9 @@ def main(argv: list[str] | None = None) -> int:
         from .eval_import import main as import_main
 
         return import_main(raw_args[1:])
+    if raw_args and raw_args[0] == "recording-preflight":
+        from .recording_preflight import main as preflight_main
+        return preflight_main(raw_args[1:])
     if raw_args and raw_args[0] == "evaluation-pack":
         from .eval_pack import main as pack_main
 

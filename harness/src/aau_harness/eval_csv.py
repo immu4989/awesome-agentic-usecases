@@ -50,7 +50,8 @@ def _number(cell: str):
         raise AgentBomError("CSV numeric cell exceeds supported numeric representation") from exc
 
 
-def csv_payloads(plan: dict, raw: bytes) -> tuple[dict, dict[str, bytes]]:
+def parse_csv_recording(plan: dict, raw: bytes) -> dict:
+    """Map explicit CSV columns without completing or importing observations."""
     columns, names = _columns(plan)
     if not isinstance(raw, bytes) or not raw or len(raw) > MAX_JSON_BYTES:
         raise AgentBomError("CSV source must contain 1 to 2000000 bytes")
@@ -89,6 +90,12 @@ def csv_payloads(plan: dict, raw: bytes) -> tuple[dict, dict[str, bytes]]:
                  **{field: deepcopy(plan[field]) for field in ("source_label", "scenario_ids", "n_repeats")},
                  "observations": rows,
                  **({"evaluation_context": deepcopy(plan["evaluation_context"])} if "evaluation_context" in plan else {})}
+    return recording
+
+
+def csv_payloads(plan: dict, raw: bytes) -> tuple[dict, dict[str, bytes]]:
+    recording = parse_csv_recording(plan, raw)
+    rows, columns = recording["observations"], plan["columns"]
     evaluation = import_observations(recording)
     report = {
         "report_version": "aau-csv-observation-conversion/1.0", "source_csv_sha256": digest(raw),

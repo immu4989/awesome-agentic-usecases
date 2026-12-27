@@ -3057,6 +3057,26 @@ not the published PyPI 1.6.0 package.
 
 ### Import recorded scores from your existing evaluation system
 
+**First export?** Run the [recording preflight](../docs/RECORDING_PREFLIGHT.md) before import.
+A recording containing two cases with two repeats each looks complete to an importer if it
+also declares only two cases. If the independently retained plan specified **three** cases,
+two observations are missing. The preflight keeps those missing attempts distinct from
+fully recorded low scores, checks the expected scoring context, and does not run the agent.
+
+```bash
+aau recording-preflight demo --out first-recording
+# Or: aau workflows demo recording-preflight --out first-recording-guide
+# Compare complete/report.json, recorded-failure/report.json and shrunken-census/report.json.
+aau recording-preflight review approved-plan.json recording.json \
+  --plan-sha256 "$PLAN_SHA256" --recording-sha256 "$RECORDING_SHA256" --out preflight.json
+aau recording-preflight review approved-plan.json recording.json \
+  --plan-sha256 "$PLAN_SHA256" --recording-sha256 "$RECORDING_SHA256" --verify preflight.json
+```
+
+Keep both expected hashes independently of the delivery. Exit 0 concerns import readiness,
+not score quality. Investigate gaps (1) and rejected inputs (2) at the source; do not shrink
+the plan or fill missing measurements with zeros to obtain a clean result.
+
 You do not need to rerun an agent through AAU to use its metric audit, paired comparisons,
 multi-metric/cohort policies, and offline reviewer packs. The current repository harness adds
 `aau import-eval`: a standard-library-only, offline importer for **already scored observations**.
@@ -3450,6 +3470,27 @@ Missing-score, aborted-run, type-ambiguous ID, epoch-census, score-edit, altered
 tests exercise failure boundaries. These are maintainer tests, not independent or government validation.
 
 ### Convert scored CSV exports without losing the original evidence
+
+**Not sure all attempts arrived?** Start with the [CSV preflight](../docs/CSV_PREFLIGHT.md).
+The synthetic `missing-attempts` example has 12 expected observations, ten supplied rows and
+a genuine zero score. Read `review.html` to see the missing evidence; the zero stays recorded.
+The preflight and strict converter share the same parser and explicit column mapping. Neither
+guesses headers, repairs observations or assumes the mapping proves how scores were collected.
+
+```bash
+aau csv-preflight demo --out first-csv
+# Or: aau workflows demo csv-preflight --out first-csv-guide
+aau csv-preflight create approved-plan.json mapping.json scores.csv \
+  --plan-sha256 "$PLAN_SHA256" --mapping-sha256 "$MAPPING_SHA256" \
+  --source-sha256 "$CSV_SHA256" --out csv-readiness
+aau csv-preflight verify csv-readiness \
+  --plan-sha256 "$PLAN_SHA256" --mapping-sha256 "$MAPPING_SHA256" --source-sha256 "$CSV_SHA256"
+```
+
+Exit 1 preserves a valid but incomplete or mismatched delivery for investigation. A malformed
+file, wrong pin or altered packet is rejected (2). Exit 0 means ready for strict import only.
+The eight-file review retains the original CSV and identifiers; don't open untrusted sources
+in a spreadsheet. Protect the original inputs and independently retained pins.
 
 `aau csv-eval` converts an explicitly mapped CSV export into a **six-file, source-retaining pack**.
 It does not infer scores, units, case coverage, repeat numbering, or column meanings. Use the
@@ -4732,6 +4773,7 @@ The same recorded gain can mean very different things. Try an offline, fully syn
 
 ```bash
 aau case-mix-support demo --out sample-support
+# Or: aau workflows demo case-mix-support --out sample-support-guide
 # Open sample-support/small/review.html, then large/review.html.
 # README.txt includes the exact verification commands and expected exits for all four folders.
 ```
