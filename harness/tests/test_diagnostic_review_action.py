@@ -11,6 +11,7 @@ import pytest
 import yaml
 
 from aau_harness.agent_bom import digest, rendered
+from aau_harness.evidence_bag import create_bag
 from aau_harness.exposure_demo import create_demo as exposure_demo
 from aau_harness.grader_exposure_demo import create_demo as grader_demo
 from aau_harness.outcome_demo import create_demo as monitor_demo, _inputs as monitor_inputs
@@ -32,7 +33,9 @@ def test_composite_metadata_routes_only_declared_inputs_to_isolated_driver():
     inputs = metadata['inputs']
     required = {'packet', 'presentation', 'profile'}
     optional = {key.replace('_', '-') for controls in MEMBERS.values() for key in controls}
-    assert set(inputs) == required | optional | {'mode'}
+    assert set(inputs) == required | optional | {'mode', 'transport', 'bag-tagmanifest-sha256'}
+    assert inputs['transport']['default'] == 'native'
+    assert inputs['bag-tagmanifest-sha256']['default'] == ''
     assert {name for name, spec in inputs.items() if spec.get('required')} == required
     assert inputs['mode']['default'] == 'export'
     assert all(inputs[name]['default'] == '' for name in optional)
@@ -157,6 +160,45 @@ def test_valid_favorable_substitute_does_not_satisfy_original_receiving_controls
     workspace, env = setup(tmp_path, sources / 'outcome-monitor/selective-review', 'outcome-monitor')
     (workspace / 'packet').rename(workspace / 'original-packet')
     shutil.copytree(sources / 'outcome-monitor/complete', workspace / 'packet')
+    rejected(env, run(env))
+    assert not (workspace / 'presentation').exists()
+
+
+@pytest.mark.parametrize('profile,variant,code', [
+    ('outcome-revision', 'reordered', 0), ('outcome-revision', 'later-arrivals', 1),
+    ('outcome-monitor', 'selective-review', 1), ('grader-exposure', 'missing-history', 1),
+])
+def test_bag_transport_requires_both_layers_across_workspaces(sources, tmp_path, profile, variant, code):
+    workspace, env = setup(tmp_path, sources / profile / variant, profile)
+    transport = create_bag(workspace / 'packet', workspace / 'transfer')
+    pin = transport['tagmanifest_sha256']
+    env.update(AAU_DIAG_PACKET='transfer', AAU_DIAG_TRANSPORT='bag', AAU_DIAG_BAG_TAGMANIFEST_SHA256=pin)
+    for key in MEMBERS[profile]:
+        wrong = dict(env, **{'AAU_DIAG_' + key.upper(): '0' * 64})
+        rejected(wrong, run(wrong))
+    assert not (workspace / 'presentation').exists()
+    report = verified(env, code)
+    assert report['transport']['tagmanifest_sha256'] == pin
+    assert pin not in Path(env['GITHUB_STEP_SUMMARY']).read_text()
+    replay = tmp_path / 'second receiver'
+    for name in ('transfer', 'presentation'):
+        shutil.copytree(workspace / name, replay / name)
+    env.update(GITHUB_WORKSPACE=str(replay), AAU_DIAG_MODE='verify')
+    assert verified(env, code) == report
+    # The same payload alone is not the transferred and independently pinned bag.
+    native = dict(env, AAU_DIAG_PACKET='transfer/data', AAU_DIAG_TRANSPORT='native',
+                  AAU_DIAG_BAG_TAGMANIFEST_SHA256='')
+    rejected(native, run(native))
+    (replay / 'transfer/bag-info.txt').write_bytes(b'changed')
+    rejected(env, run(env))
+
+
+@pytest.mark.parametrize('transport,pin', [
+    ('', ''), ('auto', ''), ('native', '0' * 64), ('bag', ''), ('bag', 'invalid'), ('bag', '0' * 64),
+])
+def test_transport_cannot_downgrade_to_native_or_ignore_a_pin(sources, tmp_path, transport, pin):
+    workspace, env = setup(tmp_path, sources / 'outcome-revision/reordered', 'outcome-revision')
+    env.update(AAU_DIAG_TRANSPORT=transport, AAU_DIAG_BAG_TAGMANIFEST_SHA256=pin)
     rejected(env, run(env))
     assert not (workspace / 'presentation').exists()
 

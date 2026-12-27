@@ -8,8 +8,14 @@ inputs:
     description: exposure-review, outcome-monitor, outcome-revision, grader-exposure, or case-mix.
     required: true
   packet:
-    description: Workspace-relative native packet directory; data only, never producer code.
+    description: Workspace-relative native packet or complete AAU evidence bag; data only, never producer code.
     required: true
+  transport:
+    description: Choose native for a bare packet or bag for a complete AAU evidence bag with a separate pin.
+    default: native
+  bag-tagmanifest-sha256:
+    description: Independent transport pin. Required only for bag transport; never replaces native pins.
+    default: ''
   presentation:
     description: Separate workspace-relative presentation directory; parent must already exist.
     required: true
@@ -51,6 +57,8 @@ runs:
         AAU_DIAG_MODE: ${{ inputs.mode }}
         AAU_DIAG_PROFILE: ${{ inputs.profile }}
         AAU_DIAG_PACKET: ${{ inputs.packet }}
+        AAU_DIAG_TRANSPORT: ${{ inputs.transport }}
+        AAU_DIAG_BAG_TAGMANIFEST_SHA256: ${{ inputs.bag-tagmanifest-sha256 }}
         AAU_DIAG_PRESENTATION: ${{ inputs.presentation }}
         AAU_DIAG_PLAN_SHA256: ${{ inputs.plan-sha256 }}
         AAU_DIAG_OUTCOMES_SHA256: ${{ inputs.outcomes-sha256 }}

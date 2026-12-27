@@ -25,6 +25,12 @@ BOUNDARY = (
     'Keep complete source packets, independent controls and the trusted harness for replay. Filenames, '
     'hashes and small groups can be sensitive. Nothing is anonymized or authorized for publication.'
 )
+BAG_BOUNDARY = (
+    'Transport fixity and native replay concern the same bounded captured payload. Retain the original '
+    'bag and independently approved transfer and native control pins for replay. Neither matching '
+    'bytes nor this receipt authenticates the sender, establishes approval or permits disclosure. '
+    'No payload code, HTML or network retrieval is executed. Capture is not an atomic snapshot.'
+)
 
 
 def _reject():
@@ -233,6 +239,11 @@ def _markdown(report):
     for suite in report['suites']:
         n = suite['counts']
         lines.append(f"| {suite['name']} | {n['tests']} | {n['failures']} | {n['errors']} |")
+    if 'transport' in report:
+        transport = report['transport']
+        lines.extend(['', '## Verified transfer', '',
+                      f"Transport: `{transport['status']}`. Independently retained tag-manifest SHA-256: "
+                      f"`{transport['tagmanifest_sha256']}`.", '', BAG_BOUNDARY])
     if 'history' in summary:
         lines.extend(['', '## Changed visible evidence', '', 'A replacement counts as one removal and one addition.',
                       '', '| Cutoff (s) | Added | Removed | Affected decisions |', '|---:|---:|---:|---:|'])
@@ -267,15 +278,26 @@ def _markdown(report):
     return '\n'.join([*lines, '', BOUNDARY, '']).encode()
 
 
-def export_diagnostic(directory, *, profile, controls, out=None, verify=None):
+def export_diagnostic(directory, *, profile, controls, out=None, verify=None, bag_tagmanifest_sha256=None):
     if (profile not in PINS or set(controls) != set(PINS[profile])
-            or not all(_sha(value) for value in controls.values()) or (out is None) == (verify is None)):
+            or not all(_sha(value) for value in controls.values()) or (out is None) == (verify is None)
+            or bag_tagmanifest_sha256 is not None and not _sha(bag_tagmanifest_sha256)):
         _reject()
     target = out if out is not None else verify
     if (target.resolve().is_relative_to(directory.resolve())
             or out is not None and (out.exists() or out.is_symlink())):
         _reject()
-    files, dirs = _capture(directory)
+    transport = None
+    if bag_tagmanifest_sha256 is None:
+        files, dirs = _capture(directory)
+    else:
+        from .evidence_bag import _verified_payload
+
+        bag, files, dirs = _verified_payload(directory, tagmanifest_sha256=bag_tagmanifest_sha256)
+        # Replay only this already-verified capture, never reopen the bag's data/ tree.
+        transport = {key: bag[key] for key in ('status', 'tagmanifest_sha256', 'payload_file_count',
+                                             'payload_byte_count', 'decision_status', 'human_review_required')}
+        transport['boundary'] = BAG_BOUNDARY
     review = _replay(profile, files, dirs, controls)
     suites, counts, summary = _project(profile, review, files)
     report = {'report_version': 'aau-diagnostic-ci/1.0', 'mode': 'diagnostic', 'profile': profile,
@@ -286,6 +308,9 @@ def export_diagnostic(directory, *, profile, controls, out=None, verify=None):
               'summary': summary, 'boundary': BOUNDARY, 'approval': 'not_assessed',
               'implementation_sha256': {n: digest(Path(__file__).with_name(n).read_bytes()) for n in
                                         ('evidence_ci.py', 'evidence_ci_diagnostics.py', 'inspect_pack.py')}}
+    if transport is not None:
+        report['transport'] = transport
+        report['implementation_sha256']['evidence_bag.py'] = digest(Path(__file__).with_name('evidence_bag.py').read_bytes())
     data = {'report.json': rendered(report), 'junit.xml': _render_junit(report), 'summary.md': _markdown(report)}
     data['manifest.json'] = rendered({'presentation_version': 'aau-diagnostic-ci-bundle/1.0',
                                      'files_sha256': {n: digest(b) for n, b in sorted(data.items())}})

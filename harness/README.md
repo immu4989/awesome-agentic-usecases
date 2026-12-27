@@ -2150,6 +2150,36 @@ or stray pins reject the invocation. Use an approved current checkout/local whee
 job code and a fresh workspace. Retain expected hashes outside candidate control; neither matching
 bytes nor this command authenticates the source, reviewer or receiving authority.
 
+#### Receive a diagnostic in an evidence bag
+
+An intact delivery can still contain adverse findings. For example, the case-mix reversal
+has a rising overall score while both channels deteriorate. `evidence-bag verify` can correctly
+return 0 for that transfer; **diagnostic replay returns 1**. Use the same five profiles and native
+pins above, plus a separately retained SHA-256 of `tagmanifest-sha256.txt`:
+
+```bash
+# Sender: create a new AAU bag. Arrange independent retention of the transfer pin.
+aau evidence-bag create case-mix-packet --out mix-bag
+# Receiver: select the bag root, not data/. Keep the native request under separate control.
+aau review-ci diagnostic mix-bag --expect case-mix \
+  --bag-tagmanifest-sha256 "$TRANSFER_SHA256" \
+  --request-sha256 "$APPROVED_CASE_MIX_REQUEST_SHA256" --out transferred-review
+# Later, from a different workspace with the intact bag and all four presentation files:
+aau review-ci diagnostic mix-bag --expect case-mix \
+  --bag-tagmanifest-sha256 "$TRANSFER_SHA256" \
+  --request-sha256 "$APPROVED_CASE_MIX_REQUEST_SHA256" --verify transferred-review
+```
+
+The transfer check and native replay use **one captured payload per invocation**. The receipt
+binds the transport pin in JSON, Markdown and JUnit. A bare-packet presentation cannot replace
+a bag receipt, or vice versa. Preserve the full bag, including empty directories, and keep the
+matching tool revision. A changed tag, wrong pin, missing folder or altered native report rejects
+the operation (2). This accepts the bounded AAU profile, not arbitrary bags or fetch requests.
+As [RFC 8493](https://www.rfc-editor.org/rfc/rfc8493.html#section-5.4) explains, checksum
+validation is not sender authentication. Never take expected pins from untrusted delivered files.
+
+#### Read the diagnostic presentation
+
 The new bundle contains `junit.xml`, `summary.md`, `report.json` and `manifest.json`. JSON retains
 the native exit, summary, exact source inventory hashes and every presented check. The full
 source packets are **retained separately**, together with their independently controlled pins and

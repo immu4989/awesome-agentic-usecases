@@ -119,6 +119,10 @@ def _render_junit(report):
         for name, value in (('mode', report['mode']), ('native_exit_code', report['exit_code']),
                             ('report_sha256', digest(rendered(report))), ('count_unit', 'mechanical-review-check')):
             ET.SubElement(properties, 'property', name=name, value=str(value))
+        if 'transport' in report:
+            for name, value in (('bag_tagmanifest_sha256', report['transport']['tagmanifest_sha256']),
+                                ('transport_status', report['transport']['status'])):
+                ET.SubElement(properties, 'property', name=name, value=value)
         for case in suite['cases']:
             # Unique even for consumers that ignore suite/class names. No untrusted labels or source paths.
             test = ET.SubElement(tests, 'testcase', classname='aau.review.' + suite['name'],
@@ -195,6 +199,8 @@ def main(argv=None):
                                      help='replay a complete diagnostic packet and preserve its native flags')
     diagnostic.add_argument('directory', type=Path)
     diagnostic.add_argument('--expect', choices=sorted(PINS), required=True, action='append')
+    diagnostic.add_argument('--bag-tagmanifest-sha256', action='append',
+                            help='receive a complete Evidence Bag using this independently retained transfer pin')
     fields = sorted({key for keys in PINS.values() for key in keys})
     for key in fields:
         profiles = ', '.join(profile for profile, keys in PINS.items() if key in keys)
@@ -206,10 +212,13 @@ def main(argv=None):
     try:
         if args.mode == 'diagnostic':
             values = {key: getattr(args, key) for key in fields if getattr(args, key) is not None}
-            if len(args.expect) != 1 or any(len(v) != 1 for v in values.values()):
+            bag_pin = args.bag_tagmanifest_sha256
+            if (len(args.expect) != 1 or any(len(v) != 1 for v in values.values())
+                    or bag_pin is not None and len(bag_pin) != 1):
                 raise InspectionError('diagnostic_ci_repeated_controls')
             report = export_diagnostic(args.directory, profile=args.expect[0],
-                                       controls={k: v[0] for k, v in values.items()}, out=args.out, verify=args.verify)
+                                       controls={k: v[0] for k, v in values.items()}, out=args.out, verify=args.verify,
+                                       bag_tagmanifest_sha256=bag_pin[0] if bag_pin is not None else None)
         else:
             report = export_ci(_read_request(args.request), args.directory, request_sha256=args.request_sha256,
                                plan_raw=_read_request(args.plan) if args.mode == 'series' else None,

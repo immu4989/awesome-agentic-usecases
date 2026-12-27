@@ -51,6 +51,12 @@ def run():
     workspace = checked(Path(os.environ['GITHUB_WORKSPACE']))
     mode, profile = os.environ.get('AAU_DIAG_MODE', 'export'), os.environ.get('AAU_DIAG_PROFILE', '')
     require(mode in ('export', 'verify') and profile in PINS)
+    # An unset workflow variable expands to the empty string. Never let a
+    # missing transfer pin silently change the receiver's transport choice.
+    transport = os.environ.get('AAU_DIAG_TRANSPORT', 'native')
+    bag_pin = os.environ.get('AAU_DIAG_BAG_TAGMANIFEST_SHA256', '')
+    require((transport == 'native' and not bag_pin)
+            or (transport == 'bag' and re.fullmatch('[0-9a-f]{64}', bag_pin)))
     names = {name for pins in PINS.values() for name in pins}
     controls = {name: os.environ.get('AAU_DIAG_' + name.upper(), '') for name in names}
     controls = {name: value for name, value in controls.items() if value}
@@ -63,10 +69,16 @@ def run():
         output, summary = sink(stack, 'GITHUB_OUTPUT'), sink(stack, 'GITHUB_STEP_SUMMARY')
         require(output[3] != summary[3] and all(not item[0].is_relative_to(base)
                 for item in (output, summary) for base in (packet, presentation)))
+        options = dict(profile=profile, controls=controls, bag_tagmanifest_sha256=bag_pin or None)
         if mode == 'export':
-            created = export_diagnostic(packet, profile=profile, controls=controls, out=presentation)
-        report = export_diagnostic(packet, profile=profile, controls=controls, verify=presentation)
+            created = export_diagnostic(packet, out=presentation, **options)
+        report = export_diagnostic(packet, verify=presentation, **options)
         require(mode == 'verify' or created == report)
+        if transport == 'bag':
+            require(report['transport']['tagmanifest_sha256'] == bag_pin
+                    and report['transport']['status'] == 'transport_fixity_verified')
+        else:
+            require('transport' not in report)
         code, counts = report['exit_code'], report['counts']
         require(type(code) is int and code in (0, 1)
                 and all(type(counts[k]) is int and counts[k] >= 0 for k in ('tests', 'failures', 'errors'))

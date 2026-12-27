@@ -52,6 +52,32 @@ Paths are separate workspace-relative folders. Use letters, digits, dot, hyphen 
 each component, separated by forward slashes. No absolute paths, links, traversal, overlap, or
 missing parents. Export requires a new destination and replays it before emitting verified counts.
 
+### If the delivery is an AAU evidence bag
+
+Set `transport: bag` explicitly and point `packet` at the **bag root**, not its `data/` folder.
+Keep the transfer digest separately from the request, plan or observation digests above.
+For example, check both the delivery and the recorded outcomes in a single step:
+
+```yaml
+- name: Review the transferred outcomes against the receiver's plan
+  uses: immu4989/awesome-agentic-usecases/.github/actions/aau-diagnostic-review@REVIEWED_FULL_COMMIT_SHA
+  with:
+    transport: bag
+    packet: received/monitor-bag
+    bag-tagmanifest-sha256: ${{ vars.REVIEWED_TRANSFER_SHA256 }}
+    profile: outcome-monitor
+    plan-sha256: ${{ vars.REVIEWED_PLAN_SHA256 }}
+    outcomes-sha256: ${{ vars.REVIEWED_OBSERVATIONS_SHA256 }}
+    presentation: monitor-review
+```
+
+An empty transfer variable in bag mode fails closed. The default `native` mode rejects a
+nonempty transfer pin. For independent replay use `mode: verify`, the same transport and pins,
+the **entire** bag (including empty directories), and the saved presentation. A bare packet
+cannot stand in for that bag. Each replay checks the captured payload without reopening
+`data/`; export and verification are separate captures. A matching transfer can still exit 1.
+No digest is added to the runner summary; the local presentation contains sensitive hashes.
+
 ## 2. Preserve the result, including an adverse one
 
 | Exit | Meaning | Handling |

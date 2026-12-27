@@ -552,6 +552,22 @@ def smoke(wheel: Path, *, workbook_archive=None, workbook_sha256=None) -> None:
                 raise RuntimeError('installed diagnostic lost the reversal or double-counted a regression')
             if profile == 'grader-exposure' and not all(ratio in summary for ratio in ('4/6', '4/4')):
                 raise RuntimeError('installed diagnostic summary lost full and selected agreement denominators')
+            if profile in ('outcome-monitor', 'outcome-revision', 'case-mix'):
+                bag = root / ('ci-transfer-' + profile)
+                receipt = root / ('ci-received-' + profile)
+                run([cli, 'evidence-bag', 'create', packet, '--out', bag])
+                transfer_pin = hashlib.sha256((bag / 'tagmanifest-sha256.txt').read_bytes()).hexdigest()
+                receive = [cli, 'review-ci', 'diagnostic', bag, '--expect', profile, *pins,
+                           '--bag-tagmanifest-sha256', transfer_pin]
+                run([*receive, '--out', receipt], expected=expected)
+                run([*receive, '--verify', receipt], expected=expected)
+                received = json.loads((receipt / 'report.json').read_bytes())
+                if (received['transport']['tagmanifest_sha256'] != transfer_pin or 'transport' in report
+                        or any(received[k] != report[k] for k in ('counts', 'exit_code', 'native_report_sha256',
+                                                                 'controls', 'source_files_sha256', 'suites'))):
+                    raise RuntimeError('installed bag replay changed the diagnostic or lost the transfer pin')
+                run([*receive[:-1], '0' * 64, '--verify', receipt], expected=2)
+                run([*command, *pins, '--verify', receipt], expected=2)
             run([*command, *pins, '--out', output], expected=2)
             for index in range(1, len(pins), 2):
                 wrong = pins.copy()
