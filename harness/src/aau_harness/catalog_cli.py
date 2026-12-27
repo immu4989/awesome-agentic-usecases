@@ -460,6 +460,8 @@ def build_parser() -> argparse.ArgumentParser:
     challenge.add_argument("--track", choices=("Reproduce", "Break", "Adapt"), help="filter the mission list")
     challenge.add_argument("--json", action="store_true", help="emit machine-readable JSON")
 
+    sub.add_parser("evaluation-journal", add_help=False,
+                   help="checkpoint a local evaluation and review interrupted attempts before retrying")
     evaluating = sub.add_parser(
         "evaluate",
         help="evaluate an existing agent through a command or HTTP endpoint",
@@ -532,6 +534,9 @@ def main(argv: list[str] | None = None) -> int:
         from .runtime_info import main as runtime_main
 
         return runtime_main(raw_args[1:])
+    if raw_args and raw_args[0] == "evaluation-journal":
+        from .evaluation_journal import main as journal_main
+        return journal_main(raw_args[1:])
     if raw_args and raw_args[0] == "self-check":
         from .self_check import main as self_check_main
         return self_check_main(raw_args[1:])

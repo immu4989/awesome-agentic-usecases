@@ -246,6 +246,9 @@ aau evaluate harness/examples/byo-agent-suite.json \
 The command/HTTP adapter protocol is provider-neutral. Its public receipt contains aggregate
 measurements and scenario IDs—not prompts, expected answers, agent responses, reasoning, headers,
 or credentials. See the [BYO-agent guide](harness/README.md#evaluate-an-existing-agent).
+If you need to stop and resume local command evaluations, start with the
+[evaluation journal](docs/EVALUATION_JOURNAL.md). Completed failures stay in the run;
+an interrupted attempt needs an explicit retry decision.
 
 If you have a reviewed task but no comparator for the process people use today, open the
 **[Human Baseline Lab](https://immu4989.github.io/awesome-agentic-usecases/#human-baseline-lab)**.

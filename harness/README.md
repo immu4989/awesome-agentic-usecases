@@ -2523,6 +2523,17 @@ sensitive material; never publish it without authorized review. A passing receip
 production validation, certification, model ranking, legal advice, or permission to automate a
 protected decision.
 
+### Recover a stopped evaluation
+
+For longer local runs, use [`aau evaluation-journal`](../docs/EVALUATION_JOURNAL.md)
+**before** starting. It checkpoints each command attempt and scored result, including
+timeouts and failures. After a stop, `aau evaluation-journal status RUN_DIRECTORY`
+reports outstanding work without invoking the adapter. A retry requires the current
+attempt token and a decision about possible side effects. Retain the original suite
+and trusted build; this cannot recover an earlier, unjournaled `aau evaluate` run.
+Only complete runs can export the original public receipt format. Completion does not mean
+all cases passed.
+
 ### Run in GitHub Actions
 
 ```yaml

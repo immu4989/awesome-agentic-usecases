@@ -37,6 +37,7 @@ def test_audit_precedes_actual_fresh_installed_workflows():
     assert audit < core < kit < prepare < optional
     build_zip = commands.index('python -I -B docs/build_evaluator_workbook.py')
     assert audit < build_zip < core
+    assert 'python harness/tools/smoke_journal_wheel.py harness/platform-dist/aau_harness-*.whl' in commands[core]
     assert '--workbook-archive docs/evaluator-workbook/evaluator-start.zip' in commands[core]
     reference = commands[core].split('--workbook-sha256 ', 1)[1].strip()
     assert len(reference) == 64 and set(reference) <= set('0123456789abcdef')
