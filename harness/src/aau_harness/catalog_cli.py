@@ -126,10 +126,24 @@ def local_install_paths(root: Path, case: dict) -> list[Path]:
     return ordered
 
 
-def install_command(root: Path, case: dict) -> str:
+def _recipe_shell(shell: str | None) -> str:
+    chosen = shell or ('powershell' if sys.platform == 'win32' else 'posix')
+    if chosen not in {'posix', 'powershell'}:
+        raise ValueError('unsupported recipe shell')
+    return chosen
+
+
+def _shell_command(argv: list[str], shell: str) -> str:
+    if shell == 'powershell':
+        return '& ' + ' '.join("'" + value.replace("'", "''") + "'" for value in argv)
+    return shlex.join(argv)
+
+
+def install_command(root: Path, case: dict, *, shell: str = 'posix') -> str:
+    shell = _recipe_shell(shell)
     paths = [root / "harness", *local_install_paths(root, case)]
     relative = [path.relative_to(root).as_posix() for path in paths]
-    return "python -m pip install " + " ".join(f"-e {shlex.quote(path)}" for path in relative)
+    return _shell_command(['python', '-m', 'pip', 'install', *[arg for path in relative for arg in ('-e', path)]], shell)
 
 
 def render_list(cases: list[dict]) -> str:
@@ -147,6 +161,7 @@ def render_list(cases: list[dict]) -> str:
 
 
 def render_show(root: Path, item: dict) -> str:
+    root = root.resolve()
     tags = " · ".join(item["capabilities"])
     return "\n".join(
         [
@@ -156,21 +171,29 @@ def render_show(root: Path, item: dict) -> str:
             "",
             item["question"],
             "",
-            f"README:   {item['path']}/README.md",
-            f"Failures: {item['path']}/FAILURE_MODES.md",
+            f"README:   {root / item['path'] / 'README.md'}",
+            f"Failures: {root / item['path'] / 'FAILURE_MODES.md'}",
         ]
     )
 
 
-def render_start(root: Path, item: dict) -> str:
+def render_start(root: Path, item: dict, *, shell: str | None = None) -> str:
+    root = root.resolve()
+    shell = _recipe_shell(shell)
+    location = ("Set-Location -LiteralPath '" + str(root).replace("'", "''") + "'" if shell == 'powershell'
+                else 'cd -- ' + shlex.quote(str(root)))
+    label = 'PowerShell (not cmd.exe)' if shell == 'powershell' else 'POSIX shell (sh/bash/zsh)'
     return "\n".join(
         [
             render_show(root, item),
             "",
-            "Run the deterministic eval (no API key, no cost):",
-            f"  {install_command(root, item)}",
-            f"  {item['cli']} eval --backend mock",
+            "Activate your intended Python environment first; this recipe uses python and the installed case command.",
+            f"Run from this checkout using {label} (no API key or model cost):",
+            f"  {location}",
+            f"  {install_command(root, item, shell=shell)}",
+            f"  {_shell_command([item['cli'], 'eval', '--backend', 'mock'], shell)}",
             "",
+            "Commands are printed only. Installation may need network access; use an approved environment.",
             "Then open the README and replace --backend mock with a real provider.",
         ]
     )
@@ -214,6 +237,8 @@ def build_parser() -> argparse.ArgumentParser:
 
     starting = sub.add_parser("start", help="print exact install and mock-eval commands")
     starting.add_argument("name", help="title, path, or CLI name")
+    starting.add_argument("--shell", choices=("posix", "powershell"),
+                          help="recipe syntax; defaults to PowerShell on Windows, POSIX elsewhere")
 
     initializing = sub.add_parser(
         "init",
@@ -860,7 +885,7 @@ def main(argv: list[str] | None = None) -> int:
         print(render_show(root, resolve_case(cases, args.name)))
         return 0
     if args.command == "start":
-        print(render_start(root, resolve_case(cases, args.name)))
+        print(render_start(root, resolve_case(cases, args.name), shell=args.shell))
         return 0
     if args.command == "forge":
         from .forge import main as forge_main

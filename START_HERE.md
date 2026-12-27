@@ -429,6 +429,16 @@ aau show refund-guarded
 aau doctor                             # verify the checkout is internally consistent
 ```
 
+From a different directory, pass the path to your trusted checkout **before** `start`:
+
+```bash
+aau --root "/path/to/awesome-agentic-usecases" start exception-triage
+```
+
+Activate your intended environment first. Copy the printed directory change as well
+as the install and mock commands. Use `--shell powershell` or `--shell posix` after
+the lab name if you need a different shell. Navigation itself never installs packages.
+
 ## I want to compare models on my task
 
 1. Pick the closest decision shape with `aau find <terms>`.

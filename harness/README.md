@@ -2567,9 +2567,13 @@ aau bom --help
 aau doctor
 ```
 
-`aau start` understands local package dependencies, so controlled comparisons that reuse a
-baseline are installed in the correct order. It prints commands; it never changes your
-environment by itself.
+`aau start` prints the checkout directory, local dependencies in installation order,
+and the mock command. It never changes your environment. From outside the checkout,
+use `aau --root "/path/to/checkout" start refund-injected`. Activate your intended Python
+environment first, then copy all three printed commands in order. The default is
+PowerShell on Windows and a POSIX shell elsewhere. Append `--shell posix` or
+`--shell powershell` to override it. The printed install may need approved package-index
+access. The absolute README and failure-guide paths refer to the selected checkout.
 
 `aau challenge` adds the community Reliability Challenge: list bounded Reproduce, Break,
 and Adapt missions, print their exact zero-cost commands, or validate a Challenge-enabled
