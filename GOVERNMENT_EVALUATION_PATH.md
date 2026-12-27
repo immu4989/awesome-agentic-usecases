@@ -52,6 +52,8 @@ the first three synthetic examples, then record the losses, unknowns and follow-
 owner. [Download the single HTML file](docs/paired-review-lab.html) with **Download raw file**
 for an offline meeting; no installation, JavaScript or uploads are needed.
 The [native review guide](docs/BYO_REVIEW.md) explains how to reproduce the results.
+For a code review, [trace the staffed-access regression and its repair](harness/examples/paired-routing/).
+Ask separately whether anyone could actually reach staffed help; a routing label cannot answer that.
 
 **Five-minute exercise for a service team:** [Was the service really available?](https://immu4989.github.io/awesome-agentic-usecases/interim-access-lab.html)
 Leave the request on time, but change the desk from “Closed” to “No log.” Predict what you can

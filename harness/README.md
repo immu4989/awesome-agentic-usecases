@@ -2544,7 +2544,10 @@ declared case scored exact, not that the scores are authentic or suitable for pr
 ### Check which cases changed across two agent runs
 
 For native command or endpoint receipts, [compare both against a single pinned suite](../docs/BYO_REVIEW.md).
-Run `aau workflows demo byo-review --out compare-runs` and open these local examples:
+The [runnable routing example](examples/paired-routing/) collects three local runs and
+shows a staffed-access regression and its repair against the same baseline.
+For a walkthrough that does not run an adapter, run
+`aau workflows demo byo-review --out compare-runs` and open these local examples:
 
 | Under `compare-runs/example/` | What to look for |
 | --- | --- |

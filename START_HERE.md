@@ -257,6 +257,9 @@ Open `first-comparison/example/aggregate-gain-with-loss/review.html` and look at
 The score rose from one to three correct answers out of four, but the only previously
 correct case now fails. [Compare your own two receipts](docs/BYO_REVIEW.md).
 
+To watch this happen in actual local code, [run the four-case routing exercise](harness/examples/paired-routing/).
+It shows exactly which branch sent a request for staffed help back to the web.
+
 If you need to stop and resume local command evaluations, start with the
 [evaluation journal](docs/EVALUATION_JOURNAL.md). Completed failures stay in the run;
 an interrupted attempt needs an explicit retry decision.

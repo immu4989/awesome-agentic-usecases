@@ -5,7 +5,21 @@ files from `aau evaluate` or a completed `aau evaluation-journal` export. This c
 does not run an adapter, rescore its private response, contact a service or normalize
 the receipts into invented repeat-indexed observations. Both originals remain intact.
 
-## Start with eight synthetic contrasts
+## Run the regression and its repair
+
+From the root of a trusted checkout, run this with Python 3.10+ and a new output name:
+
+```bash
+python -I -B harness/examples/paired-routing/run.py --out routing-review
+```
+
+Open `routing-review/candidate-review/review.html`, then
+`routing-review/repaired-review/review.html`. Which rule dropped the staffed-access
+request in case 1? This [worked routing example](../harness/examples/paired-routing/)
+calls a fixed local adapter 12 times. It succeeds only if it reproduces both the
+expected withheld comparison and its repair against the same baseline.
+
+## Explore eight synthetic contrasts without running adapters
 
 [Try the exercise in your browser](https://immu4989.github.io/awesome-agentic-usecases/paired-review-lab.html)
 or save [the standalone HTML](paired-review-lab.html) for a disconnected review.
