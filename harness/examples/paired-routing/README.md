@@ -80,6 +80,24 @@ Exit **0** prints one JSON receipt with the controls hash, `candidate_exit: 1`,
 comparison roles returns **2** with no receipt. Do not replace a mismatched control
 with a new one computed from the delivery.
 
+## Replay across installed Python interpreters
+
+Use [the matrix runner](matrix.py) with 1–5 explicit, trusted absolute Python executable
+paths already installed locally. Paths must be distinct after resolution; nothing is downloaded.
+
+```bash
+python -I -B harness/examples/paired-routing/matrix.py \
+  --python /absolute/path/to/python3.11 \
+  --python /absolute/path/to/python3.14
+```
+
+Local child processes use `-I -B -S`. Each sender runs the exercise once, then every
+ordered sender/receiver pair—including self-replay—is checked. JSON omits paths and
+reports versions plus 1-based sender/receiver cells marked `verified`, `failed` or `unavailable`.
+Exit **0** means all cells verified; **1** means incomplete verification; **2** means
+invalid invocation. These are observations of this synthetic exercise on the supplied
+interpreters, not portability promises, independent execution evidence or deployment approval.
+
 ## What the example does not tell you
 
 Routing to a person does not show that anyone answered, that the help was equivalent,
