@@ -57,6 +57,17 @@ const REPORTS = [
   'case-mix/reversal/review.html',
   'case-mix/missing-cell/review.html',
   'case-mix/masked-regression/review.html',
+  'case-mix-support/small/review.html',
+  'case-mix-support/large/review.html',
+  'case-mix-support/fixed-benchmark/review.html',
+  'case-mix-support/stopped-early/review.html',
+  'interim-access/eight-of-forty/review.html',
+  'interim-access/unobserved/review.html',
+  'interim-access/handoff/review.html',
+  'interim-access/late-fulfilment/review.html',
+  'interim-access/missing-census/review.html',
+  'interim-access/contradiction/review.html',
+  'interim-access/intake-mismatch/review.html',
   'workbook/index.html',
   'inspect/diagnostic/review.html', 'stress/review.html',
   'promptfoo/diagnostic/review.html',
@@ -189,6 +200,65 @@ async function exerciseKeyboard(page) {
   return scrolled;
 }
 
+async function inspectSupportAndAccess(page, relative) {
+  const [family, variant] = relative.split('/');
+  if (family === 'case-mix-support') {
+    assert.equal(await page.locator('h1').innerText(), 'Case-mix sample support');
+    assert.deepEqual(await page.locator('nav.report-nav a').evaluateAll(links => links.map(a => a.getAttribute('href'))),
+      ['#fixed', '#conditions', '#limits']);
+    assert.deepEqual(await page.locator('h2[id]').allTextContents(), ['Fixed mixture', 'Condition support', 'Limitations']);
+    assert.equal(await page.getByRole('link', { name: 'Full native review', exact: true }).getAttribute('href'), 'case-mix/review.html');
+    const notice = await page.locator('.notice').innerText();
+    assert.ok(notice.includes(`Combined exit: ${variant === 'large' ? 0 : 1}.`));
+    assert.ok(notice.includes('not approval or proof of an independent sample'));
+    const summary = page.getByRole('table', { name: 'Conditional simultaneous intervals', exact: true });
+    const bounds = await summary.locator('tbody td').allTextContents();
+    assert.equal(bounds.length, 3);
+    if (['fixed-benchmark', 'stopped-early'].includes(variant)) {
+      assert.deepEqual(bounds, ['Withheld', 'Withheld', 'Withheld'], 'unsupported inference must not appear as zero');
+    } else {
+      const endpoints = bounds[2].split(' to ').map(Number);
+      assert.equal(endpoints.length, 2);
+      assert.ok(endpoints.every(Number.isFinite));
+      assert.ok(endpoints[1] > 0 && (variant === 'small' ? endpoints[0] < 0 : endpoints[0] > 0),
+        'same observed rise must retain different sample support');
+    }
+    const cells = page.getByRole('table', { name: 'Every condition and its planned sample support', exact: true }).locator('tbody tr');
+    assert.equal(await cells.count(), 2);
+    const n = ['large', 'fixed-benchmark'].includes(variant) ? 200 : 10;
+    const planned = variant === 'stopped-early' ? 200 : n;
+    for (let i = 0; i < 2; i++) {
+      const row = await cells.nth(i).locator('th,td').allTextContents();
+      assert.equal(row[2], `${n / 2} successes, ${n / 2} failures, 0 unknown; ${n} complete of ${n} recorded, ${planned} planned`);
+      assert.equal(row[3], `${4 * n / 5} successes, ${n / 5} failures, 0 unknown; ${n} complete of ${n} recorded, ${planned} planned`);
+    }
+  } else if (family === 'interim-access') {
+    assert.equal(await page.locator('h1').innerText(), 'Interim access coverage');
+    assert.deepEqual(await page.locator('nav.report-nav a').evaluateAll(links => links.map(a => a.getAttribute('href'))),
+      ['#coverage', '#routes', '#requests', '#boundaries']);
+    assert.deepEqual(await page.locator('h2[id]').allTextContents(),
+      ['Required periods', 'Every approved route', 'Requests and targets', 'Boundaries']);
+    assert.ok((await page.locator('.notice').innerText()).startsWith(variant === 'handoff' ? 'no recorded tripwires.' : 'review required.'));
+    const coverage = page.getByRole('table', { name: 'Required service periods (task-seconds, not people)', exact: true });
+    const expected = { 'eight-of-forty': [144000, 28800, 115200, 0, 0],
+      unobserved: [144000, 28800, 0, 115200, 0], contradiction: [144000, 136800, 0, 0, 7200] };
+    assert.deepEqual((await coverage.locator('tbody td').allTextContents()).slice(0, 5).map(Number),
+      expected[variant] || [144000, 144000, 0, 0, 0], 'covered, unavailable and unknown durations must stay distinct');
+    const requests = page.getByRole('table', { name: 'Acknowledgement is not fulfilment', exact: true });
+    const text = await requests.innerText();
+    if (variant === 'missing-census') {
+      assert.ok(text.includes('None recorded.'));
+      const census = page.getByRole('table', { name: 'Request register reconciliation', exact: true });
+      assert.deepEqual((await census.locator('tbody td').allTextContents()).slice(0, 3), ['unverified', 'None', '0']);
+    } else {
+      const cells = await requests.locator('tbody tr').first().locator('th,td').allTextContents();
+      assert.ok(cells[4].startsWith('on time;'));
+      assert.ok(cells[5].startsWith(variant === 'late-fulfilment' ? 'late;' : 'on time;'));
+      if (variant === 'intake-mismatch') assert.ok(cells[3].startsWith('unavailable /'));
+    }
+  }
+}
+
 async function main() {
   const invocation = parseInvocation(process.argv.slice(2), REPORTS);
   const { reports, profile } = invocation;
@@ -217,6 +287,7 @@ async function main() {
       for (const width of [1280, 320]) {
         await page.setViewportSize({ width, height: 900 });
         await page.goto(allowedFile);
+        await inspectSupportAndAccess(page, relative);
         if (relative.startsWith('grader-exposure/')) {
           assert.equal(await page.locator('h1').innerText(), 'Grader agreement by exposure');
           assert.equal(await page.locator('h2#groups').innerText(), 'Validation groups');
@@ -247,7 +318,8 @@ async function main() {
         await page.locator('.scroll').first().focus();
         assert.ok(parseFloat(await page.locator('.scroll').first().evaluate(el => getComputedStyle(el).outlineWidth)) >= 2);
         await page.emulateMedia({ forcedColors: 'none' });
-        const screenshotName = profile ? relative.replace('/example/', '/').replace('/review.html', '').replaceAll('/', '-') : {
+        const screenshotName = profile || /^(case-mix-support|interim-access)\//.test(relative)
+          ? relative.replace('/example/', '/').replace('/review.html', '').replaceAll('/', '-') : {
           'case-mix/reversal/review.html': 'case-mix-reversal',
           'workbook/index.html': 'evaluator-workbook',
           'grader-exposure/selective-exclusion/review.html': 'grader-exposure-selective-exclusion',
@@ -337,5 +409,5 @@ async function main() {
   }
 }
 
-module.exports = { REPORTS };
+module.exports = { REPORTS, inspectSupportAndAccess };
 if (require.main === module) main().catch(error => { console.error(error); process.exitCode = 1; });

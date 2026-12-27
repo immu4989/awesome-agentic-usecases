@@ -7,6 +7,8 @@ from pathlib import Path
 
 from aau_harness.coverage_demo import create_demo as coverage_demo
 from aau_harness.case_mix_demo import create_demo as case_mix_demo
+from aau_harness.case_mix_support_demo import create_demo as case_mix_support_demo
+from aau_harness.interim_access_demo import create_demo as interim_access_demo
 from aau_harness.evaluator_workbook import create_workbook
 from aau_harness.accessibility_demo import create_demo as accessibility_demo
 from aau_harness.scrt_demo import create_demo as scrt_demo
@@ -44,14 +46,18 @@ from aau_harness.promptfoo_demo import create_demo as promptfoo_demo
 from aau_harness.promptfoo_review_demo import create_demo as promptfoo_review_demo
 
 
-def create_fixtures(directory):
-    if directory.exists() or directory.is_symlink():
-        raise ValueError('refusing to overwrite browser fixtures')
+def _public_assets():
     root = Path(__file__).resolve().parents[2]
     spec = importlib.util.spec_from_file_location('aau_browser_public_fixtures', root / 'docs/make_evaluation_review_demo.py')
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
-    assets = module.build_assets()
+    return module.build_assets()
+
+
+def create_fixtures(directory):
+    if directory.exists() or directory.is_symlink():
+        raise ValueError('refusing to overwrite browser fixtures')
+    assets = _public_assets()
     directory.mkdir(parents=True, exist_ok=False)
     for name, raw in assets.items():
         target = directory / 'public' / name
@@ -74,6 +80,8 @@ def create_fixtures(directory):
     claims_demo(directory / 'accessibility-claims')
     coverage_demo(directory / 'coverage')
     case_mix_demo(directory / 'case-mix')
+    case_mix_support_demo(directory / 'case-mix-support')
+    interim_access_demo(directory / 'interim-access')
     create_workbook(directory / 'workbook')
     inspect_demo(directory / 'inspect')
     promptfoo_demo(directory / 'promptfoo')

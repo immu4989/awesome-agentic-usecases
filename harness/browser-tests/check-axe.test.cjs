@@ -8,6 +8,42 @@ const { VERSION, CATEGORIES, summarize, readFixture, casesFor } = require('./che
 const { REPORTS } = require('./check-reports.cjs');
 const { KIT_WORKFLOW_REPORTS, parseInvocation } = require('./report-profiles.cjs');
 
+const SUPPORT_ACCESS_REPORTS = [
+  ...['small', 'large', 'fixed-benchmark', 'stopped-early'].map(name => `case-mix-support/${name}/review.html`),
+  ...['eight-of-forty', 'unobserved', 'handoff', 'late-fulfilment', 'missing-census', 'contradiction', 'intake-mismatch']
+    .map(name => `interim-access/${name}/review.html`),
+];
+
+test('default keyboard and axe inventory includes all eleven support/access contrasts exactly once', () => {
+  assert.deepEqual(REPORTS.filter(name => /^(case-mix-support|interim-access)\//.test(name)), SUPPORT_ACCESS_REPORTS);
+  assert.equal(new Set(REPORTS).size, REPORTS.length);
+  assert.equal(SUPPORT_ACCESS_REPORTS.flatMap(name => casesFor(name, Buffer.from('<main>Fixed report</main>'))).length, 22);
+});
+
+for (const script of ['check-reports.cjs', 'check-axe.cjs']) {
+  for (const omitted of ['case-mix-support/stopped-early/review.html', 'interim-access/intake-mismatch/review.html']) {
+    test(`${script} refuses an incomplete default inventory missing ${omitted}`, () => {
+      const root = fs.mkdtempSync(path.join(os.tmpdir(), 'aau-support-access-inventory-'));
+      try {
+        for (const relative of REPORTS.filter(name => name !== omitted)) {
+          const filename = path.join(root, relative);
+          fs.mkdirSync(path.dirname(filename), { recursive: true });
+          fs.writeFileSync(filename, '<main>Trusted placeholder; never opened.</main>');
+        }
+        fs.mkdirSync(path.dirname(path.join(root, omitted)), { recursive: true });
+        const output = path.join(root, 'new-output');
+        const run = spawnSync(process.execPath, [path.join(__dirname, script), root, output],
+          { encoding: 'utf8', timeout: 10000 });
+        assert.equal(run.error, undefined);
+        assert.notEqual(run.status, 0);
+        assert.match(run.stderr, /ENOENT/);
+        assert.ok(run.stderr.includes(omitted));
+        assert.equal(fs.existsSync(output), false);
+      } finally { fs.rmSync(root, { recursive: true }); }
+    });
+  }
+}
+
 test('the optional kit profile selects exactly six fixed paths without changing the default inventory', () => {
   assert.equal(parseInvocation(['root'], REPORTS).reports, REPORTS);
   assert.deepEqual(parseInvocation(['root', 'new-output'], REPORTS),
