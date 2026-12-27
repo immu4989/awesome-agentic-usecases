@@ -24,8 +24,10 @@ def _require(condition):
 
 
 def _write(path, value):
+    raw = (json.dumps(value, indent=2, sort_keys=True, allow_nan=False) + '\n').encode('utf-8')
     with path.open('xb') as stream:
-        stream.write((json.dumps(value, indent=2, sort_keys=True, allow_nan=False) + '\n').encode('utf-8'))
+        stream.write(raw)
+    return raw
 
 
 def _cli():
@@ -95,7 +97,9 @@ def run(directory):
                  and first['ordinal'] == 1 and first['baseline']['exact'] is True
                  and first['candidate']['exact'] is (not bool(expected_exit))
                  and first['assessed_exact_transition'] == ('loss' if expected_exit else 'unchanged_exact'))
-    _write(directory / 'controls.json', controls)
+    controls_raw = _write(directory / 'controls.json', controls)
+    print('controls_sha256: ' + sha256(controls_raw).hexdigest())
+    print('Retain this digest separately from controls.json and the learning packets before sharing.')
     print('Synthetic routing: candidate 1/4 to 3/4 retains case 1 loss (withheld); repaired 1/4 to 4/4 retains case 1 (constraints met).')
     print('Self-computed learning controls only; not independent approval or production evidence.')
     print('Open:', directory / 'candidate-review/review.html')

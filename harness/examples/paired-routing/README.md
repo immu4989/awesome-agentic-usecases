@@ -57,6 +57,29 @@ is not independent evidence of its origin.** For real work, retain reviewed cont
 separately and follow the [receiver’s guide](../../../docs/BYO_REVIEW.md).
 Do not substitute real applicant records into this exercise.
 
+## Hand the exercise to a second reviewer
+
+1. Save the printed `controls_sha256:` value separately **before** transferring the
+   files. It identifies this particular exercise, not the publisher.
+2. Copy just `controls.json`, `candidate-review/` and `repaired-review/` into
+   a folder called `handoff`. Keep all bytes unchanged. The checker ignores other
+   top-level files; it makes no assertion about their contents.
+3. From a separate trusted checkout of the same revision, replace `RETAINED_SHA256`
+   with the 64-character value you saved. Use the trusted checker, not a script from
+   the delivery:
+
+```bash
+python -I -B harness/examples/paired-routing/replay.py handoff --controls-sha256 RETAINED_SHA256
+```
+
+The [checker](replay.py) replays both packets without calling the adapter. It checks
+the original suite, the shared baseline, both thresholds and all four case outcomes.
+Exit **0** prints one JSON receipt with the controls hash, `candidate_exit: 1`,
+`repaired_exit: 0` and `approval: "not_assessed"`. This verifies that the two
+**different** results were preserved. A changed file, wrong hash, or reversed
+comparison roles returns **2** with no receipt. Do not replace a mismatched control
+with a new one computed from the delivery.
+
 ## What the example does not tell you
 
 Routing to a person does not show that anyone answered, that the help was equivalent,

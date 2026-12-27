@@ -2,10 +2,12 @@
 
 from copy import deepcopy
 from hashlib import sha256
+import importlib.util
 import json
 import os
 from pathlib import Path
 import shutil
+import socket
 import subprocess
 import sys
 
@@ -40,6 +42,7 @@ def executed(tmp_path_factory):
     assert result.returncode == 0, (result.stdout, result.stderr)
     assert output.is_dir()
     controls = json.loads((output / 'controls.json').read_bytes())
+    assert 'controls_sha256: ' + sha256((output / 'controls.json').read_bytes()).hexdigest() in result.stdout.splitlines()
     return workspace, output, controls
 
 
@@ -127,3 +130,74 @@ def test_unknown_or_absent_features_never_default_to_a_web_link(tmp_path, field)
         result = execute([EXAMPLE / 'adapter.py', 'repaired'], tmp_path, payload=payload)
         assert result.returncode == 2 and not result.stdout
         assert 'synthetic-unknown' not in result.stderr
+
+
+@pytest.fixture
+def transferred(executed, tmp_path):
+    _, source, _ = executed
+    handoff = tmp_path / 'handoff'
+    handoff.mkdir()
+    shutil.copyfile(source / 'controls.json', handoff / 'controls.json')
+    for role in ('candidate', 'repaired'):
+        shutil.copytree(source / (role + '-review'), handoff / (role + '-review'))
+    assert {path.name for path in handoff.iterdir()} == {'controls.json', 'candidate-review', 'repaired-review'}
+    return handoff
+
+
+def test_transfer_only_replay_is_passive_and_retains_adverse_candidate(transferred, tmp_path):
+    pin = sha256((transferred / 'controls.json').read_bytes()).hexdigest()
+    before = inventory(tmp_path)
+    result = execute([EXAMPLE / 'replay.py', transferred, '--controls-sha256', pin], tmp_path)
+    assert result.returncode == 0, (result.stdout, result.stderr)
+    receipt = json.loads(result.stdout)
+    assert receipt['controls_sha256'] == pin and receipt['schema'] == 'aau-routing-exercise-replay/1.0'
+    assert {key: receipt[key] for key in ('synthetic', 'candidate_exit', 'repaired_exit', 'cases',
+                                        'adapter_calls', 'approval')} == {
+        'synthetic': True, 'candidate_exit': 1, 'repaired_exit': 0, 'cases': 4,
+        'adapter_calls': 0, 'approval': 'not_assessed'}
+    assert str(tmp_path) not in result.stdout and str(EXAMPLE) not in result.stdout
+    assert inventory(tmp_path) == before, 'passive receiving created or changed files'
+
+
+@pytest.mark.parametrize('defect', ['wrong-digest', 'changed-pack', 'freshly-pinned-role-inversion'])
+def test_transfer_rejects_tamper_and_semantic_role_inversion_without_receipt(transferred, tmp_path, defect):
+    controls_path = transferred / 'controls.json'
+    pin = sha256(controls_path.read_bytes()).hexdigest()
+    if defect == 'wrong-digest':
+        pin = '0' * 64
+    elif defect == 'changed-pack':
+        source = transferred / 'candidate-review/candidate.json'
+        source.write_bytes(source.read_bytes() + b' ')
+    else:
+        candidate, repaired = transferred / 'candidate-review', transferred / 'repaired-review'
+        candidate.rename(transferred / 'swapping')
+        repaired.rename(candidate)
+        (transferred / 'swapping').rename(repaired)
+        controls = json.loads(controls_path.read_bytes())
+        controls_path.write_text(json.dumps({'candidate': controls['repaired'], 'repaired': controls['candidate']}),
+                                 encoding='utf-8')
+        pin = sha256(controls_path.read_bytes()).hexdigest()
+        # Both packs still replay under their newly assigned pins: the failure
+        # must be their inverted meaning, not an inconsistent byte manifest.
+        for role in ('candidate', 'repaired'):
+            assert verify_pack(transferred / (role + '-review'),
+                               **json.loads(controls_path.read_bytes())[role])['exit_code'] == int(role == 'repaired')
+    before = inventory(tmp_path)
+    result = execute([EXAMPLE / 'replay.py', transferred, '--controls-sha256', pin], tmp_path)
+    assert result.returncode == 2, (result.stdout, result.stderr)
+    assert not result.stdout.strip(), 'refusal emitted an apparent replay receipt'
+    assert inventory(tmp_path) == before, 'refused receiving wrote or changed files'
+
+
+def test_replay_needs_neither_adapter_nor_network(transferred, monkeypatch):
+    def unexpected(*args, **kwargs):
+        raise AssertionError('passive replay requested an external operation')
+
+    monkeypatch.setattr(subprocess, 'Popen', unexpected)
+    monkeypatch.setattr(socket.socket, 'connect', unexpected)
+    monkeypatch.setattr(socket, 'create_connection', unexpected)
+    spec = importlib.util.spec_from_file_location('trusted_routing_replay', EXAMPLE / 'replay.py')
+    replay = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(replay)
+    pin = sha256((transferred / 'controls.json').read_bytes()).hexdigest()
+    assert replay.replay(transferred, pin)['adapter_calls'] == 0
