@@ -148,6 +148,11 @@ python -m venv .venv
 
 ## Fork it with disabled users and content teams
 
+While the fix is pending, [check alternative access](../../harness/README.md#check-interim-access-while-a-defect-is-open).
+Run `aau interim-access demo --out interim-example` with the current repository harness.
+In the first example the team fulfilled every recorded request, yet the alternative routes
+covered only eight of forty required hours. Compare `unobserved` before calling a missing log an outage.
+
 1. Define the affected user journey before choosing scanners.
 2. Map every defect type to a reproducible manual or measured verification method.
 3. Keep planned, coded, deployed, retested, and verified as separate states.

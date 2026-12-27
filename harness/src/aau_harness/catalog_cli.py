@@ -322,6 +322,8 @@ def build_parser() -> argparse.ArgumentParser:
                    help="review saved SCRT test records without adopting summary conformance labels")
     sub.add_parser("scrt-retest", add_help=False,
                    help="reconcile mapped SCRT retests and preserve omissions, changes, and regressions")
+    sub.add_parser("interim-access", add_help=False,
+                   help="compare required service hours and response targets with recorded alternative access")
     sub.add_parser("openacr-review", add_help=False,
                    help="review native OpenACR YAML claims with an independently pinned catalog (optional extra)")
     sub.add_parser("garak-review", add_help=False,
@@ -595,6 +597,9 @@ def main(argv: list[str] | None = None) -> int:
     if raw_args and raw_args[0] == "scrt-retest":
         from .scrt_retest import main as retest_main
         return retest_main(raw_args[1:])
+    if raw_args and raw_args[0] == "interim-access":
+        from .interim_access import main as access_main
+        return access_main(raw_args[1:])
     if raw_args and raw_args[0] == "openacr-review":
         from .openacr_review import main as openacr_main
         return openacr_main(raw_args[1:])

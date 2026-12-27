@@ -890,6 +890,78 @@ No browser, scanner, supplied code or network is run. Complete originals are ret
 Keep them private unless disclosure is cleared; the compact comparison does not anonymize them.
 Capture is bounded, not atomic; retain stable inputs and the matching trusted harness for replay.
 
+## Check interim access while a defect is open
+
+Suppose an application form is inaccessible. The help desk fulfilled its only recorded
+request on time. **Could someone have used an alternative route throughout the required
+window?** That is a different question from whether a defect was fixed or a request was closed.
+
+```bash
+aau interim-access demo --out interim-example
+# Or: aau workflows demo interim-access --out interim-workspace
+# Read interim-example/README.txt and open eight-of-forty/review.html offline.
+```
+
+The seven synthetic examples hold the task, routes, clock and targets constant:
+
+| Folder | What a reviewer should notice |
+|---|---|
+| `eight-of-forty` | A six-hour and a four-hour record overlap for two hours. They cover **8**, not 10, of 40 required hours. Both routes are recorded down for 32. |
+| `unobserved` | Same request, same eight covered hours. Another route lacks 32 hours of evidence. This is **not** a recorded 32-hour outage. |
+| `handoff` | The desk takes over when the phone closes. All 40 hours have recorded coverage. The only exit-0 example. |
+| `late-fulfilment` | A fast acknowledgement does not erase a missed fulfilment target. |
+| `missing-census` | No request rows and no expected list. Zero requests cannot be inferred. |
+| `contradiction` | The desk is reported both available and unavailable for two hours. Neither report wins. |
+| `intake-mismatch` | Full recorded service coverage, but the request names a route recorded down at intake. Investigate the discrepancy. |
+
+### Review an authorized export
+
+Use separate, independently retained SHA-256 values for the approved task plan and the later
+record export. Choose new output paths and a trusted local build. Start with the exact JSON
+shapes in `handoff/plan.json` and `handoff/records.json`. Use opaque local IDs, not names,
+case narratives, diagnoses or contact details. The pack preserves original bytes; it is
+**not redacted**. No service is contacted, scheduled or changed.
+
+```bash
+aau interim-access create access-plan.json access-records.json \
+  --plan-sha256 "$ACCESS_PLAN_SHA256" --records-sha256 "$RECORDS_SHA256" --out access-review
+aau interim-access verify access-review \
+  --plan-sha256 "$ACCESS_PLAN_SHA256" --records-sha256 "$RECORDS_SHA256"
+```
+
+- **Plan.** Define one task per function and test condition. Declare its required intervals,
+  approved alternatives and separate acknowledgement and fulfilment targets. Times are integer
+  seconds relative to one shared `origin`; `cutoff_s` ends observation. Resolve time zones,
+  holidays and required schedules before export. No calendar or business-hour rules are inferred.
+  Use ordered, non-overlapping intervals with inclusive starts and exclusive ends.
+- **Availability.** Supply intervals for a specific task and route. Same-state overlaps count
+  once. A confirmed alternative can cover a task even when another route is down. A gap requires
+  every approved route to be recorded unavailable. Unknown, absent and conflicting route evidence
+  stays visible even if a different route covers the task. Do not stretch a successful spot check
+  into continuous coverage. Task-seconds can overlap across tasks; they are not people or wait times.
+- **Requests.** Reconcile the per-task `request_census` with the actual rows. Missing or null
+  lists are unverified; `[]` explicitly declares zero but cannot authenticate completeness.
+  `route_id` means intake route. During required periods both response clocks start at
+  `requested_s`. An event exactly at its target is on time. A missing event is pending through
+  the deadline and overdue afterward. Requests outside required periods stay visible without
+  an invented target. Acknowledgement does not establish fulfilment or vice versa.
+- **Limits.** At most 20 tasks, 5 routes per task, 100 required intervals, 1,000 availability
+  rows and 500 request records, over at most 31,536,000 seconds. Use unique pseudonymous IDs
+  beginning with an ASCII letter or digit, followed by letters, digits, hyphens or underscores
+  (80 characters total). Each file is bounded to 2 MB.
+
+Exit **0** means no recorded flags, **1** means review findings or unresolved evidence, and
+**2** rejects inputs, controls or replay. Keep `plan.json`, `records.json`, `report.json`,
+`review.html` and `manifest.json` together. Verification recomputes the review from both inputs.
+
+[GSA’s alternative-means planning guidance](https://www.section508.gov/manage/remediation-alternative-means-planning/)
+distinguishes continued access from correcting defects and discusses tracking requests against
+response targets. [GSA’s defect-management guide](https://www.section508.gov/test/track-escalate-resolve-section-508-defects/)
+addresses documenting workarounds and assigning responsibility. The time model, examples and
+thresholds here are project choices. A reviewer must still assess whether a route is usable,
+equivalent, sufficiently staffed and appropriate for the people affected. This tool cannot
+validate those facts, legal compliance, an accessibility exception or permission to operate.
+
 ## Review automated and manual accessibility evidence together
 
 `aau accessibility-review` retains native axe-core **4.14.1** JSON, a separate manual-result

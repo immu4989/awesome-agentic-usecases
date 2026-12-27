@@ -376,6 +376,29 @@ def smoke(wheel: Path, *, workbook_archive=None, workbook_sha256=None) -> None:
         with (packet / 'before/source.json').open('ab') as stream:
             stream.write(b' ')
         run([cli, 'scrt-retest', 'verify', packet, '--plan-sha256', pin], expected=2)
+        run([cli, 'workflows', 'demo', 'interim-access', '--out', 'access-learning'])
+        access = root / 'access-learning/example'
+        for name in ('eight-of-forty', 'unobserved', 'handoff', 'late-fulfilment',
+                     'missing-census', 'contradiction', 'intake-mismatch'):
+            sample = access / name
+            pins = ['--plan-sha256', hashlib.sha256((sample / 'plan.json').read_bytes()).hexdigest(),
+                    '--records-sha256', hashlib.sha256((sample / 'records.json').read_bytes()).hexdigest()]
+            run([cli, 'interim-access', 'verify', sample, *pins], expected=int(name != 'handoff'))
+            access_review = json.loads((sample / 'report.json').read_bytes())
+            totals = access_review['counts']
+            if (totals['required_task_seconds'] != 40 * 3600 or access_review['equivalent_access'] != 'not_assessed'
+                    or totals['gap_task_seconds'] != (32 * 3600 if name == 'eight-of-forty' else 0)
+                    or totals['unknown_task_seconds'] != (32 * 3600 if name == 'unobserved' else 0)):
+                raise RuntimeError('installed access review conflated downtime, missing evidence or equivalence')
+            if name == 'intake-mismatch':
+                copied = root / 'retained-access-review'
+                run([cli, 'interim-access', 'create', sample / 'plan.json', sample / 'records.json',
+                     *pins, '--out', copied], expected=1)
+                run([cli, 'interim-access', 'verify', copied, *pins], expected=1)
+                run([cli, 'interim-access', 'verify', copied, *pins[:-1], '0' * 64], expected=2)
+                if (totals['covered_task_seconds'] != 40 * 3600
+                        or access_review['requests'][0]['intake_availability'] != 'unavailable'):
+                    raise RuntimeError('installed review lost a contradictory intake with full task coverage')
         run([cli, 'workflows', 'demo', 'exposure-review', '--out', 'exposure-learning'])
         exposure_counts = ('exact_overlap', 'family_overlap', 'calibration_overlap', 'unknown_families', 'missing_history')
         for name, flag in (('separated', None), ('renamed-copy', 'exact_overlap'),

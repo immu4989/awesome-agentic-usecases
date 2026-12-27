@@ -188,6 +188,13 @@ ENTRIES = (
            ['aau', 'scrt-review', 'demo'], 'Inspect positive-summary failures, not-tested results, missing tests and legitimate multiple issues.',
            'Reported outcomes and conformance labels are assertions, not authenticated testing, qualification or official conformance.',
            'harness/README.md#review-existing-scrt-reports-without-re-entering-test-results'),
+    _entry('interim-access', 'While a defect is open, when is an alternative way to use the service missing?',
+           'accessibility continuity availability accommodation requests alternative access interim workaround',
+           'A required task and route plan, availability intervals, request census and recorded response times.',
+           'Retain the reviewed plan and observations hashes separately. Document clock origin and required periods.',
+           ['aau', 'interim-access', 'demo'], 'Compare 32 missing hours with a recorded outage and a covered handoff.',
+           'Recorded coverage does not establish equivalent access, a legal deadline or a resolved defect.',
+           'harness/README.md#check-interim-access-while-a-defect-is-open'),
     _entry('scrt-retest', 'Did every earlier accessibility defect get its own comparable retest?', 'scrt retest accessibility tracking defects regression',
            'Two complete SCRT review packets and a separate one-to-one mapping of original Criteria rows.',
            'Pin both native plans and both original exports in the independent retest plan. Retain its exact byte pin.',
@@ -273,6 +280,8 @@ def _run_demo(identity, directory):
         from .scrt_demo import create_demo
     elif identity == 'scrt-retest':
         from .scrt_retest_demo import create_demo
+    elif identity == 'interim-access':
+        from .interim_access_demo import create_demo
     elif identity == 'exposure-review':
         from .exposure_demo import create_demo
     elif identity == 'grader-exposure':
