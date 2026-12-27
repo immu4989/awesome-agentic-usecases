@@ -4,6 +4,22 @@ This suite checks specific browser behavior in synthetic evidence reports. It is
 WCAG or Section 508 conformance assessment, an Accessibility Conformance Report, certification,
 screen-reader test, or evidence that users with disabilities have evaluated the workflow.
 
+## Service-access exercise
+
+With the pinned browser tools installed as below, run from the repository root:
+
+```bash
+python -I -B docs/build_interim_access_lab.py --check
+node harness/browser-tests/check-interim-lab.cjs docs/interim-access-lab.html
+```
+
+This separate test enables the fixed local lesson's JavaScript. It checks 24 combinations at
+two widths, keyboard interaction, stale answers, wrong predictions, reset, selected automated
+accessibility rules and print generation. Only a separate download context accepts the four
+expected synthetic downloads; their names and bytes must match the displayed replay controls.
+The lesson makes no service calls. To change it, edit `docs/templates/interim-access.html.in`
+or the builder, regenerate without `--check`, and commit the rendered page too.
+
 ## Reproduce
 
 From a trusted current checkout, with approved Python tooling and Node.js 20+:

@@ -896,6 +896,12 @@ Suppose an application form is inaccessible. The help desk fulfilled its only re
 request on time. **Could someone have used an alternative route throughout the required
 window?** That is a different question from whether a defect was fixed or a request was closed.
 
+[Try the service-access exercise](https://immu4989.github.io/awesome-agentic-usecases/interim-access-lab.html)
+or open [the single-file lesson](../docs/interim-access-lab.html) from a checkout in a browser.
+Predict coverage, then open **Reproduce this example offline** to save both synthetic inputs
+and run the matching command in a new directory. The browser selects one of 24 precomputed
+reviews. The displayed hashes identify example bytes; they are not independent receiving controls.
+
 ```bash
 aau interim-access demo --out interim-example
 # Or: aau workflows demo interim-access --out interim-workspace

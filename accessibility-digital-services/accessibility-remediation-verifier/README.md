@@ -148,7 +148,12 @@ python -m venv .venv
 
 ## Fork it with disabled users and content teams
 
-While the fix is pending, [check alternative access](../../harness/README.md#check-interim-access-while-a-defect-is-open).
+**What happens to applicants while they wait for the fix?**
+[Try the 40-hour service exercise](https://immu4989.github.io/awesome-agentic-usecases/interim-access-lab.html).
+Keep the request on time. Switch the desk from “Closed” to “No log” and predict how many
+hours you can call an outage. This tests how you interpret records, not the usability of the service.
+
+To [check alternative access](../../harness/README.md#check-interim-access-while-a-defect-is-open) offline:
 Run `aau interim-access demo --out interim-example` with the current repository harness.
 In the first example the team fulfilled every recorded request, yet the alternative routes
 covered only eight of forty required hours. Compare `unobserved` before calling a missing log an outage.

@@ -28,8 +28,10 @@ jobs:
         with:
           ref: ${{ github.sha }}
           persist-credentials: false
-      - name: Reject a stale release catalog before upload
-        run: python3 -I -B docs/check_release_gate.py
+      - name: Reject a stale release catalog or service-access exercise before upload
+        run: |
+          python3 -I -B docs/check_release_gate.py
+          python3 -I -B docs/build_interim_access_lab.py --check
       - name: Build and verify the fixed synthetic evaluator workbook
         # GITHUB_SHA is supplied by the runner and identifies this exact checkout.
         run: python3 -I -B docs/build_evaluator_workbook.py

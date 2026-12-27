@@ -46,7 +46,14 @@ cannot establish the other conditions or replace that assessment.
 
 ### Read or transfer the evaluator workbook
 
-For a single guided first session, [read all 18 synthetic examples without installing software](https://immu4989.github.io/awesome-agentic-usecases/evaluator-workbook/).
+**Five-minute exercise for a service team:** [Was the service really available?](https://immu4989.github.io/awesome-agentic-usecases/interim-access-lab.html)
+Leave the request on time, but change the desk from “Closed” to “No log.” Predict what you can
+say about the remaining 32 hours. Then choose “Open” and delay the response. Which finding
+changes? All 24 combinations use synthetic records. For a disconnected session, download
+[the single HTML file](docs/interim-access-lab.html) with GitHub’s **Download raw file**
+button and open it in a browser with JavaScript enabled. No upload or installation is needed.
+
+For a guided workbook session, [read all 18 synthetic examples without installing software](https://immu4989.github.io/awesome-agentic-usecases/evaluator-workbook/).
 For restricted networks, review the download and its matching source revision before transfer.
 With a trusted build of that revision, run `aau workflows verify-workbook-archive evaluator-start.zip`
 before extraction. A match is exact reproduction of synthetic material, not publisher authentication.
