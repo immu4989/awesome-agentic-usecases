@@ -31,7 +31,13 @@ keyid. The public-key hint is not treated as trusted key identity.
 
 ## Prepare and replay
 
-From the repository root (only preparation downloads public release bytes):
+Only preparation downloads public release bytes. If the server returns HTTP 502, 503 or
+504 before transfer, preparation retries the same URL at most twice (2 and 5 seconds,
+respecting longer numeric `Retry-After` values up to 30 seconds). Longer or unrecognized
+instructions stop the download. Transfer errors, size mismatches and checksum mismatches
+never retry. Discard incomplete preparation directories; start again with a new one.
+
+From the repository root:
 
 ```sh
 artifact_work=$(mktemp -d)

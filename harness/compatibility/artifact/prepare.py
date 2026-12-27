@@ -5,6 +5,8 @@ import hashlib
 import json
 from pathlib import Path
 import sys
+import time
+import urllib.error
 import urllib.request
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / 'src'))
@@ -16,9 +18,28 @@ LICENSE_URL = f'https://raw.githubusercontent.com/sigstore/cosign/{COMMIT}/LICEN
 RELEASE_URL = f'https://github.com/sigstore/cosign/releases/download/v{VERSION}/'
 
 
+def _open_release(url):
+    """Retry only transient HTTP responses before accepting any file bytes."""
+    for backoff in (2, 5, None):
+        try:
+            return urllib.request.urlopen(url, timeout=60)
+        except urllib.error.HTTPError as error:
+            error.close()
+            if backoff is None or error.code not in (502, 503, 504):
+                raise
+            hint = error.headers.get('Retry-After') if error.headers else None
+            if hint is not None:
+                # Never retry ahead of a server instruction we cannot honor.
+                if not hint.isascii() or not hint.isdecimal() or len(hint) > 2 or int(hint) > 30:
+                    raise
+                backoff = max(backoff, int(hint))
+            print(f'Cosign download returned HTTP {error.code}; retrying in {backoff}s.', file=sys.stderr)
+            time.sleep(backoff)
+
+
 def download(url, target, size, checksum):
     received, calculated = 0, hashlib.sha256()
-    with urllib.request.urlopen(url, timeout=60) as source, target.open('xb') as destination:
+    with _open_release(url) as source, target.open('xb') as destination:
         while chunk := source.read(1024 * 1024):
             received += len(chunk)
             if received > size:
