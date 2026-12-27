@@ -350,6 +350,8 @@ def build_parser() -> argparse.ArgumentParser:
                    help="check every declared condition combination without counting repeats as new cases")
     sub.add_parser("case-mix", add_help=False,
                    help="compare raw and fixed-weight success rates without dropping missing conditions")
+    sub.add_parser("case-mix-support", add_help=False,
+                   help="check what a fixed sample can support beyond a recorded change in case mix")
     sub.add_parser("inspect-review", add_help=False,
                    help="verify original Inspect logs through a receiver-pinned policy and diagnostic handoff")
     sub.add_parser("grader-demo", add_help=False,
@@ -635,6 +637,9 @@ def main(argv: list[str] | None = None) -> int:
     if raw_args and raw_args[0] == "case-mix":
         from .case_mix import main as case_mix_main
         return case_mix_main(raw_args[1:])
+    if raw_args and raw_args[0] == "case-mix-support":
+        from .case_mix_support import main as support_main
+        return support_main(raw_args[1:])
     if raw_args and raw_args[0] == "inspect-review":
         from .eval_inspect_review import main as inspect_review_main
         return inspect_review_main(raw_args[1:])

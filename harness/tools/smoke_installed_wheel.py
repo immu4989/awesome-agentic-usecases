@@ -868,6 +868,31 @@ def smoke(wheel: Path, *, workbook_archive=None, workbook_sha256=None) -> None:
         with (root / 'case-mix-copy/candidate/evaluation.json').open('ab') as stream:
             stream.write(b' ')
         run([cli, 'case-mix', 'verify', 'case-mix-copy', '--request-sha256', pin], expected=2)
+        support = root / 'sample-support-demo'
+        run([cli, 'case-mix-support', 'demo', '--out', support])
+        run([cli, 'case-mix-support', 'demo', '--out', support], expected=2)
+        for variant, status in (('small', 'inconclusive'), ('large', 'conditional_increase'),
+                                ('fixed-benchmark', 'inference_withheld'), ('stopped-early', 'inference_withheld')):
+            review = support / variant
+            design_pin = hashlib.sha256((review / 'plan.json').read_bytes()).hexdigest()
+            comparison_pin = hashlib.sha256((review / 'case-mix/request.json').read_bytes()).hexdigest()
+            controls = ['--plan-sha256', design_pin, '--request-sha256', comparison_pin]
+            expected = int(variant != 'large')
+            run([cli, 'case-mix-support', 'verify', review, *controls], expected=expected)
+            result = json.loads((review / 'report.json').read_bytes())
+            if (result['status'] != status or result['native_exit_code'] != 0 or result['exit_code'] != expected
+                    or (result['fixed_mix']['delta'] is None) != (status == 'inference_withheld')):
+                raise RuntimeError('installed sample-support review lost uncertainty or native diagnostic')
+            if variant == 'large':
+                rebuilt = root / 'sample-support-copy'
+                run([cli, 'case-mix-support', 'create', review / 'plan.json', review / 'case-mix',
+                     *controls, '--out', rebuilt])
+                run([cli, 'case-mix-support', 'verify', rebuilt, *controls])
+                run([cli, 'case-mix-support', 'verify', rebuilt, *controls[:-1], '0' * 64], expected=2)
+                run([cli, 'case-mix-support', 'verify', rebuilt, '--plan-sha256', '0' * 64,
+                     '--request-sha256', comparison_pin], expected=2)
+                if (rebuilt / 'manifest.json').read_bytes() != (review / 'manifest.json').read_bytes():
+                    raise RuntimeError('installed sample-support replay is not reproducible')
         run([cli, "inspect-eval", "demo", "--out", "inspect-demo"])
         run([cli, "inspect-eval", "demo", "--out", "inspect-demo"], expected=2)
         run([cli, "inspect-review", "demo", "--out", "inspect-review-demo"])

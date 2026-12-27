@@ -4652,6 +4652,87 @@ independence, fairness, causal improvement, population effects or deployment rea
 why these cells and weights matter, investigate selection/missingness, and protect sensitive
 inventories and original evidence; packets are not sanitized for sharing.
 
+### Check whether the sample supports a fixed-mix change
+
+“Success rose from 50% to 80% in both channels.” Before relying on that statement, ask
+**how many distinct cases, how were they chosen, and did the study finish as planned?**
+The same recorded gain can mean very different things. Try an offline, fully synthetic example:
+
+```bash
+aau case-mix-support demo --out sample-support
+# Open sample-support/small/review.html, then large/review.html.
+# README.txt includes the exact verification commands and expected exits for all four folders.
+```
+
+| Example | Recorded successes in each channel | What the example supports | Exit |
+|---|---|---|---:|
+| `small` | 5/10 → 8/10 | Interval includes zero. The direction is inconclusive, not equivalent. | 1 |
+| `large` | 100/200 → 160/200 | Positive fixed-weight difference **if** the declared sampling assumptions hold. | 0 |
+| `fixed-benchmark` | Same evidence as `large` | Descriptive results only; no population inference. | 1 |
+| `stopped-early` | Same evidence as `small`, but 200 planned per channel | Horizon not met; aggregate inference withheld. | 1 |
+
+These are separate illustrations, not permission to keep sampling until the interval excludes zero.
+All scores are constructed. Each scenario has two repeats but counts **once**. No agency,
+product or service was tested. With a fixed benchmark, use the descriptive results.
+
+**Before sampling**, separately review and retain the exact bytes and SHA-256 of a support plan.
+It freezes the [coverage plan](#find-untested-conditions-before-trusting-averages), target weights,
+per-arm sample sizes, sampling basis and family error probability. For example, replace the
+placeholder and document a defensible sampling frame, method and planned stopping rule:
+
+```json
+{
+  "plan_version": "aau-case-mix-support-plan/1.0",
+  "coverage_plan_sha256": "<independently approved SHA-256 of the coverage plan bytes>",
+  "sampling_design": "declared_iid_fixed_horizon",
+  "sampling_basis": "Replace with the actual frame, selection procedure and fixed horizon.",
+  "family_error_probability": "0.05",
+  "sample_sizes": [
+    {"coordinates": {"channel": "self-service"}, "weight": 1, "baseline": 200, "candidate": 200},
+    {"coordinates": {"channel": "assisted"}, "weight": 1, "baseline": 200, "candidate": 200}
+  ]
+}
+```
+
+Use `fixed_benchmark` when the cases are a fixed suite. Use `declared_iid_fixed_horizon` only
+for independent, identically distributed scenario bundles within each arm and condition under
+stable scoring. Require one row per condition, with positive integer sample sizes (up to 500
+cases total per arm), positive integer weights matching the later comparison, and a decimal
+string for the family error probability (greater than zero, at most 0.5, up to six decimal places).
+
+**After recording**, separately retain the SHA-256 of the case-mix request that binds the
+actual evaluations and inventories. Do not adopt either expected hash from an untrusted delivery.
+The sampling plan does not depend on later results. Neither hash proves when choices were made.
+Document the candidate pair, configuration and scoring criteria before observing outcomes too:
+the later native evidence binds those fingerprints, not the sampling plan. Selecting a favorable
+pair or scoring rule after looking at results invalidates this interpretation.
+
+```bash
+aau case-mix-support create support-plan.json case-mix-packet \
+  --plan-sha256 "$DESIGN_SHA256" --request-sha256 "$COMPARISON_SHA256" --out support-review
+aau case-mix-support verify support-review \
+  --plan-sha256 "$DESIGN_SHA256" --request-sha256 "$COMPARISON_SHA256"
+```
+
+Each replay recomputes the native comparison, including both coverage packets. Mismatched
+plans or weights, invalid evidence or modified outputs reject the review (2). A missing,
+under-covered, incompletely measured or potentially misclassified cell, or a horizon mismatch,
+withholds aggregate inference (1). Its weight and error allocation do not move to other cells.
+The original descriptive estimates remain available in `case-mix/review.html`. A native regression
+still returns 1 even if the aggregate interval is positive. Only an unflagged native comparison
+**and** a strictly positive conditional difference return 0. This is not approval or a vendor ranking.
+
+**Method.** For K declared cells, construct two-sided
+[exact binomial intervals](https://www.itl.nist.gov/div898/handbook/prc/section2/prc241.htm)
+for both arms using α/(4K) per tail. The [Bonferroni inequality](https://www.itl.nist.gov/div898/handbook/prc/section4/prc473.htm)
+protects all 2K intervals together under the stated models. Apply the same fixed weights to
+their endpoints; subtract the baseline upper endpoint from the candidate lower endpoint for
+the lower difference, and vice versa for the upper difference. This conservative construction
+does not assume independence **between** intervals. Exact fractions in `report.json` govern
+the direction; HTML rounds for display. Do not apply it to clustered or adaptively selected
+cases, repeated looks or post-hoc weights. It cannot establish representativeness, causality
+or public benefit. Restrict access: the packet retains original records and identifiers.
+
 ### Compare grader changes without mistaking abstention for correction
 
 `aau grader-compare` answers a different question from a single grader audit: **which judgments
