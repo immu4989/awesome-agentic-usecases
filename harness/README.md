@@ -899,7 +899,8 @@ window?** That is a different question from whether a defect was fixed or a requ
 ```bash
 aau interim-access demo --out interim-example
 # Or: aau workflows demo interim-access --out interim-workspace
-# Read interim-example/README.txt and open eight-of-forty/review.html offline.
+# Read interim-example/README.txt and open interim-example/eight-of-forty/review.html offline.
+# With the workflow command, replace interim-example/ with interim-workspace/example/.
 ```
 
 The seven synthetic examples hold the task, routes, clock and targets constant:
@@ -918,7 +919,8 @@ The seven synthetic examples hold the task, routes, clock and targets constant:
 
 Use separate, independently retained SHA-256 values for the approved task plan and the later
 record export. Choose new output paths and a trusted local build. Start with the exact JSON
-shapes in `handoff/plan.json` and `handoff/records.json`. Use opaque local IDs, not names,
+shapes in `interim-example/handoff/plan.json` and `interim-example/handoff/records.json`.
+Use opaque local IDs, not names,
 case narratives, diagnoses or contact details. The pack preserves original bytes; it is
 **not redacted**. No service is contacted, scheduled or changed.
 
@@ -3054,6 +3056,36 @@ explicit limitations; this feature does not implement or certify NIST de-identif
 It is a scorer-debugging aid, not evidence of authentic execution, real-world benefit, original
 context equivalence, or deployment readiness. Requires this checkout or a locally built wheel,
 not the published PyPI 1.6.0 package.
+
+### Import only the recording that passed preflight
+
+Use [checked import](../docs/CHECKED_IMPORT.md) when a separate preflight and conversion could
+accidentally select different files. It captures inputs once, checks the receiver’s original
+requirements and creates the normalized evaluation from those same bytes. It never trusts
+a supplied “ready” flag or executes supplied instructions.
+
+```bash
+aau checked-import demo --out checked-examples
+# JSON: independent plan and saved recording pins.
+aau checked-import create-json plan.json recording.json \
+  --plan-sha256 "$PLAN_SHA256" --recording-sha256 "$RECORDING_SHA256" --out checked-json
+aau checked-import verify checked-json --input-format json \
+  --plan-sha256 "$PLAN_SHA256" --recording-sha256 "$RECORDING_SHA256"
+# CSV: supply the intact eight-file preflight, including the original source and mapping.
+aau checked-import create-csv csv-readiness --plan-sha256 "$PLAN_SHA256" \
+  --mapping-sha256 "$MAPPING_SHA256" --source-sha256 "$CSV_SHA256" --out checked-csv
+aau checked-import verify checked-csv --input-format csv --plan-sha256 "$PLAN_SHA256" \
+  --mapping-sha256 "$MAPPING_SHA256" --source-sha256 "$CSV_SHA256"
+# After successful verification, keep downstream output outside the verified directory.
+aau audit-eval checked-csv/evaluation.json --out audit.json
+```
+
+Exit **0**: the evidence chain recomputes, including genuine low scores. Exit **1** on
+creation: valid input with gaps; no normalized handoff was written. Exit **2**: invalid
+input, controls, layout or replay. Retain `source/`, both reports, the evaluation, manifest
+and guide. They contain original unredacted evidence. Use independent pins, a trusted
+matching installation and stable inputs. Capture is not atomic across changing files;
+verification does not establish execution authenticity, score validity or acceptance.
 
 ### Import recorded scores from your existing evaluation system
 

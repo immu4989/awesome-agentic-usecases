@@ -44,6 +44,11 @@ Missing evidence and a low score call for different next steps.
 For a spreadsheet export, use [CSV preflight](docs/CSV_PREFLIGHT.md) directly. It retains
 the original file, including blank cells and the original line endings.
 
+Ready to normalize the recording? [Checked import](docs/CHECKED_IMPORT.md) repeats the
+preflight on the same captured bytes it imports. Try `aau checked-import demo --out checked`
+and compare `json-recorded-failure` with `json-omitted-input`: the zero survives into an
+auditable evaluation; the omitted attempts prevent an evaluation from being created.
+
 Already received an evaluation evidence folder and unsure how to verify it? Start with
 **[one-command pack intake](harness/README.md#received-an-evidence-folder-start-with-one-intake-command)**:
 

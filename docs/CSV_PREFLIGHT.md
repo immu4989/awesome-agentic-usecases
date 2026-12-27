@@ -104,8 +104,11 @@ Each source, control and output is bounded to 2 MB; the census allows 1–500 ca
 most 10,000 case/repeat slots, with 1–100 mapped metric columns. Expanded JSON and report
 limits can reject compact CSV inputs. HTML shows at most 100 incomplete/missing slots and
 states the full count; `preflight.json` retains the full ordered census. No normalized
-evaluation is exported. After resolving findings at the source, use your normal strict
-import process; never fill gaps with zeros or shrink the approved census to clear a check.
+evaluation is exported. After resolving findings at the source, use
+[`aau checked-import create-csv`](CHECKED_IMPORT.md#csv-retain-and-recheck-the-complete-source-mapping-chain)
+with the complete packet and the three independently retained pins. The standalone
+`csv-eval create` command does not enforce the receiver’s plan or pins. Never fill gaps
+with zeros or shrink the approved census to clear a check.
 
 Keep packets private under your authorized handling process. Original source data and
 mapping labels can contain sensitive information or spreadsheet formulas; this is not

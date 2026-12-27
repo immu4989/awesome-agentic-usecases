@@ -274,6 +274,8 @@ def build_parser() -> argparse.ArgumentParser:
                    help="convert explicitly mapped scored CSV rows into a verifiable source-retaining pack")
     sub.add_parser("csv-preflight", add_help=False,
                    help="retain original CSV rows and diagnose missing evidence before strict import")
+    sub.add_parser("checked-import", add_help=False,
+                   help="normalize only the JSON or CSV evidence that passed the independent preflight")
     sub.add_parser("inspect-eval", add_help=False,
                    help="convert Inspect JSON sample scores offline with an independently pinned mapping plan")
     sub.add_parser("promptfoo-eval", add_help=False,
@@ -537,6 +539,9 @@ def main(argv: list[str] | None = None) -> int:
         from .eval_csv_review import main as csv_review_main
 
         return csv_review_main(raw_args[1:])
+    if raw_args and raw_args[0] == "checked-import":
+        from .checked_import import main as checked_import_main
+        return checked_import_main(raw_args[1:])
     if raw_args and raw_args[0] == "csv-preflight":
         from .csv_preflight import main as csv_preflight_main
         return csv_preflight_main(raw_args[1:])

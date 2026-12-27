@@ -146,6 +146,13 @@ ENTRIES = (
            ['aau', 'garak-reproducer', 'demo'], 'Compare minimized diagnostics and their retained missingness/outcomes; inspect every exported file.',
            'Minimization is not anonymization or sharing approval; counts and equality patterns may remain sensitive.',
            'harness/README.md#reproduce-a-scan-review-failure-without-copying-original-payloads'),
+    _entry('checked-import', 'Will the audit use exactly the recording that passed preflight?',
+           'import normalization preflight recording json csv original evidence replay',
+           'An independent observation plan and recording, or the whole source-retaining CSV preflight directory.',
+           'Require the original format and independent plan plus recording or mapping and source pins.',
+           ['aau', 'checked-import', 'demo'], 'Compare retained zeros with omitted inputs that cannot produce a handoff.',
+           'The original bytes and normalized scores recompute; this does not validate performance or authority.',
+           'docs/CHECKED_IMPORT.md'),
     _entry('csv-preflight', 'Is the scored CSV missing attempts even if its declared rows look complete?',
            'csv spreadsheet export mapping import observations recording preflight gaps',
            'An independently prepared recording plan, an explicit CSV column mapping and original UTF-8 CSV bytes.',
@@ -317,6 +324,8 @@ def _run_demo(identity, directory):
         from .recording_preflight import create_demo
     elif identity == 'csv-preflight':
         from .csv_preflight import create_demo
+    elif identity == 'checked-import':
+        from .checked_import import create_demo
     elif identity == 'outcome-revision':
         from .outcome_revision_demo import create_demo
     else:

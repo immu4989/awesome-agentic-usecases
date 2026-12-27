@@ -1772,6 +1772,37 @@ write_json(responses, Path('service-responses.json'))
                 run([cli, 'csv-eval', 'create', sources[1], sources[2], '--out', converted])
                 if (converted / 'recording.json').read_bytes() != (sample / 'recording.json').read_bytes():
                     raise RuntimeError('CSV preflight and import disagree on the original recording')
+        run([cli, 'workflows', 'demo', 'checked-import', '--out', 'checked-guide'])
+        checked = root / 'checked-guide/example'
+        for kind in ('json', 'csv'):
+            for omitted in (False, True):
+                example = checked / (kind + ('-omitted-input' if omitted else '-recorded-failure'))
+                source = example if omitted else example / 'source'
+                members = ('plan.json', 'recording.json') if kind == 'json' else (
+                    'plan.json', 'mapping.json', 'source.csv')
+                # Demo-only controls. Real receiving pins must be independently retained.
+                pins = [arg for name in members for arg in (
+                    '--' + Path(name).stem + '-sha256', hashlib.sha256((source / name).read_bytes()).hexdigest())]
+                inputs = [source / name for name in members] if kind == 'json' else [source]
+                out = root / ('checked-' + example.name)
+                run([cli, 'checked-import', 'create-' + kind, *inputs, *pins, '--out', out], expected=int(omitted))
+                if omitted:
+                    if out.exists():
+                        raise RuntimeError('incomplete source produced a checked import')
+                    continue
+                verify = [cli, 'checked-import', 'verify', out, '--input-format', kind]
+                run([*verify, *pins])
+                run([*verify, *pins[:-1], '0' * 64], expected=2)
+                if (out / 'manifest.json').read_bytes() != (example / 'manifest.json').read_bytes():
+                    raise RuntimeError('installed importer did not reproduce the example')
+        json_eval = root / 'checked-json-recorded-failure/evaluation.json'
+        csv_eval = root / 'checked-csv-recorded-failure/evaluation.json'
+        result = json.loads(json_eval.read_bytes())
+        if (json_eval.read_bytes() != csv_eval.read_bytes()
+                or (result['n_scenarios'], result['n_repeats']) != (6, 2)
+                or sorted(row['metrics']['completion'] for row in result['results']) != [0] + [1] * 11):
+            raise RuntimeError('installed normalization lost the recorded failure or changed the census')
+        run([cli, 'audit-eval', csv_eval, '--out', 'checked-audit.json'])
         run([cli, "import-eval", candidate, "--out", "imported.json"])
         run([cli, "import-eval", candidate, "--verify", "imported.json"])
         # These tiny fixtures are created outside the checkout, not loaded from repository examples.

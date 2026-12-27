@@ -67,7 +67,10 @@ rows stay in the planned denominator. Summary output includes only fixed text an
 reports omit submitted labels and scores, but hashes and small counts remain potentially sensitive.
 Keep both original inputs and the report; a saved report alone is neither a signature nor authority.
 
-Only a ready report offers the placeholder command `aau import-eval RECORDING.json --out NEW_EVALUATION.json`.
+For a ready recording, [`aau checked-import create-json`](CHECKED_IMPORT.md#json-bind-the-original-recording-and-the-expected-plan)
+rechecks the plan and recording pins, then normalizes those same bytes in one operation.
+
+Only a ready report offers the standalone command `aau import-eval RECORDING.json --out NEW_EVALUATION.json`.
 Before that separate import, recheck the original recording's byte hash against the retained pin
 and keep the reviewed copy immutable between steps. **`import-eval` does not enforce preflight pins.**
 No automatic import, baseline, policy, sharing permission or deployment decision is produced.
