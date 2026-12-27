@@ -13,6 +13,8 @@ const SUPPORT_ACCESS_REPORTS = [
   ...['eight-of-forty', 'unobserved', 'handoff', 'late-fulfilment', 'missing-census', 'contradiction', 'intake-mismatch']
     .map(name => `interim-access/${name}/review.html`),
 ];
+const BYO_REPORTS = ['complete', 'aggregate-gain-with-loss', 'baseline-unavailable']
+  .map(name => `byo-review/${name}/review.html`);
 
 test('default keyboard and axe inventory includes all eleven support/access contrasts exactly once', () => {
   assert.deepEqual(REPORTS.filter(name => /^(case-mix-support|interim-access)\//.test(name)), SUPPORT_ACCESS_REPORTS);
@@ -20,8 +22,15 @@ test('default keyboard and axe inventory includes all eleven support/access cont
   assert.equal(SUPPORT_ACCESS_REPORTS.flatMap(name => casesFor(name, Buffer.from('<main>Fixed report</main>'))).length, 22);
 });
 
+test('default keyboard and axe inventory retains paired native gains, losses and unavailable comparisons', () => {
+  assert.deepEqual(REPORTS.filter(name => name.startsWith('byo-review/')), BYO_REPORTS);
+  assert.equal(new Set(REPORTS).size, REPORTS.length);
+  assert.equal(BYO_REPORTS.flatMap(name => casesFor(name, Buffer.from('<main>Fixed report</main>'))).length, 6);
+});
+
 for (const script of ['check-reports.cjs', 'check-axe.cjs']) {
-  for (const omitted of ['case-mix-support/stopped-early/review.html', 'interim-access/intake-mismatch/review.html']) {
+  for (const omitted of ['case-mix-support/stopped-early/review.html', 'interim-access/intake-mismatch/review.html',
+    'byo-review/baseline-unavailable/review.html']) {
     test(`${script} refuses an incomplete default inventory missing ${omitted}`, () => {
       const root = fs.mkdtempSync(path.join(os.tmpdir(), 'aau-support-access-inventory-'));
       try {

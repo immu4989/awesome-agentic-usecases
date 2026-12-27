@@ -146,6 +146,13 @@ ENTRIES = (
            ['aau', 'garak-reproducer', 'demo'], 'Compare minimized diagnostics and their retained missingness/outcomes; inspect every exported file.',
            'Minimization is not anonymization or sharing approval; counts and equality patterns may remain sensitive.',
            'harness/README.md#reproduce-a-scan-review-failure-without-copying-original-payloads'),
+    _entry('byo-review', 'Did a higher agent score hide a newly failing case?',
+           'native receipts byo regression comparison paired losses score gain adapter error',
+           'A receiving request, the original suite, and native baseline and candidate receipts in that order.',
+           'Use independent file-byte hashes for all four sources and inspect both sides for unavailable responses.',
+           ['aau', 'byo-review', 'demo'], 'Compare the complete example with an aggregate gain hiding a paired loss.',
+           'Meeting the selected limits is not a perfect score, verified runtime comparability or deployment approval.',
+           'docs/BYO_REVIEW.md'),
     _entry('checked-import', 'Will the audit use exactly the recording that passed preflight?',
            'import normalization preflight recording json csv original evidence replay',
            'An independent observation plan and recording, or the whole source-retaining CSV preflight directory.',
@@ -326,6 +333,8 @@ def _run_demo(identity, directory):
         from .csv_preflight import create_demo
     elif identity == 'checked-import':
         from .checked_import import create_demo
+    elif identity == 'byo-review':
+        from .byo_review import create_demo
     elif identity == 'outcome-revision':
         from .outcome_revision_demo import create_demo
     else:

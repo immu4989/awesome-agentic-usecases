@@ -2541,6 +2541,21 @@ error produces exit 1 with JSON, Markdown and JUnit evidence. Missing attempts, 
 cases, mock self-tests and inconsistent summaries reject with exit 2. Exit 0 means every
 declared case scored exact, not that the scores are authentic or suitable for production.
 
+### Check which cases changed across two agent runs
+
+For native command or endpoint receipts, [compare both against a single pinned suite](../docs/BYO_REVIEW.md).
+Run `aau workflows demo byo-review --out compare-runs` and open these local examples:
+
+| Under `compare-runs/example/` | What to look for |
+| --- | --- |
+| `aggregate-gain-with-loss/review.html` | The candidate gains three cases but loses the one the baseline passed. The example allows zero losses. |
+| `baseline-unavailable/review.html` | Four timeouts become four exact responses. No pair has assessable task results on both sides. |
+| `reused-receipt/review.html` | Two perfect columns come from the same receipt. This does not establish a second observation. |
+
+The review keeps both native outcomes. Meeting the receiver's case limits is different
+from passing every case, proving a system improvement, or establishing comparable run conditions.
+The full pack includes the original suite and receipts. Keep them private unless cleared.
+
 ### Recover a stopped evaluation
 
 For longer local runs, use [`aau evaluation-journal`](../docs/EVALUATION_JOURNAL.md)

@@ -82,6 +82,10 @@ narrow screenshots. Sample-support checks distinguish the small/large-study inte
 withheld fixed-benchmark and stopped-early inference, without counting repeats as cases.
 Interim-access checks distinguish eight recorded hours from forty required hours, missing
 evidence from a recorded gap, and acknowledgement from late fulfilment or absent request census.
+Three native agent-receipt comparisons also receive both widths and optional screenshots:
+`complete`, `aggregate-gain-with-loss`, and `baseline-unavailable`. These retain an individual
+loss beside improving totals, and distinguish an unavailable error-side comparison from an
+assessed gain. A clean comparison does not establish independent samples or deployment approval.
 Narrow table images show the initial horizontal position; keyboard
 scrolling and reachability are exercised separately by the assertions.
 
@@ -162,6 +166,7 @@ fixed case-mix comparisons with composition reversal, an absent cell and a maske
 conditional sample support with small/large samples, a fixed benchmark and early stopping,
 interim access with overlapping availability, missing coverage, route handoff, late fulfilment,
 an absent request census, contradictory availability and intake on an unavailable route,
+paired native agent receipts with clean outcomes, aggregate gains hiding a loss and unavailable baseline performance,
 incomplete Inspect and Promptfoo evidence, source-retaining Promptfoo policy handoffs, paired grader changes, candidate-family uncertainty, paired-system comparisons, evidence indexes,
 including native-source missing-conversion and unavailable-context deliveries,
 executed SQLite-to-JSONL reference rehearsals with clean transfer, lost receipts and unknown time limits,

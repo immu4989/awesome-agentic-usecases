@@ -487,6 +487,8 @@ def build_parser() -> argparse.ArgumentParser:
 
     sub.add_parser("evaluation-journal", add_help=False,
                    help="checkpoint a local evaluation and review interrupted attempts before retrying")
+    sub.add_parser("byo-review", add_help=False,
+                   help="compare complete native receipts under fixed case limits without hiding missing responses")
     evaluating = sub.add_parser(
         "evaluate",
         help="evaluate an existing agent through a command or HTTP endpoint",
@@ -562,6 +564,9 @@ def main(argv: list[str] | None = None) -> int:
     if raw_args and raw_args[0] == "evaluation-journal":
         from .evaluation_journal import main as journal_main
         return journal_main(raw_args[1:])
+    if raw_args and raw_args[0] == "byo-review":
+        from .byo_review import main as byo_review_main
+        return byo_review_main(raw_args[1:])
     if raw_args and raw_args[0] == "self-check":
         from .self_check import main as self_check_main
         return self_check_main(raw_args[1:])

@@ -15,6 +15,9 @@ original suite and receipt without calling the adapter again.
 One error does not hide another case's failure. A missing response cannot establish
 safe behavior, even if no forbidden action was recorded. No case is marked skipped.
 
+Comparing versions instead of checking a single run? [Compare both native receipts](BYO_REVIEW.md)
+to see regressions by case. A receiver's allowed loss count is different from an all-cases-exact gate.
+
 ## Three-case local exercise
 
 Use a trusted current checkout and an activated Python environment. Run from the

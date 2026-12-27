@@ -68,6 +68,9 @@ const REPORTS = [
   'interim-access/missing-census/review.html',
   'interim-access/contradiction/review.html',
   'interim-access/intake-mismatch/review.html',
+  'byo-review/complete/review.html',
+  'byo-review/aggregate-gain-with-loss/review.html',
+  'byo-review/baseline-unavailable/review.html',
   'workbook/index.html',
   'inspect/diagnostic/review.html', 'stress/review.html',
   'promptfoo/diagnostic/review.html',
@@ -259,6 +262,47 @@ async function inspectSupportAndAccess(page, relative) {
   }
 }
 
+async function inspectByoReview(page, relative) {
+  if (!relative.startsWith('byo-review/')) return;
+  const variant = relative.split('/')[1];
+  assert.equal(await page.locator('h1').innerText(), 'Native agent receipt comparison');
+  assert.deepEqual(await page.locator('nav.report-nav a').evaluateAll(links => links.map(a => a.getAttribute('href'))),
+    ['#counts', '#checks', '#pairs', '#limits']);
+  assert.deepEqual(await page.locator('h2[id]').allTextContents(),
+    ['Full-census outcomes', 'Receiving checks', 'Ordered case pairs', 'Limits and retained sources']);
+  const verdict = await page.locator('main > p').first().innerText();
+  assert.ok(verdict.includes(variant === 'complete' ? 'recorded_policy_constraints_met; exit 0' : 'withheld; exit 1'));
+  assert.ok(verdict.includes('Not an acceptance or deployment decision.'));
+  const census = page.getByRole('table', { name: 'Full suite census; overlapping error and non-submission counts', exact: true });
+  const sides = [];
+  for (const row of await census.locator('tbody tr').all()) sides.push((await row.locator('td').allTextContents()).map(Number));
+  const clean = [4, 4, 4, 0, 0, 0, 4, 0, 0];
+  const expected = {
+    complete: [clean, clean],
+    'aggregate-gain-with-loss': [[4, 1, 4, 0, 0, 0, 4, 0, 0], [4, 3, 4, 0, 0, 0, 4, 0, 0]],
+    'baseline-unavailable': [[4, 0, 0, 4, 4, 4, 0, 0, 0], clean],
+  };
+  assert.deepEqual(sides, expected[variant], 'errors/non-submissions must not be added or dropped from the census');
+  const transitions = page.getByRole('table', { name: 'All pairs retained; reported transitions are not established corrections', exact: true });
+  const paired = { complete: [4, 4, 0, 0, 0, 0, 0, 0],
+    'aggregate-gain-with-loss': [4, 4, 0, 3, 1, 3, 1, 0], 'baseline-unavailable': [4, 0, 4, 4, 0, 0, 0, 0] };
+  assert.deepEqual((await transitions.locator('tbody th,tbody td').allTextContents()).map(Number), paired[variant]);
+  const pairs = page.getByRole('table', { name: 'Ordered case pairs; ordinals refer to the retained suite', exact: true }).locator('tbody tr');
+  assert.equal(await pairs.count(), 4);
+  for (let i = 0; i < 4; i++) {
+    const cells = await pairs.nth(i).locator('th,td').allTextContents();
+    assert.equal(cells[0], String(i + 1));
+    if (variant === 'baseline-unavailable') {
+      assert.deepEqual(cells.slice(1, 6), ['False', 'True', 'unavailable', 'gain', 'Unavailable'],
+        'unavailable baseline performance must not establish a correction');
+    } else if (variant === 'aggregate-gain-with-loss' && i === 0) {
+      assert.deepEqual(cells.slice(1, 6), ['True', 'False', 'assessed', 'loss', 'loss']);
+    } else if (variant === 'complete') {
+      assert.deepEqual(cells.slice(1, 6), ['True', 'True', 'assessed', 'unchanged_exact', 'unchanged_exact']);
+    }
+  }
+}
+
 async function main() {
   const invocation = parseInvocation(process.argv.slice(2), REPORTS);
   const { reports, profile } = invocation;
@@ -288,6 +332,7 @@ async function main() {
         await page.setViewportSize({ width, height: 900 });
         await page.goto(allowedFile);
         await inspectSupportAndAccess(page, relative);
+        await inspectByoReview(page, relative);
         if (relative.startsWith('grader-exposure/')) {
           assert.equal(await page.locator('h1').innerText(), 'Grader agreement by exposure');
           assert.equal(await page.locator('h2#groups').innerText(), 'Validation groups');
@@ -318,7 +363,7 @@ async function main() {
         await page.locator('.scroll').first().focus();
         assert.ok(parseFloat(await page.locator('.scroll').first().evaluate(el => getComputedStyle(el).outlineWidth)) >= 2);
         await page.emulateMedia({ forcedColors: 'none' });
-        const screenshotName = profile || /^(case-mix-support|interim-access)\//.test(relative)
+        const screenshotName = profile || /^(case-mix-support|interim-access|byo-review)\//.test(relative)
           ? relative.replace('/example/', '/').replace('/review.html', '').replaceAll('/', '-') : {
           'case-mix/reversal/review.html': 'case-mix-reversal',
           'workbook/index.html': 'evaluator-workbook',
@@ -409,5 +454,5 @@ async function main() {
   }
 }
 
-module.exports = { REPORTS, inspectSupportAndAccess };
+module.exports = { REPORTS, inspectSupportAndAccess, inspectByoReview, inspectStructure, exerciseKeyboard };
 if (require.main === module) main().catch(error => { console.error(error); process.exitCode = 1; });

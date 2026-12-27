@@ -45,7 +45,7 @@ async function structure(page) {
   assert.equal(await page.locator('main').count(), 1);
   assert.equal(await page.locator('details').count(), 4);
   assert.equal(await page.locator('script,form,input,button,select,textarea,iframe,object,embed,img,video,audio,link').count(), 0);
-  assert.deepEqual(await page.evaluate(() => {
+  const diagnostic = await page.evaluate(() => {
     const issues = [];
     if (document.documentElement.scrollWidth > innerWidth + 1) issues.push('page overflow');
     for (const element of document.querySelectorAll('*')) {
@@ -60,8 +60,40 @@ async function structure(page) {
     // A one-digit exit must not consume a third of a narrow table and split useful words.
     if (table.querySelector('thead th:last-child').getBoundingClientRect().width >=
         table.getBoundingClientRect().width / 4) issues.push('status column crowds content');
-    return issues;
-  }), [], `structure at ${page.url()}`);
+    const overflow = [...document.querySelectorAll('body *')].flatMap(element => {
+      const rect = element.getBoundingClientRect(), style = getComputedStyle(element);
+      if (!element.getClientRects().length || style.display === 'none' ||
+          (rect.right <= innerWidth + 1 && rect.left >= -1 && element.scrollWidth <= element.clientWidth + 2)) return [];
+      return [{tag: element.tagName.toLowerCase(), id: element.id,
+        text: element.textContent.trim().replace(/\s+/g, ' ').slice(0, 100),
+        left: Math.round(rect.left), right: Math.round(rect.right), width: Math.round(rect.width),
+        clientWidth: element.clientWidth, scrollWidth: element.scrollWidth,
+        font: style.font, whiteSpace: style.whiteSpace, overflowWrap: style.overflowWrap,
+        overflowX: style.overflowX}];
+    }).slice(0, 12);
+    return {issues, viewportWidth: innerWidth, documentWidth: document.documentElement.scrollWidth, overflow};
+  });
+  assert.deepEqual(diagnostic.issues, [], `structure at ${page.url()}: ${JSON.stringify(diagnostic)}`);
+}
+
+async function narrowStress(page) {
+  assert.equal(page.viewportSize().width, 320);
+  const details = await page.evaluate(() => {
+    const filename = '/offline/review/' + 'W'.repeat(120) + '.json';
+    // Fixed synthetic text only; preserve hrefs, CSP and all on-disk fixture bytes.
+    document.body.style.fontFamily = 'monospace';
+    document.body.style.fontSize = '20px';
+    for (const selector of ['main > p', '#replay + p code', 'a[href="../example/README.txt"]', 'summary']) {
+      const element = document.querySelector(selector);
+      if (!element) throw new Error('missing narrow-stress target: ' + selector);
+      element.textContent = filename;
+    }
+    const pre = document.querySelector('details pre');
+    pre.textContent = 'aau recording-preflight verify ' + filename;
+    return {width: innerWidth, font: getComputedStyle(document.body).font, filenameCharacters: filename.length};
+  });
+  await structure(page);
+  return details;
 }
 
 async function openDisclosures(page) {
@@ -133,7 +165,7 @@ async function main(argv = process.argv.slice(2)) {
   const engine = fs.readFileSync(require.resolve('axe-core/axe.min.js'), 'utf8');
   fs.mkdirSync(output);
   const browser = await chromium.launch({headless: true});
-  const cases = [];
+  const cases = [], reflowStress = [];
   let keyboardStops = 0;
   try {
     const interactive = await guarded(browser, false), automated = await guarded(browser, true);
@@ -152,6 +184,10 @@ async function main(argv = process.argv.slice(2)) {
       }
       keyboardStops += await keyboard(page); await structure(page);
       await page.screenshot({path: path.join(output, `${id}-${width}.png`), fullPage: true});
+      if (width === 320) {
+        reflowStress.push({workflow: id, ...(await narrowStress(page)), status: 'no_page_overflow_or_clipping'});
+        await page.screenshot({path: path.join(output, `${id}-320-long-path.png`), fullPage: true});
+      }
       const axePage = automated.page;
       await axePage.setViewportSize({width, height: 900});
       automated.allow(url); await axePage.goto(url);
@@ -179,7 +215,9 @@ async function main(argv = process.argv.slice(2)) {
     await interactive.context.close(); await automated.context.close();
     const failed = cases.filter(item => item.status !== 'no_automated_findings');
     const result = {format: 'aau-workflow-handbook-browser-check/1.0', workflows: WORKFLOWS, viewports: [1280, 320],
-      axe: VERSION, browser: browser.version(), keyboardStops, source_sha256: hashes, cases, boundary: BOUNDARY};
+      axe: VERSION, browser: browser.version(), keyboardStops, source_sha256: hashes, cases, reflowStress,
+      reflowStressBoundary: 'Trusted DOM-only synthetic long path with 20px monospace font; source files unchanged.',
+      boundary: BOUNDARY};
     result.negativeControl = {name: 'missing-language', detected: true};
     fs.writeFileSync(path.join(output, 'summary.json'), JSON.stringify(result, null, 2) + '\n', {flag: 'wx'});
     console.log(JSON.stringify({workflows: WORKFLOWS.length, scans: cases.length, keyboardStops, failed: failed.length,

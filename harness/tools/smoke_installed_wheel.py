@@ -140,6 +140,30 @@ def smoke(wheel: Path, *, workbook_archive=None, workbook_sha256=None) -> None:
                 raise RuntimeError('native run CI did not retain the exact command results')
             (output / 'junit.xml').write_bytes(b'<testsuites/>')
             run([*review, '--verify', output], expected=2)
+        run([cli, 'workflows', 'demo', 'byo-review', '--out', 'pair-guide'])
+        paired_root = root / 'pair-guide/example'
+        for contrast in ('complete', 'recorded-gain', 'aggregate-gain-with-loss', 'adapter-errors',
+                         'baseline-unavailable', 'newly-denied', 'forbidden-action', 'reused-receipt'):
+            pack = paired_root / contrast
+            expected = int(contrast not in ('complete', 'recorded-gain'))
+            sources = [pack / (name + '.json') for name in ('request', 'suite', 'baseline', 'candidate')]
+            pins = [arg for path in sources for arg in (
+                '--' + path.stem + '-sha256', hashlib.sha256(path.read_bytes()).hexdigest())]
+            run([cli, 'byo-review', 'verify', pack, *pins], expected=expected)
+            report = json.loads((pack / 'report.json').read_bytes())
+            paired = report['counts']['paired']
+            if report['exit_code'] != expected or len(report['rows']) != 4:
+                raise RuntimeError('paired receipt comparison lost a case or changed the receiving status')
+            if contrast == 'aggregate-gain-with-loss':
+                if (paired['assessed_exact_gains'], paired['assessed_exact_losses']) != (3, 1):
+                    raise RuntimeError('net score improvement hid a paired loss')
+                rebuilt = root / 'native-receipt-replay'
+                run([cli, 'byo-review', 'create', *sources, *pins, '--out', rebuilt], expected=1)
+                run([cli, 'byo-review', 'verify', rebuilt, *pins[:-1], '0' * 64], expected=2)
+                if (rebuilt / 'manifest.json').read_bytes() != (pack / 'manifest.json').read_bytes():
+                    raise RuntimeError('installed comparison did not reproduce the receiving pack')
+            if contrast == 'baseline-unavailable' and (paired['unavailable'], paired['assessed_exact_gains']) != (4, 0):
+                raise RuntimeError('missing baseline responses were presented as established corrections')
         guide = json.loads(run([cli, 'intake-guide', '--json']))
         profiles = {row['profile'] for row in guide['profiles']}
         if (guide['guide_version'] != 'aau-intake-guide/1.0'

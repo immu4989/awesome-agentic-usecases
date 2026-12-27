@@ -73,6 +73,7 @@ and observed failure cards with a direct path to reproduction. Start with
 | I already have… | Start here | Leave with… |
 |---|---|---|
 | A review question but no clear starting command | [Offline workflow finder](harness/README.md#find-an-evidence-workflow-by-the-question-you-need-to-answer) | Searchable learning paths, required inputs/control pins, interpretation limits, and explicit no-key walkthroughs |
+| Two agent versions tested on the same cases | [Compare native receipts](docs/BYO_REVIEW.md) | See exactly which cases regressed, even when the score rose from 25% to 75% in the synthetic example. Missing responses stay visible. |
 | An export promise that has not been tested by resuming work | [Executable exit rehearsal](harness/README.md#rehearse-export-restore-and-workflow-continuation) | SQLite-to-JSONL reference transfer, exact persisted-state checks, resumed synthetic effects and measured timings; not production recovery assurance |
 | Automated accessibility results plus manual test records | [Combined accessibility evidence review](harness/README.md#review-automated-and-manual-accessibility-evidence-together) | Retained axe results, missing manual checks and note-byte bindings; no conformance claim |
 | An existing SCRT accessibility test report | [Source-retaining SCRT intake](harness/README.md#review-existing-scrt-reports-without-re-entering-test-results) | Original JSON, expected test conditions/counts, unresolved records and summary tensions; no re-entry or conformance decision |

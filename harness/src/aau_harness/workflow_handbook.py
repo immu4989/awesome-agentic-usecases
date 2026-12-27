@@ -86,10 +86,10 @@ def _page(identity, reference, examples):
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
 <title>Offline recording handbook</title><style>
-body{max-width:70rem;margin:2rem auto;padding:0 1rem;font:1.05rem/1.6 system-ui;color:#172d34;background:#fff}
+body{max-width:70rem;margin:2rem auto;padding:0 1rem;font:1.05rem/1.6 system-ui;color:#172d34;background:#fff;overflow-wrap:anywhere}
 h1,h2{line-height:1.2}a{color:#084a8a;text-underline-offset:.2em}a:focus-visible,summary:focus-visible{outline:3px solid #8d3c00;outline-offset:4px}
 table{border-collapse:collapse;width:100%;table-layout:fixed}th,td{padding:.6rem;text-align:left;vertical-align:top;border:1px solid #aab7bc;overflow-wrap:anywhere}thead th:last-child{width:2.5rem}
-pre{white-space:pre-wrap;overflow-wrap:anywhere;font:inherit;background:#f1f5f6;padding:1rem}code{overflow-wrap:anywhere}
+pre{box-sizing:border-box;max-width:100%;min-width:0;white-space:pre-wrap;overflow-wrap:anywhere;font:inherit;background:#f1f5f6;padding:1rem}code{white-space:pre-wrap;overflow-wrap:anywhere}
 details{margin:1rem 0;border:1px solid #aab7bc;padding:.8rem}summary{cursor:pointer;font-weight:650}
 @media(max-width:35rem){body{margin:1rem auto}th,td{padding:.3rem;font-size:.9rem}}
 @media(forced-colors:active){*{border-color:CanvasText!important}}@media print{details{break-inside:avoid}a{color:inherit}}

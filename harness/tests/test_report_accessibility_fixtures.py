@@ -13,6 +13,7 @@ import pytest
 
 from aau_harness.case_mix_support import verify_pack as verify_support
 from aau_harness.interim_access import verify_pack as verify_access
+from aau_harness.byo_review import verify_pack as verify_byo
 
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -20,7 +21,10 @@ EXPECTED = {
     'case-mix-support': {'small': 1, 'large': 0, 'fixed-benchmark': 1, 'stopped-early': 1},
     'interim-access': {'eight-of-forty': 1, 'unobserved': 1, 'handoff': 0, 'late-fulfilment': 1,
                        'missing-census': 1, 'contradiction': 1, 'intake-mismatch': 1},
+    'byo-review': {'complete': 0, 'recorded-gain': 0, 'aggregate-gain-with-loss': 1, 'adapter-errors': 1,
+                   'baseline-unavailable': 1, 'newly-denied': 1, 'forbidden-action': 1, 'reused-receipt': 1},
 }
+SELECTED = {'byo-review': {'complete', 'aggregate-gain-with-loss', 'baseline-unavailable'}}
 
 
 class Structure(HTMLParser):
@@ -37,10 +41,10 @@ def fixture_tool(monkeypatch):
     spec = importlib.util.spec_from_file_location('report_fixture_test', ROOT / 'harness/tools/make_report_accessibility_fixtures.py')
     tool = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(tool)
-    # Only older fixture families are stubbed. Both new families and native replay
+    # Only older fixture families are stubbed. These focused families and native replay
     # remain real; this focused test needs neither optional parsers nor worker processes.
     for name in vars(tool).copy():
-        if name.endswith('_demo') and name not in ('case_mix_support_demo', 'interim_access_demo'):
+        if name.endswith('_demo') and name not in ('case_mix_support_demo', 'interim_access_demo', 'byo_review_demo'):
             monkeypatch.setattr(tool, name, lambda *args, **kwargs: None)
     for name in ('create_workbook', 'create_pack', 'verify_pack'):
         monkeypatch.setattr(tool, name, lambda *args, **kwargs: None)
@@ -59,21 +63,28 @@ def test_new_families_are_generated_replayable_and_match_browser_census(fixture_
     assert fixture_tool.create_fixtures(directory) == directory
     browser_source = (ROOT / 'harness/browser-tests/check-reports.cjs').read_text()
     inventory = re.findall(r"'([^']+/review\.html)'", browser_source.split('const REPORTS = [', 1)[1].split('];', 1)[0])
-    expected_paths = {f'{family}/{variant}/review.html' for family, variants in EXPECTED.items() for variant in variants}
+    expected_paths = {f'{family}/{variant}/review.html' for family, variants in EXPECTED.items()
+                      for variant in SELECTED.get(family, variants)}
     assert {name for name in inventory if name.split('/')[0] in EXPECTED} == expected_paths
     assert len(inventory) == len(set(inventory))
     assert {path.relative_to(directory).as_posix() for family in EXPECTED
-            for path in (directory / family).glob('*/review.html')} == expected_paths
+            for path in (directory / family).glob('*/review.html')} == {
+                f'{family}/{variant}/review.html' for family, variants in EXPECTED.items() for variant in variants}
     for family, variants in EXPECTED.items():
         for variant, code in variants.items():
             packet = directory / family / variant
-            plan_pin = sha256((packet / 'plan.json').read_bytes()).hexdigest()
-            if family == 'case-mix-support':
-                report = verify_support(packet, plan_sha256=plan_pin,
+            if family == 'byo-review':
+                report = verify_byo(packet, **{role + '_sha256': sha256((packet / (role + '.json')).read_bytes()).hexdigest()
+                                               for role in ('request', 'suite', 'baseline', 'candidate')})
+                sections = {'counts', 'checks', 'pairs', 'limits'}
+                assert report['counts']['cases'] == 4 and len(report['rows']) == 4
+                assert report['independence'] == 'not_assessed'
+            elif family == 'case-mix-support':
+                report = verify_support(packet, plan_sha256=sha256((packet / 'plan.json').read_bytes()).hexdigest(),
                                          request_sha256=sha256((packet / 'case-mix/request.json').read_bytes()).hexdigest())
                 sections = {'fixed', 'conditions', 'limits'}
             else:
-                report = verify_access(packet, plan_sha256=plan_pin,
+                report = verify_access(packet, plan_sha256=sha256((packet / 'plan.json').read_bytes()).hexdigest(),
                                        records_sha256=sha256((packet / 'records.json').read_bytes()).hexdigest())
                 sections = {'coverage', 'routes', 'requests', 'boundaries'}
             assert report == json.loads((packet / 'report.json').read_bytes())

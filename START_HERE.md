@@ -250,6 +250,12 @@ or credentials. See the [BYO-agent guide](harness/README.md#evaluate-an-existing
 [`aau review-ci run`](docs/NATIVE_RUN_CI.md) to check the original suite and receipt and
 report a separate result for each case, including adapter errors. The guide includes
 a three-case exercise and its deliberately failing counterpart.
+
+**Comparing two versions?** Run `aau workflows demo byo-review --out first-comparison`.
+Open `first-comparison/example/aggregate-gain-with-loss/review.html` and look at case 1.
+The score rose from one to three correct answers out of four, but the only previously
+correct case now fails. [Compare your own two receipts](docs/BYO_REVIEW.md).
+
 If you need to stop and resume local command evaluations, start with the
 [evaluation journal](docs/EVALUATION_JOURNAL.md). Completed failures stay in the run;
 an interrupted attempt needs an explicit retry decision.

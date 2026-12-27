@@ -9,6 +9,7 @@ from aau_harness.coverage_demo import create_demo as coverage_demo
 from aau_harness.case_mix_demo import create_demo as case_mix_demo
 from aau_harness.case_mix_support_demo import create_demo as case_mix_support_demo
 from aau_harness.interim_access_demo import create_demo as interim_access_demo
+from aau_harness.byo_review import create_demo as byo_review_demo
 from aau_harness.evaluator_workbook import create_workbook
 from aau_harness.accessibility_demo import create_demo as accessibility_demo
 from aau_harness.scrt_demo import create_demo as scrt_demo
@@ -82,6 +83,7 @@ def create_fixtures(directory):
     case_mix_demo(directory / 'case-mix')
     case_mix_support_demo(directory / 'case-mix-support')
     interim_access_demo(directory / 'interim-access')
+    byo_review_demo(directory / 'byo-review')
     create_workbook(directory / 'workbook')
     inspect_demo(directory / 'inspect')
     promptfoo_demo(directory / 'promptfoo')
