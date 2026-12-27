@@ -30,15 +30,18 @@ def _write(path, value):
     return raw
 
 
-def _cli():
+def _commands():
+    # Use the two native command entry points directly. The general catalog
+    # navigator also loads a TOML parser, not in the Python 3.10 standard library.
     previous = sys.path[:]
     try:
         sys.path.insert(0, str(SOURCE))
-        from aau_harness import catalog_cli
+        from aau_harness import byo_review, evaluate
     finally:
         sys.path[:] = previous
-    _require(Path(catalog_cli.__file__).resolve() == SOURCE / 'aau_harness/catalog_cli.py')
-    return catalog_cli.main
+    _require(Path(evaluate.__file__).resolve() == SOURCE / 'aau_harness/evaluate.py')
+    _require(Path(byo_review.__file__).resolve() == SOURCE / 'aau_harness/byo_review.py')
+    return evaluate.main, byo_review.main
 
 
 def run(directory):
@@ -52,14 +55,14 @@ def run(directory):
     declared = json.loads(suite_raw)
     _require(len(declared['cases']) == 4 and declared['cases'][0]['scenario_id'] == 'staffed-access'
              and declared['cases'][0]['input']['channel_need'] == 'staffed_accessible')
-    cli = _cli()
+    evaluate, review = _commands()
     directory.mkdir()
     directory = directory.resolve()
     receipts = {}
     for mode, pattern in PATTERNS.items():
         target = directory / (mode + '.json')
-        command = shlex.join([sys.executable, '-I', '-B', str(adapter), mode])
-        _require(cli(['evaluate', str(suite), '--command', command, '--timeout', '10', '--out', str(target)]) == 0)
+        command = shlex.join([sys.executable, '-I', '-B', '-S', str(adapter), mode])
+        _require(evaluate([str(suite), '--command', command, '--timeout', '10', '--out', str(target)]) == 0)
         receipts[mode] = target.read_bytes()
         receipt = json.loads(receipts[mode])
         _require([row['exact'] for row in receipt['results']] == pattern
@@ -83,10 +86,9 @@ def run(directory):
         flags = [part for key, value in pins.items() for part in ('--' + key.replace('_', '-'), value)]
         packet = directory / (mode + '-review')
         with redirect_stdout(StringIO()):
-            _require(cli(['byo-review', 'create', str(request_path), str(suite),
-                          str(directory / 'baseline.json'), str(directory / (mode + '.json')),
-                          *flags, '--out', str(packet)]) == expected_exit)
-            _require(cli(['byo-review', 'verify', str(packet), *flags]) == expected_exit)
+            _require(review(['create', str(request_path), str(suite), str(directory / 'baseline.json'),
+                             str(directory / (mode + '.json')), *flags, '--out', str(packet)]) == expected_exit)
+            _require(review(['verify', str(packet), *flags]) == expected_exit)
         report = json.loads((packet / 'report.json').read_bytes())
         counts, first = report['counts'], report['rows'][0]
         _require(report['exit_code'] == expected_exit and counts['cases'] == 4

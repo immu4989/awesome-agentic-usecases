@@ -34,6 +34,22 @@ def inventory(directory):
             for path in directory.rglob('*')}
 
 
+def test_offline_checkout_does_not_need_site_packages_or_a_toml_parser(tmp_path):
+    # Python 3.10 has no tomllib. Model that specific constraint even on newer
+    # runners, and disable all site packages rather than inheriting test extras.
+    bootstrap = (
+        "import runpy, sys; sys.modules['tomllib'] = sys.modules['tomli'] = None; "
+        "sys.argv = sys.argv[1:]; runpy.run_path(sys.argv[0], run_name='__main__')"
+    )
+    exercise = tmp_path / 'no installed dependencies'
+    result = execute(['-S', '-c', bootstrap, RUNNER, '--out', exercise], tmp_path)
+    assert result.returncode == 0, (result.stdout, result.stderr)
+    pin = sha256((exercise / 'controls.json').read_bytes()).hexdigest()
+    replay = execute(['-S', '-c', bootstrap, EXAMPLE / 'replay.py', exercise, '--controls-sha256', pin], tmp_path)
+    assert replay.returncode == 0, (replay.stdout, replay.stderr)
+    assert json.loads(replay.stdout)['controls_sha256'] == pin
+
+
 @pytest.fixture(scope='module')
 def executed(tmp_path_factory):
     workspace = tmp_path_factory.mktemp('paired-routing-real')
