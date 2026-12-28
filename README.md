@@ -33,8 +33,9 @@ pilot. Start offline with synthetic data; no claim of agency adoption, complianc
 
 **[Read the evaluator workbook online or download the ZIP](https://immu4989.github.io/awesome-agentic-usecases/evaluator-workbook/).**
 See how a better average can hide worse results in both service channels. No installation is needed to read.
-To check a download before extraction, use `aau workflows verify-workbook-archive evaluator-start.zip`
-with the trusted revision shown on the download page.
+With Python 3.11+ and a separately trusted matching checkout,
+[verify the ZIP and rebuild an offline copy](docs/OFFLINE_WORKBOOK_RECEIVER.md)
+without installing a package or extracting the download.
 With a trusted current checkout or a matching local wheel, create your own
 [offline evaluator workbook](harness/README.md#work-through-a-verified-offline-evaluator-workbook)
 with `aau workflows workbook --profile evaluator-start --out evaluator-start`, then run

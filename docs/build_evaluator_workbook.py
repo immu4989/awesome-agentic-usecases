@@ -15,7 +15,8 @@ from zipfile import ZipFile
 
 ROOT = Path(__file__).resolve().parents[1]
 PACKAGE = 'harness/src/aau_harness'
-BUILDERS = ('docs/build_evaluator_workbook.py', 'docs/evaluator_workbook_archive.py')
+BUILDERS = ('docs/build_evaluator_workbook.py', 'docs/evaluator_workbook_archive.py',
+            'harness/tools/receive_workbook.py')
 ARCHIVE = 'evaluator-start.zip'
 DEFAULT_REPO = 'immu4989/awesome-agentic-usecases'
 
@@ -63,16 +64,22 @@ def _preview(index, descriptor):
         f'(ZIP, {size:,} KiB)</a> · <a href="SHA256SUMS">SHA-256 checksum</a> · '
         '<a href="build.json">Build details</a></p>'
         '<details><summary class="example-summary">How to verify the download</summary>'
-        '<p>Before extraction, compare the ZIP with a fresh local reproduction. No installer is '
-        'included. Use a separately trusted harness built from the '
+        '<p><strong>No package installation or extraction needed.</strong> Use Python 3.11 or later '
+        'at the root of a separately trusted checkout of the '
         f'<a href="{url}">source commit <code>{revision[:12]}</code> on GitHub</a> '
-        'with original LF line endings:</p>'
+        'with original LF line endings. Place the ZIP there and choose a new output folder:</p>'
+        '<pre><code>python -I -B -S harness/tools/receive_workbook.py evaluator-start.zip '
+        '--out evaluator-start</code></pre>'
+        '<p>This checks the entire ZIP and rebuilds a copy from trusted source. Only on success, '
+        'open <code>evaluator-start/index.html</code>. On error, stop. Do not extract the ZIP '
+        'or open partial output.</p>'
+        '<p><strong>Alternative with a matching installed harness:</strong> verify before extraction.</p>'
         '<pre><code>aau workflows verify-workbook-archive evaluator-start.zip</code></pre>'
         '<p>On a match, extract the ZIP, preserving empty folders. From the parent of the '
         'extracted folder, check it again:</p>'
         '<pre><code>aau workflows verify-workbook evaluator-start</code></pre>'
-        '<p>After verification, open <code>evaluator-start/index.html</code>. Run the example commands '
-        'from inside that folder. A same-site checksum detects transfer errors, not publisher identity. '
+        '<p>Run example commands from inside the verified folder with the matching harness installed. '
+        'A same-site checksum detects transfer errors, not publisher identity. '
         'Three examples return 0 and fifteen deliberately return 1.</p></details></section>')
     return index.replace(anchor, anchor + panel)
 

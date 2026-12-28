@@ -151,9 +151,21 @@ This is an onboarding aid, not a complete agency evaluation process or independe
 
 [Browse the 18 synthetic reports or download the complete ZIP](https://immu4989.github.io/awesome-agentic-usecases/evaluator-workbook/).
 The online preview needs no account or installation. Its `build.json` records the producing
-commit, ZIP SHA-256, and workbook manifest SHA-256. Keep it outside the extracted folder.
-Before opening or extracting anything, use a separately trusted harness built from that exact
-commit with LF source bytes, not just the same version number. No installer is included.
+commit, ZIP SHA-256, and workbook manifest SHA-256. Keep it outside the workbook.
+Use separately trusted code at that exact commit with LF source bytes, not just the same version number.
+
+**No install or extraction:** from the repository root with Python 3.11+, use a new destination:
+
+```bash
+python -I -B -S harness/tools/receive_workbook.py evaluator-start.zip --out evaluator-start --json
+```
+
+Only on success, open the new `evaluator-start/index.html`. The receiver checks the entire
+download and rebuilds the workbook from trusted source. See the
+[offline handoff guide](../docs/OFFLINE_WORKBOOK_RECEIVER.md) for Windows, independently
+retained digests and stop conditions. Replay of individual CLI examples requires the harness.
+
+**Alternative with an installed matching harness:** verify before extracting anything:
 
 ```bash
 aau workflows verify-workbook-archive evaluator-start.zip

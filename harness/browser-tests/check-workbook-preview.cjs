@@ -1,5 +1,6 @@
 // Only trusted, generated synthetic Pages previews. Not a conformance or user-study assessment.
 const assert = require('node:assert/strict');
+const { createHash } = require('node:crypto');
 const fs = require('node:fs');
 const path = require('node:path');
 const { pathToFileURL } = require('node:url');
@@ -16,7 +17,8 @@ const TITLES = {'outcome-revision': 'Outcome history comparison', 'grader-exposu
   'case-mix': 'Fixed case-mix comparison'};
 const DOWNLOADS = ['evaluator-start.zip', 'SHA256SUMS', 'build.json'];
 const COMMIT = /^https:\/\/github\.com\/[A-Za-z0-9][A-Za-z0-9-]*\/[A-Za-z0-9_][A-Za-z0-9_.-]*\/commit\/([a-f0-9]{40})$/;
-const VERIFY_COMMANDS = ['aau workflows verify-workbook-archive evaluator-start.zip',
+const VERIFY_COMMANDS = ['python -I -B -S harness/tools/receive_workbook.py evaluator-start.zip --out evaluator-start',
+  'aau workflows verify-workbook-archive evaluator-start.zip',
   'aau workflows verify-workbook evaluator-start'];
 
 async function structure(page, title) {
@@ -113,9 +115,9 @@ async function keyboard(page) {
   await page.emulateMedia({forcedColors: 'none'});
 }
 
-async function guardedPage(browser, javaScriptEnabled) {
+async function guardedPage(browser, javaScriptEnabled, downloadURL = null) {
   const context = await browser.newContext({offline: true, javaScriptEnabled, serviceWorkers: 'block',
-    acceptDownloads: false, reducedMotion: 'reduce'});
+    acceptDownloads: downloadURL !== null, reducedMotion: 'reduce'});
   const unexpected = [];
   let allowed = '';
   await context.route('**/*', route => {
@@ -126,15 +128,48 @@ async function guardedPage(browser, javaScriptEnabled) {
   });
   await context.routeWebSocket('**', socket => { unexpected.push('websocket'); socket.close(); });
   const page = await context.newPage();
-  page.on('download', download => { unexpected.push('download'); download.cancel(); });
+  let received = false;
+  page.on('download', download => {
+    if (!received && downloadURL && allowed === downloadURL && download.url() === downloadURL) {
+      received = true;
+    } else { unexpected.push('download'); download.cancel(); }
+  });
   page.on('popup', popup => { unexpected.push('popup'); popup.close(); });
   page.on('dialog', dialog => { unexpected.push('dialog'); dialog.dismiss(); });
   page.on('pageerror', error => unexpected.push(error.message));
   return {page, context, allow: url => { allowed = url; }, check: () => assert.deepEqual(unexpected, [], 'unrequested browser activity')};
 }
 
+async function keyboardDownload(browser, url, build, expected) {
+  // The report and axe contexts still reject every download. Allow one local ZIP here only.
+  const name = 'evaluator-start.zip';
+  const transfer = await guardedPage(browser, false, url(name));
+  const {page} = transfer;
+  try {
+    transfer.allow(url('index.html'));
+    await page.goto(url('index.html'));
+    await page.locator('a[download][href="evaluator-start.zip"]').focus();
+    transfer.allow(url(name));
+    const [download] = await Promise.all([
+      page.waitForEvent('download', {timeout: 15000}), page.keyboard.press('Enter'),
+    ]);
+    assert.equal(download.url(), url(name));
+    assert.equal(download.suggestedFilename(), name);
+    assert.equal(await download.failure(), null);
+    assert.equal(page.url(), url('index.html'), 'download navigated away from preview');
+    const file = await download.path();
+    assert.equal(fs.statSync(file).size, expected.length);
+    const raw = fs.readFileSync(file);
+    assert.ok(raw.equals(expected), 'browser download differs from generated archive');
+    assert.equal(createHash('sha256').update(raw).digest('hex'), build.zip_sha256, 'download digest mismatch');
+    transfer.check();
+    return raw;
+  } finally { await transfer.context.close(); }
+}
+
 async function main(argv = process.argv.slice(2)) {
-  assert.equal(argv.length, 1, 'usage: node check-workbook-preview.cjs GENERATED_PREVIEW_DIRECTORY');
+  assert.ok(argv.length === 1 || argv.length === 2,
+    'usage: node check-workbook-preview.cjs GENERATED_PREVIEW_DIRECTORY [NEW_TRANSFER_DIRECTORY]');
   const root = path.resolve(argv[0]);
   assert.ok(fs.lstatSync(root).isDirectory() && !fs.lstatSync(root).isSymbolicLink(), 'regular preview directory required');
   for (const relative of ['index.html', ...REPORTS, 'SHA256SUMS']) readFixture(root, relative);
@@ -147,12 +182,17 @@ async function main(argv = process.argv.slice(2)) {
   assert.equal(commit[1], build.source_commit, 'source URL disagrees with recorded build commit');
   const zip = fs.lstatSync(path.join(root, 'evaluator-start.zip'));
   assert.ok(zip.isFile() && !zip.isSymbolicLink() && zip.size > 0 && zip.size <= 128_000_000, 'bounded regular workbook download required');
+  assert.equal(build.zip_file, 'evaluator-start.zip');
+  assert.equal(build.zip_bytes, zip.size);
+  assert.match(build.zip_sha256, /^[a-f0-9]{64}$/);
+  assert.equal(readFixture(root, 'SHA256SUMS').toString(), build.zip_sha256 + '  evaluator-start.zip\n');
   assert.equal(require('axe-core/package.json').version, VERSION);
   const engine = fs.readFileSync(require.resolve('axe-core/axe.min.js'), 'utf8');
   const url = relative => pathToFileURL(path.join(root, relative)).href;
   const browser = await chromium.launch({headless: true});
   let scans = 0, reportLinks = 0;
   try {
+    const raw = await keyboardDownload(browser, url, build, fs.readFileSync(path.join(root, 'evaluator-start.zip')));
     const interaction = await guardedPage(browser, false), automated = await guardedPage(browser, true);
     const page = interaction.page, axePage = automated.page;
     for (const width of [1280, 320]) {
@@ -202,8 +242,13 @@ async function main(argv = process.argv.slice(2)) {
       interaction.check(); automated.check();
     }
     await interaction.context.close(); await automated.context.close();
+    if (argv.length === 2) {
+      fs.mkdirSync(argv[1]);
+      fs.writeFileSync(path.join(argv[1], 'evaluator-start.zip'), raw, {flag: 'wx'});
+    }
     console.log(JSON.stringify({reports: REPORTS.length, viewports: [1280, 320], keyboardReportLinks: reportLinks,
-      axeScans: scans, axe: VERSION, browser: browser.version(), downloads: 'links checked; not downloaded',
+      axeScans: scans, axe: VERSION, browser: browser.version(), keyboardDownloadBytes: raw.length,
+      keyboardDownloadSHA256: build.zip_sha256,
       boundary: 'Trusted synthetic local preview mechanics and automated checks only; not conformance, user testing or evidence approval.'}));
   } finally { await browser.close(); }
 }

@@ -115,7 +115,8 @@ jobs:
           done
           node harness/browser-tests/check-workflow-handbooks.cjs "$RUNNER_TEMP/aau-handbooks" "$RUNNER_TEMP/aau-handbook-results"
           python -I -B docs/build_evaluator_workbook.py
-          node harness/browser-tests/check-workbook-preview.cjs docs/evaluator-workbook
+          node harness/browser-tests/check-workbook-preview.cjs docs/evaluator-workbook "$RUNNER_TEMP/preview-transfer"
+          python -I -B -S harness/tools/receive_workbook.py "$RUNNER_TEMP/preview-transfer/evaluator-start.zip" --out "$RUNNER_TEMP/received-workbook" --json
           # These exact reports came from the no-index installation, not the editable checkout.
           node harness/browser-tests/check-reports.cjs "$RUNNER_TEMP/aau-kit-workflows" "$RUNNER_TEMP/aau-kit-keyboard" --profile kit-workflows
       - name: Replay offline rating worksheets from actual keyboard-driven browser downloads
@@ -677,6 +678,8 @@ jobs:
           python harness/tools/audit_package_contents.py harness/platform-dist/aau_harness-*.tar.gz harness/platform-dist/aau_harness-*.whl --out harness/platform-audit.json
       - name: Rebuild the Pages workbook from the exact tested revision
         run: python -I -B docs/build_evaluator_workbook.py
+      - name: Reconstruct the synthetic workbook without site packages or ZIP extraction
+        run: python -I -B -S harness/tools/receive_workbook.py docs/evaluator-workbook/evaluator-start.zip --out received-workbook --json
       - name: Exercise installed core workflows outside the checkout without package-index access
         # One reviewed ZIP digest across all platforms; never derive this from the current test run.
         run: |

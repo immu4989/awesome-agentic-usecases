@@ -64,8 +64,10 @@ button and open it in a browser with JavaScript enabled. No upload or installati
 
 For a guided workbook session, [read all 18 synthetic examples without installing software](https://immu4989.github.io/awesome-agentic-usecases/evaluator-workbook/).
 For restricted networks, review the download and its matching source revision before transfer.
-With a trusted build of that revision, run `aau workflows verify-workbook-archive evaluator-start.zip`
-before extraction. A match is exact reproduction of synthetic material, not publisher authentication.
+With Python 3.11+ and a separately trusted matching checkout, use the
+[no-install receiver](docs/OFFLINE_WORKBOOK_RECEIVER.md) to check the entire ZIP and rebuild
+a fresh copy locally. Keep the original ZIP and receipt separate. The receiver never extracts
+the download. A match is exact reproduction of synthetic material, not publisher authentication.
 You can also create the [offline evaluator workbook](harness/README.md#work-through-a-verified-offline-evaluator-workbook)
 from the trusted current installation:
 

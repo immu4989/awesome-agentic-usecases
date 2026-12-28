@@ -31,6 +31,23 @@ class Links(HTMLParser):
             self.hrefs.append(dict(attrs)['href'])
 
 
+def test_every_byte_bound_source_survives_autocrlf_checkout(tmp_path):
+    def git(*args):
+        return subprocess.check_output(['git', '-c', 'core.autocrlf=true', *args], cwd=tmp_path)
+
+    git('init', '-q')
+    (tmp_path / '.gitattributes').write_bytes((DOCS.parent / '.gitattributes').read_bytes())
+    sources = [*preview.BUILDERS, preview.PACKAGE + '/__init__.py']
+    for name in sources:
+        path = tmp_path / name
+        path.parent.mkdir(exist_ok=True, parents=True)
+        path.write_bytes(b'# bound source\n')
+    git('add', '--', '.gitattributes', *sources)
+    git('checkout-index', '--all', '--prefix=checkout/')
+    for name in sources:
+        assert (tmp_path / 'checkout' / name).read_bytes() == b'# bound source\n', name
+
+
 def test_source_revision_matches_raw_checkout_and_refuses_shadow_code(tmp_path):
     def git(*args):
         return subprocess.check_output(['git', '-c', 'core.autocrlf=false', *args], cwd=tmp_path)
@@ -47,6 +64,11 @@ def test_source_revision_matches_raw_checkout_and_refuses_shadow_code(tmp_path):
     assert preview._source_revision(tmp_path, revision) == revision
     with pytest.raises(ValueError, match='revision'):
         preview._source_revision(tmp_path, '0' * 40)
+    receiver = tmp_path / 'harness/tools/receive_workbook.py'
+    receiver.write_bytes(b'# changed receiver\n')
+    with pytest.raises(ValueError, match='does_not_match'):
+        preview._source_revision(tmp_path, revision)
+    receiver.write_bytes(b'# synthetic fixture\n')
     module.write_bytes(b'# synthetic fixture\r\n')
     with pytest.raises(ValueError, match='does_not_match'):
         preview._source_revision(tmp_path, revision)
@@ -71,7 +93,12 @@ def test_preview_only_links_verified_reports_and_build_sidecars(tmp_path, monkey
     assert metadata['zip_sha256'] == checksum
     assert (target / 'SHA256SUMS').read_bytes() == f'{checksum}  evaluator-start.zip\n'.encode()
     index = Links()
-    index.feed((target / 'index.html').read_text(encoding='utf-8'))
+    html = (target / 'index.html').read_text(encoding='utf-8')
+    index.feed(html)
+    command = 'python -I -B -S harness/tools/receive_workbook.py evaluator-start.zip --out evaluator-start'
+    assert html.count(f'<pre><code>{command}</code></pre>') == 1
+    assert html.index(command) < html.index('aau workflows verify-workbook-archive')
+    assert 'separately trusted checkout' in html and 'Do not extract the ZIP' in html
     with ZipFile(bundle) as archive:
         assert metadata['workbook_manifest_sha256'] == sha256(archive.read('evaluator-start/manifest.json')).hexdigest()
         guide = json.loads(archive.read('evaluator-start/workbook.json'))

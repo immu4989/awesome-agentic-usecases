@@ -114,10 +114,18 @@ directory. This is generated output; do not commit the generated files.
 
 ```bash
 GITHUB_SHA="$(git rev-parse HEAD)" python3 -I -B docs/build_evaluator_workbook.py
-node harness/browser-tests/check-workbook-preview.cjs docs/evaluator-workbook
+node harness/browser-tests/check-workbook-preview.cjs docs/evaluator-workbook preview-transfer
+python3 -I -B -S harness/tools/receive_workbook.py preview-transfer/evaluator-start.zip --out received-workbook --json
 ```
 
-The read-only Pages build regenerates the workbook before upload. A separate deployment job
+The browser activates the download with Enter in a separate, offline, script-disabled
+context. It checks the local URL, filename, exact bytes, size and SHA-256 against the
+generated ZIP and build records. Report and axe contexts reject all downloads. Omit the
+optional new transfer directory to check without saving. CI passes the actual downloaded
+bytes to the Python 3.11+ receiver; use new directories for both steps. Never commit either.
+
+The Pages build independently checks the no-install handoff outside the published tree
+before upload. A separate deployment job
 depends on that build; full CI and browser checks are separate from deployment. The local
 Chromium preview test does not assess screen-reader behavior or establish conformance.
 
