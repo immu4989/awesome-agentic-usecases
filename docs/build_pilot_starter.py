@@ -15,11 +15,13 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / 'docs'))
 try:
     from pilot_starter_archive import MEMBERS, _read, archive_bytes
+    from pilot_self_check import self_check, SELF_INPUTS
 finally:
     sys.path.pop(0)
 
 
-BUILDERS = ('docs/build_pilot_starter.py', 'docs/pilot_starter_archive.py', 'docs/pilot_starter_template.html.in')
+BUILDERS = ('docs/build_pilot_starter.py', 'docs/pilot_starter_archive.py', 'docs/pilot_starter_template.html.in',
+            *SELF_INPUTS)
 DEFAULT_REPO = 'immu4989/awesome-agentic-usecases'
 PUBLIC = ('cases.json', 'worksheet.json', 'index.html')
 
@@ -57,7 +59,10 @@ def practice(source, work):
                    cwd=work, check=True, capture_output=True, timeout=60)
     subprocess.run([*cmd, 'verify-sheet', kit / 'participant', '--sheet-sha256', pins['sheet_sha256']],
                    cwd=work, check=True, capture_output=True, timeout=60)
-    return {f'practice/{name}': _read(kit / 'participant' / name) for name in PUBLIC}, pins['sheet_sha256']
+    files = {f'practice/{name}': _read(kit / 'participant' / name) for name in PUBLIC}
+    # The optional public teaching key is never part of the participant directory.
+    feedback = self_check(files['practice/cases.json'], _read(kit / 'evaluator/control.json'), ROOT, _read)
+    return files, pins['sheet_sha256'], feedback
 
 
 def build(destination, revision, repository=DEFAULT_REPO):
@@ -74,7 +79,7 @@ def build(destination, revision, repository=DEFAULT_REPO):
             with target.open('xb') as stream:
                 stream.write(_read(ROOT / name))
         raw = archive_bytes(source)
-        files, sheet_hash = practice(source, work)
+        files, sheet_hash, feedback = practice(source, work)
         require(raw == archive_bytes(ROOT))
     checksum = sha256(raw).hexdigest()
     url = f'https://github.com/{repository}'
@@ -82,6 +87,7 @@ def build(destination, revision, repository=DEFAULT_REPO):
                 'source_url': f'{url}/commit/{revision}', 'source_files': len(MEMBERS),
                 'zip_file': 'pilot-starter.zip', 'zip_sha256': checksum, 'zip_bytes': len(raw),
                 'sheet_sha256': sheet_hash,
+                'self_check_sha256': sha256(feedback).hexdigest(),
                 'practice_files': {path: sha256(content).hexdigest() for path, content in files.items()},
                 'synthetic': True, 'boundary': 'Public teaching form, not a secret assessment or source authentication.'}
     index = _read(ROOT / 'docs/pilot_starter_template.html.in').decode()
@@ -91,7 +97,8 @@ def build(destination, revision, repository=DEFAULT_REPO):
         require(index.count('{{' + key + '}}') == 1)
         index = index.replace('{{' + key + '}}', text)
     require('{{' not in index)
-    files.update({'pilot-starter.zip': raw, 'SHA256SUMS': f'{checksum}  pilot-starter.zip\n'.encode(),
+    files.update({'self-check.html': feedback,
+                  'pilot-starter.zip': raw, 'SHA256SUMS': f'{checksum}  pilot-starter.zip\n'.encode(),
                   'build.json': (json.dumps(metadata, indent=2, sort_keys=True) + '\n').encode(),
                   'index.html': index.encode()})
     destination.mkdir()

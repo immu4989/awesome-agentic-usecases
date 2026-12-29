@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-{{HASH}}'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>What changed your decision? · AAU practice</title>
+<style>
+:root{color-scheme:light;--ink:#142e33;--muted:#40585e;--accent:#075b52;--line:#bed1cc}
+*{box-sizing:border-box}body{background:#fcfaf6;color:var(--ink);font:1rem/1.55 system-ui,sans-serif;margin:0;overflow-wrap:anywhere}
+header,main,footer{max-width:70rem;margin:auto;padding:1.4rem clamp(1rem,4vw,3rem)}
+header,footer{color:var(--muted);border-bottom:1px solid var(--line)}
+a{color:var(--accent);text-underline-offset:.22em}
+p{max-width:70ch}h1,h2,h3{line-height:1.15;text-wrap:balance}
+h1,h2{font-family:Georgia,serif;letter-spacing:-.03em;font-weight:500}
+h1{font-size:clamp(2.4rem,6.3vw,4.5rem);margin:.45em 0}h2{font-size:2rem}
+.eyebrow{color:var(--accent);font-size:.79rem;font-weight:750;letter-spacing:.12em;text-transform:uppercase}
+.step,article,details{padding:clamp(.8rem,2vw,1.5rem);border:1px solid var(--line);border-radius:8px;background:#fff;margin:1rem 0}
+.step{background:#edf4f0}.step h2,article h3{margin-top:0}
+label{display:block;font-weight:700;margin:.9rem 0 .4rem}
+input,button{font:inherit;max-width:100%;color:inherit}
+input{display:block;width:100%;padding:.4rem 0;margin-bottom:.5rem}button,input::file-selector-button{font:inherit;min-height:44px;
+padding:.55rem 1.25rem;cursor:pointer;border:1px solid var(--accent);border-radius:.3rem;background:white;color:var(--accent);font-weight:650}
+button{margin:.4rem .5rem .4rem 0}#score{color:white;background:var(--accent)}#score:disabled{background:#526863;cursor:default}
+:focus-visible{outline:3px solid #1f5994;outline-offset:4px}
+#message{font-weight:650;margin-bottom:0}#message.error{color:#8b2411}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,16rem),1fr));gap:1rem}
+.grid article{margin:0;background:white;border-top:4px solid var(--accent)}
+.big{display:block;color:var(--accent);font:2.5rem/1.2 Georgia,serif}
+summary{font-size:1.05rem;font-weight:700;cursor:pointer;min-height:44px;padding:.45rem 0;color:var(--accent)}
+details[open] summary{margin-bottom:.8rem}ol{padding-left:1.4rem}
+.history{padding:.8rem;background:#f0f4f3}
+@media print{header,.step{display:none}article{break-inside:avoid}}
+</style>
+</head>
+<body>
+<header><a href="index.html">Back to the practice starter</a></header>
+<main>
+<p class="eyebrow">Service evidence / Public answer key</p>
+<h1>What changed your decision?</h1>
+<p>Compare your answers with ten pairs of service records. A correct judgment can mean
+agreeing that the service failed. Use this page only after saving your public practice answers.</p>
+<section class="step" aria-labelledby="select">
+<h2 id="select">Check your saved rounds</h2>
+<p id="hint">Select only unmodified JSON downloads from this version of the public worksheet.
+Include round 1 and any consecutive retries, up to five files, in any order.
+No upload or autosave. Use synthetic data only.</p>
+<label for="rounds">Response files</label>
+<input id="rounds" type="file" multiple accept=".json,application/json" aria-describedby="hint">
+<button type="button" id="score" disabled>Check</button>
+<button type="button" id="clear">Clear</button>
+<p id="message" role="status" aria-atomic="true">Choose a saved round to begin.</p>
+<noscript>Local scoring needs JavaScript. Use the source starter for offline Python scoring instead.</noscript>
+</section>
+<section id="results" hidden aria-labelledby="headline">
+<h2 id="headline">Your 20 records</h2>
+<p>Entry counts the first round, including blanks. First answer uses each record’s earliest
+nonblank response. Latest uses its last nonblank response, even if a later round is blank.
+Unknown and abandoned are attempts, not decisions.</p>
+<div class="grid" id="scores"></div>
+<p id="changes"></p>
+<h2>Compare the evidence</h2>
+<p>Open a pair. Which detail changes the judgment? Each answer history goes from round 1
+to your final round. A blank means no attempt in that round.</p>
+<div id="pairs"></div>
+</section>
+</main>
+<footer>Public teaching form only. The key is in this page. Feedback is not a verified report,
+a measure of learning or an assessment of field performance. Keep your original downloads for replay.</footer>
+<script>{{SCRIPT}}</script>
+</body>
+</html>

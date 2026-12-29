@@ -26,6 +26,12 @@ python3 -I -B -S harness/browser-tests/check_pilot_replay.py docs/pilot-starter
 The browser opens the warm-up, follows the practice link and downloads the exact
 source ZIP without extracting it. The local scorer must accept the saved public
 answer, preserve 19 omissions and reject that same file on a fresh assignment.
+The [self-check](../../docs/PILOT_SELF_CHECK.md) uses that same download. It must
+match an independently calculated reference, accept a reversed selection of rounds
+1 and 2, and clear a stale score on invalid input. The suite compares browser
+scoring logic against 21 Python CLI reports, including full omissions and a
+perfect start followed by regressions. Keep the worksheet free of answers;
+only the separate public feedback page contains its key.
 
 This suite checks specific browser behavior in synthetic evidence reports. It is **not** a
 WCAG or Section 508 conformance assessment, an Accessibility Conformance Report, certification,

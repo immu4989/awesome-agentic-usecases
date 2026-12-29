@@ -2,6 +2,7 @@
 from hashlib import sha256
 import json
 from pathlib import Path
+from random import Random
 import subprocess
 import sys
 from tempfile import TemporaryDirectory
@@ -37,17 +38,64 @@ def check(work):
     print('Two browser downloads replayed: 20 planned, 18 unattempted, one retry, no answers overwritten.')
 
 
+def cross_check(work, kit, pin):
+    """Compare the pure JS function against actual Python CLI reports, not a second JS fixture."""
+    key = json.loads((kit / 'evaluator/control.json').read_bytes())['key']
+    blank = json.loads((kit / 'participant/worksheet.json').read_bytes())
+    ids = list(blank['judgments'])
+    model = {'form_sha256': blank['form_sha256'], 'ids': ids, 'key': key}
+    score_file = HERE.parents[1] / 'docs/templates/pilot-self-score.js'
+    probe = score_file.read_text(encoding='utf-8') + """
+const samples = JSON.parse(require('node:fs').readFileSync(0, 'utf8'));
+process.stdout.write(JSON.stringify(samples.map(sample => scorePractice(sample.model, sample.texts))));
+"""
+    rng = Random(31028)
+    choices = (None, None, 'supported', 'contradicted', 'wrong_source', 'insufficient', 'unknown', 'abandoned')
+    exact = {i: key[i] for i in ids}
+    empty = blank['judgments']
+    trials = [[empty], [exact], [empty, exact, empty], [exact, dict.fromkeys(ids, 'unknown')],
+              [dict.fromkeys(ids, 'supported')], [dict.fromkeys(ids, 'contradicted')]]
+    trials.extend([[{i: rng.choice(choices) for i in ids} for _ in range(n)]
+                   for n in range(1, 6) for _ in range(3)])
+    expected, samples = [], []
+    for index, rounds in enumerate(trials):
+        sample = work / f'comparison-{index}'
+        sample.mkdir()
+        paths, texts = [], []
+        for n, judgments in enumerate(rounds, 1):
+            raw = json.dumps(dict(blank, round=n, judgments=judgments), indent=2)
+            path = sample / f'round-{n}.json'
+            path.write_bytes(raw.encode())
+            paths.extend(['--round', path])
+            texts.append(raw)
+        result = sample / 'result'
+        cli('score', kit, '--control-sha256', pin, *paths, '--out', result)
+        report = json.loads((result / 'report.json').read_bytes())
+        fields = ('initial_round', 'first', 'latest', 'entry_recovery', 'attempt_count', 'retried_cases',
+                  'retry_attempts', 'recoveries', 'regressions', 'ever_correct')
+        rows = [{k: row[k] for k in ('case_id', 'expected', 'rounds', 'transition')} for row in report['rows']]
+        expected.append(dict({k: report[k] for k in fields}, rows=rows))
+        samples.append({'model': model, 'texts': texts[::-1]})
+    actual = json.loads(subprocess.check_output(['node', '-e', probe], input=json.dumps(samples).encode(),
+                                                timeout=30))
+    if json.dumps(actual, sort_keys=True) != json.dumps(expected, sort_keys=True):
+        raise ValueError('browser_score_differs_from_cli')
+    print(f'Browser scoring matches Python on {len(samples)} synthetic histories, one to five rounds.')
+
+
 def public_form(work, site):
     """Score real public-form bytes and refuse the same file on a newly randomized kit."""
     destination = work / 'public-return'
     subprocess.run(['node', HERE / 'check-pilot-starter.cjs', site, destination], check=True, timeout=120)
     kit, result = work / 'public-kit', work / 'public-score'
     controls = cli('prepare', '--public-practice', '--out', kit)
+    cross_check(work, kit, controls['control_sha256'])
     metadata = json.loads((site / 'build.json').read_bytes())
     if metadata['sheet_sha256'] != controls['sheet_sha256']:
         raise ValueError('unexpected_practice_version')
     cli('verify-sheet', site / 'practice', '--sheet-sha256', controls['sheet_sha256'])
     answer = destination / 'round-1.json'
+    subprocess.run(['node', HERE / 'check-pilot-self.cjs', site, answer], check=True, timeout=120)
     receipt = cli('score', kit, '--control-sha256', controls['control_sha256'], '--round', answer, '--out', result)
     cli('verify-result', kit, result, '--control-sha256', controls['control_sha256'],
         '--result-sha256', receipt['result_sha256'])

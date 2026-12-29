@@ -54,7 +54,8 @@ or [replay the service timelines](docs/PILOT_WINDOW.md).
 **Would you trust the right report?** [Try the 20-record exercise in your browser](https://immu4989.github.io/awesome-agentic-usecases/pilot-starter/).
 Judge service claims without the answer key, then compare each record with a close
 counterexample. A correctly reported failure can be the right answer.
-[Score the download offline](docs/PILOT_EXERCISE.md) with Python 3.11+, no Git or API key required.
+[Check your saved rounds locally in your browser](https://immu4989.github.io/awesome-agentic-usecases/pilot-starter/self-check.html)
+or [create a replayable report](docs/PILOT_EXERCISE.md) with Python 3.11+, no Git or API key required.
 
 **Evidence transparency:** the [recorded metric audit](EVALUATION_METRIC_AUDIT.md) recomputes all
 287 saved evaluation files and discloses 23 historical summary differences. Original observations
