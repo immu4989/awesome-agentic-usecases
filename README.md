@@ -43,6 +43,12 @@ with `aau workflows workbook --profile evaluator-start --out evaluator-start`, t
 Three ordered lessons retain 18 native examples, including 15 adverse outcomes; no server, account,
 external links or real evaluation data are needed. A verified learning workbook is not accepted evidence.
 
+**Would a pilot still look better if everyone counted?** Compare
+[missing outcomes](https://immu4989.github.io/awesome-agentic-usecases/pilot-flow/attrition.html)
+with [full follow-up](https://immu4989.github.io/awesome-agentic-usecases/pilot-flow/complete.html).
+Both show 80% versus 60% among recorded outcomes. In the first, the candidate could actually
+be 20 points behind. [Run the assignment review offline](docs/PILOT_FLOW.md).
+
 **Evidence transparency:** the [recorded metric audit](EVALUATION_METRIC_AUDIT.md) recomputes all
 287 saved evaluation files and discloses 23 historical summary differences. Original observations
 are preserved; internal consistency is not proof of real-world effectiveness.

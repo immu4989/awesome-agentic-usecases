@@ -132,11 +132,48 @@ def build(destination, revision, repository=DEFAULT_REPO):
         return descriptor
 
 
+def build_pilot_previews(destination):
+    """Publish only rendered synthetic comparisons, never supplied rosters or outcome ledgers."""
+    from aau_harness.pilot_flow import verify_pack
+    from aau_harness.pilot_flow_demo import create_demo
+
+    labels = {'attrition': 'Missing outcomes', 'complete': 'Full follow-up', 'crossover': 'Switched routes',
+              'no-follow-up': 'No follow-up', 'reversal': 'Recorded decline', 'unequal': 'Unequal groups'}
+    _require(not destination.exists() and not destination.is_symlink(), 'new_pilot_directory_required')
+    pages = {}
+    with TemporaryDirectory(prefix='aau-public-pilot-') as scratch:
+        demo = Path(scratch) / 'synthetic'
+        create_demo(demo)
+        pins = json.loads((demo / 'controls.json').read_bytes())
+        _require(set(pins) == set(labels), 'pilot_demo_inventory_changed')
+        for name, label in labels.items():
+            packet = demo / name
+            report = verify_pack(packet, **pins[name])
+            _require(report['exit_code'] == int(name != 'complete'), 'pilot_demo_outcome_changed')
+            html = (packet / 'review.html').read_text(encoding='utf-8')
+            _require(html.count('<main>') == html.count('<title>') == 1, 'pilot_template_changed')
+            links = ' · '.join(f'<a href="{key}.html">{text}</a>' if key != name else
+                               f'<strong aria-current="page">{text}</strong>' for key, text in labels.items())
+            heading = (f'<p class="eyebrow">Synthetic exercise · {label}</p>'
+                       f'<nav aria-label="Compare synthetic pilots">{links}</nav>')
+            footer = ('<p>This public example contains only synthetic HTML. To inspect the exact fractions '
+                      f'in <code>{name}/report.json</code>, run <code>aau pilot-flow demo --out pilot-examples</code> '
+                      'with a matching checkout and open that file inside <code>pilot-examples</code>.</p>')
+            _require(html.count('</main>') == 1, 'pilot_template_changed')
+            pages[name] = (html.replace('<title>', f'<title>{label} · ')
+                           .replace('<main>', '<main>' + heading)
+                           .replace('</main>', footer + '</main>')).encode()
+    destination.mkdir()
+    for name, content in pages.items():
+        _write(destination / f'{name}.html', content)
+
+
 def main():
     _require(len(sys.argv) == 1, 'no_workbook_build_arguments_allowed')
     revision = _source_revision(ROOT, os.environ.get('GITHUB_SHA'))
     sys.path[:0] = [str(ROOT / 'harness/src'), str(ROOT / 'docs')]
     result = build(ROOT / 'docs/evaluator-workbook', revision, os.environ.get('GITHUB_REPOSITORY', DEFAULT_REPO))
+    build_pilot_previews(ROOT / 'docs/pilot-flow')
     print(f"Built {result['examples']} synthetic reports from {revision}; ZIP SHA-256 {result['zip_sha256']}")
 
 

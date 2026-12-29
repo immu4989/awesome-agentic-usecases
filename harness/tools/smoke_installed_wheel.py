@@ -945,6 +945,26 @@ def smoke(wheel: Path, *, workbook_archive=None, workbook_sha256=None) -> None:
         with (root / 'case-mix-copy/candidate/evaluation.json').open('ab') as stream:
             stream.write(b' ')
         run([cli, 'case-mix', 'verify', 'case-mix-copy', '--request-sha256', pin], expected=2)
+        pilot = root / 'pilot-demo'
+        run([cli, 'workflows', 'demo', 'pilot-flow', '--out', pilot])
+        pilot_cases = pilot / 'example'
+        for variant in ('attrition', 'complete', 'crossover', 'no-follow-up', 'unequal', 'reversal'):
+            case = pilot_cases / variant
+            expected_code = int(variant != 'complete')
+            plan_pin = hashlib.sha256((case / 'plan.json').read_bytes()).hexdigest()
+            ledger_pin = hashlib.sha256((case / 'ledger.json').read_bytes()).hexdigest()
+            pins = ['--plan-sha256', plan_pin, '--ledger-sha256', ledger_pin]
+            run([cli, 'pilot-flow', 'verify', case, *pins], expected=expected_code)
+            if variant == 'attrition':
+                copy = root / 'pilot-copy'
+                run([cli, 'pilot-flow', 'create', case / 'plan.json', case / 'ledger.json',
+                     *pins, '--out', copy], expected=1)
+                if (copy / 'report.json').read_bytes() != (case / 'report.json').read_bytes():
+                    raise RuntimeError('installed pilot replay did not reproduce the assigned census')
+                run([cli, 'pilot-flow', 'verify', copy, *pins[:-1], '0' * 64], expected=2)
+                with (copy / 'review.html').open('ab') as stream:
+                    stream.write(b' ')
+                run([cli, 'pilot-flow', 'verify', copy, *pins], expected=2)
         support = root / 'sample-support-demo'
         run([cli, 'case-mix-support', 'demo', '--out', support])
         run([cli, 'case-mix-support', 'demo', '--out', support], expected=2)

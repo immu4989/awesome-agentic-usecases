@@ -91,6 +91,10 @@ The omitted-defect SCRT retest report is also captured at both widths.
 The delayed-outcome report with late-arriving reviews has desktop and narrow screenshots too.
 The outcome-history comparison with replaced evidence is captured at both widths as well.
 The grader-exposure report captures selective exclusion without hiding full validation errors.
+All six original-assignment pilot reports are checked at both widths, including the
+fully missing ledger. The keyboard check asserts the headline bounds for both attrition
+and absent follow-up. An omitted pilot report prevents either browser runner from starting.
+
 The case-mix reversal report is captured at both widths, keeping the rising raw rate beside
 declining fixed-mix results; missing-cell and masked-regression reports are also checked.
 All four case-mix sample-support and seven interim-access reports are included in the default

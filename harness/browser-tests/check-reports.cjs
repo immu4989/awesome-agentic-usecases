@@ -61,6 +61,12 @@ const REPORTS = [
   'case-mix-support/large/review.html',
   'case-mix-support/fixed-benchmark/review.html',
   'case-mix-support/stopped-early/review.html',
+  'pilot-flow/attrition/review.html',
+  'pilot-flow/complete/review.html',
+  'pilot-flow/crossover/review.html',
+  'pilot-flow/no-follow-up/review.html',
+  'pilot-flow/reversal/review.html',
+  'pilot-flow/unequal/review.html',
   'interim-access/eight-of-forty/review.html',
   'interim-access/unobserved/review.html',
   'interim-access/handoff/review.html',
@@ -352,6 +358,18 @@ async function main() {
             assert.ok(fs.statSync(path.join(root, 'workbook', link)).isFile(), 'missing workbook report');
           }
         }
+        if (relative.startsWith('pilot-flow/')) {
+          assert.equal(await page.locator('h1').innerText(), 'Pilot outcomes by original assignment');
+          assert.deepEqual(await page.locator('nav.report-nav a').evaluateAll(links => links.map(a => a.hash)),
+            ['#bounds', '#uptake', '#limits']);
+          assert.equal(await page.locator('table').count(), 2);
+          if (relative === 'pilot-flow/attrition/review.html') {
+            assert.match(await page.locator('.notice').innerText(), /−20 to \+30 percentage points/);
+          }
+          if (relative === 'pilot-flow/no-follow-up/review.html') {
+            assert.match(await page.locator('.notice').innerText(), /−100 to \+100 percentage points/);
+          }
+        }
         if (relative.startsWith('case-mix/')) {
           assert.equal(await page.locator('h1').innerText(), 'Fixed case-mix comparison');
           assert.equal(await page.locator('h2#rates').innerText(), 'Overall and fixed rates');
@@ -363,7 +381,7 @@ async function main() {
         await page.locator('.scroll').first().focus();
         assert.ok(parseFloat(await page.locator('.scroll').first().evaluate(el => getComputedStyle(el).outlineWidth)) >= 2);
         await page.emulateMedia({ forcedColors: 'none' });
-        const screenshotName = profile || /^(case-mix-support|interim-access|byo-review)\//.test(relative)
+        const screenshotName = profile || /^(case-mix-support|interim-access|byo-review|pilot-flow)\//.test(relative)
           ? relative.replace('/example/', '/').replace('/review.html', '').replaceAll('/', '-') : {
           'case-mix/reversal/review.html': 'case-mix-reversal',
           'workbook/index.html': 'evaluator-workbook',

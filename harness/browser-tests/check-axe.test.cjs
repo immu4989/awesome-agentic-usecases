@@ -28,9 +28,16 @@ test('default keyboard and axe inventory retains paired native gains, losses and
   assert.equal(BYO_REPORTS.flatMap(name => casesFor(name, Buffer.from('<main>Fixed report</main>'))).length, 6);
 });
 
+test('pilot review includes every missingness and uptake example at both widths', () => {
+  const pilots = REPORTS.filter(name => name.startsWith('pilot-flow/'));
+  assert.deepEqual(pilots, ['attrition', 'complete', 'crossover', 'no-follow-up', 'reversal', 'unequal']
+    .map(name => `pilot-flow/${name}/review.html`));
+  assert.equal(pilots.flatMap(name => casesFor(name, Buffer.from('<main>Fixed report</main>'))).length, 12);
+});
+
 for (const script of ['check-reports.cjs', 'check-axe.cjs']) {
   for (const omitted of ['case-mix-support/stopped-early/review.html', 'interim-access/intake-mismatch/review.html',
-    'byo-review/baseline-unavailable/review.html']) {
+    'byo-review/baseline-unavailable/review.html', 'pilot-flow/no-follow-up/review.html']) {
     test(`${script} refuses an incomplete default inventory missing ${omitted}`, () => {
       const root = fs.mkdtempSync(path.join(os.tmpdir(), 'aau-support-access-inventory-'));
       try {

@@ -8,6 +8,7 @@ from pathlib import Path
 from aau_harness.coverage_demo import create_demo as coverage_demo
 from aau_harness.case_mix_demo import create_demo as case_mix_demo
 from aau_harness.case_mix_support_demo import create_demo as case_mix_support_demo
+from aau_harness.pilot_flow_demo import create_demo as pilot_flow_demo
 from aau_harness.interim_access_demo import create_demo as interim_access_demo
 from aau_harness.byo_review import create_demo as byo_review_demo
 from aau_harness.evaluator_workbook import create_workbook
@@ -82,6 +83,7 @@ def create_fixtures(directory):
     coverage_demo(directory / 'coverage')
     case_mix_demo(directory / 'case-mix')
     case_mix_support_demo(directory / 'case-mix-support')
+    pilot_flow_demo(directory / 'pilot-flow')
     interim_access_demo(directory / 'interim-access')
     byo_review_demo(directory / 'byo-review')
     create_workbook(directory / 'workbook')

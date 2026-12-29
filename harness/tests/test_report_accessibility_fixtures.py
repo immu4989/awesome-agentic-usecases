@@ -12,12 +12,14 @@ import subprocess
 import pytest
 
 from aau_harness.case_mix_support import verify_pack as verify_support
+from aau_harness.pilot_flow import verify_pack as verify_pilot
 from aau_harness.interim_access import verify_pack as verify_access
 from aau_harness.byo_review import verify_pack as verify_byo
 
 
 ROOT = Path(__file__).resolve().parents[2]
 EXPECTED = {
+    'pilot-flow': {'attrition': 1, 'complete': 0, 'crossover': 1, 'no-follow-up': 1, 'reversal': 1, 'unequal': 1},
     'case-mix-support': {'small': 1, 'large': 0, 'fixed-benchmark': 1, 'stopped-early': 1},
     'interim-access': {'eight-of-forty': 1, 'unobserved': 1, 'handoff': 0, 'late-fulfilment': 1,
                        'missing-census': 1, 'contradiction': 1, 'intake-mismatch': 1},
@@ -44,7 +46,8 @@ def fixture_tool(monkeypatch):
     # Only older fixture families are stubbed. These focused families and native replay
     # remain real; this focused test needs neither optional parsers nor worker processes.
     for name in vars(tool).copy():
-        if name.endswith('_demo') and name not in ('case_mix_support_demo', 'interim_access_demo', 'byo_review_demo'):
+        if name.endswith('_demo') and name not in ('case_mix_support_demo', 'interim_access_demo', 'byo_review_demo',
+                                                  'pilot_flow_demo'):
             monkeypatch.setattr(tool, name, lambda *args, **kwargs: None)
     for name in ('create_workbook', 'create_pack', 'verify_pack'):
         monkeypatch.setattr(tool, name, lambda *args, **kwargs: None)
@@ -73,7 +76,11 @@ def test_new_families_are_generated_replayable_and_match_browser_census(fixture_
     for family, variants in EXPECTED.items():
         for variant, code in variants.items():
             packet = directory / family / variant
-            if family == 'byo-review':
+            if family == 'pilot-flow':
+                report = verify_pilot(packet, **{role + '_sha256': sha256((packet / (role + '.json')).read_bytes()).hexdigest()
+                                                 for role in ('plan', 'ledger')})
+                sections = {'bounds', 'uptake', 'limits'}
+            elif family == 'byo-review':
                 report = verify_byo(packet, **{role + '_sha256': sha256((packet / (role + '.json')).read_bytes()).hexdigest()
                                                for role in ('request', 'suite', 'baseline', 'candidate')})
                 sections = {'counts', 'checks', 'pairs', 'limits'}

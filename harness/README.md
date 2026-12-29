@@ -4791,6 +4791,25 @@ representativeness, fairness, statistical power, protected holdouts, compliance,
 readiness. Resource bounds and user-selected floors are engineering choices, not those sources'
 requirements. Domain experts must still justify scope, cases, exclusions, annotations, and studies.
 
+### Compare pilot outcomes by original assignment
+
+Did a new service route really do better, or did fewer outcomes get recorded?
+Use a trusted checkout or a wheel built from it:
+
+```bash
+aau pilot-flow demo --out pilot-examples
+```
+
+Open `pilot-examples/attrition/review.html` and then `complete/review.html`. Both show
+80% versus 60% among known outcomes. In the first, ten of the twenty assigned to the new
+route have no recorded outcome. With all assignments counted, the difference could be
+−20 to +30 percentage points. In the second the recorded difference is exactly +20 points.
+Neither result establishes a causal effect.
+
+The [pilot review guide](../docs/PILOT_FLOW.md) covers the two separately pinned inputs,
+service crossover and nonuse, replay, missingness bounds and privacy limits. The packet
+retains both source files. Use synthetic or authorized, nonidentifying inputs only.
+
 ### Compare changing cohorts with a fixed case mix
 
 `aau case-mix` compares two complete `coverage-review` packets using one independently pinned

@@ -21,7 +21,7 @@ It explains inputs, receiving controls and unresolved human decisions without in
 An explicit `aau workflows demo supplier-evidence --out NEW_DIRECTORY` builds synthetic learning
 material only; its native failures and unknowns remain visible, and its pins are not agency approvals.
 
-### Three questions before a pilot review
+### Four questions before a pilot review
 
 Try these synthetic exercises with the current repository harness. Each creates a new local
 workspace, not an approval record. Read the native results under `example/` even if demo creation
@@ -31,6 +31,7 @@ succeeds. No service credentials or applicant data are needed.
 |---|---|---|
 | Did the export omit part of the evaluation? | `aau workflows demo recording-preflight --out check-export` | Compare `shrunken-census` with `recorded-failure`. The former drops two of six attempts. The latter is complete despite a low score. |
 | How much does the sample support? | `aau workflows demo case-mix-support --out check-sample` | Contrast `small`, `large` and `fixed-benchmark`. The same 30-point rise does not support the same inference. |
+| Did missing outcomes change the story? | `aau workflows demo pilot-flow --out check-pilot` | In [the assignment review](docs/PILOT_FLOW.md), compare `attrition` with `complete`. Both show 80% versus 60% among known outcomes. Only one has follow-up for everyone assigned. |
 | Could people still use an alternative route while a defect was open? | `aau workflows demo interim-access --out check-access` | Compare `eight-of-forty` with `unobserved`. Thirty-two hours of recorded downtime and 32 hours of missing evidence need different follow-up. |
 
 If the original delivery is a CSV file, use the [CSV preflight](docs/CSV_PREFLIGHT.md)

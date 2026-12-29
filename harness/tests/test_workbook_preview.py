@@ -31,6 +31,28 @@ class Links(HTMLParser):
             self.hrefs.append(dict(attrs)['href'])
 
 
+def test_public_pilot_previews_have_only_six_crosslinked_synthetic_reports(tmp_path):
+    target = tmp_path / 'pilot'
+    preview.build_pilot_previews(target)
+    names = {'attrition', 'complete', 'crossover', 'no-follow-up', 'reversal', 'unequal'}
+    assert set(target.iterdir()) == {target / f'{name}.html' for name in names}
+    titles = set()
+    for page in target.iterdir():
+        html = page.read_text(encoding='utf-8')
+        assert 'Synthetic exercise' in html and 'unit-' not in html and 'https:' not in html
+        titles.add(html.split('<title>', 1)[1].split('</title>', 1)[0])
+        assert f'{page.stem}/report.json' in html and 'aau pilot-flow demo' in html
+        links = Links()
+        links.feed(html)
+        assert sorted(href for href in links.hrefs if not href.startswith('#')) == sorted(
+            name + '.html' for name in names if name != page.stem)
+    assert len(titles) == len(names)
+    assert '−20 to +30 percentage points' in (target / 'attrition.html').read_text(encoding='utf-8')
+    assert 'comparator: +20 percentage points' in (target / 'complete.html').read_text(encoding='utf-8')
+    with pytest.raises(ValueError, match='new_pilot'):
+        preview.build_pilot_previews(target)
+
+
 def test_every_byte_bound_source_survives_autocrlf_checkout(tmp_path):
     def git(*args):
         return subprocess.check_output(['git', '-c', 'core.autocrlf=true', *args], cwd=tmp_path)

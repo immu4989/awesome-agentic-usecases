@@ -174,6 +174,13 @@ ENTRIES = (
            ['aau', 'recording-preflight', 'demo'], 'Compare the reduced case census with a complete low-scoring run.',
            'Import readiness is not score validity. Do not shorten the plan or invent unobserved attempts.',
            'docs/RECORDING_PREFLIGHT.md'),
+    _entry('pilot-flow', 'Could missing outcomes reverse an apparent pilot improvement?',
+           'assignment attrition uptake crossover missing follow-up pilot bounds',
+           'An original two-arm assignment roster and later binary outcomes at one shared follow-up.',
+           'Retain the pre-outcome plan digest separately from the later ledger digest. Check both at replay.',
+           ['aau', 'pilot-flow', 'demo'], 'Compare observed rates with all-assigned bounds and service uptake.',
+           'Neither the ledger nor its bounds establish randomization, causal benefit or approval.',
+           'docs/PILOT_FLOW.md'),
     _entry('case-mix-support', 'Does the sample support an increase at fixed channel weights?',
            'uncertainty confidence interval sampling horizon cohort benchmark case mix',
            'A sampling design and the complete native case-mix packet.',
@@ -323,6 +330,8 @@ def _run_demo(identity, directory):
         from .grader_exposure_demo import create_demo
     elif identity == 'outcome-monitor':
         from .outcome_demo import create_demo
+    elif identity == 'pilot-flow':
+        from .pilot_flow_demo import create_demo
     elif identity == 'case-mix':
         from .case_mix_demo import create_demo
     elif identity == 'case-mix-support':
