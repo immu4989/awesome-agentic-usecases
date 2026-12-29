@@ -7,10 +7,13 @@ After browser setup, from the repository root with a new output directory:
 ```sh
 python3 -I -B -S harness/tools/pilot_strata.py preview --out workload-pages
 node harness/browser-tests/check-pilot-strata.cjs workload-pages
+python3 -I -B -S harness/tools/pilot_time.py preview --out duration-pages
+node harness/browser-tests/check-pilot-strata.cjs duration-pages --time
 ```
 
 This checks the five fixed [pilot workload examples](../../docs/PILOT_STRATA.md),
-including the missing-arm result, at 1280 and 320 CSS pixels. It does not test
+and five [duration examples](../../docs/PILOT_TIME.md), including a missing arm
+and a reopening exactly at the deadline, at 1280 and 320 CSS pixels. It does not test
 the classification of real requests or establish accessibility conformance.
 
 ## Service evidence exercise

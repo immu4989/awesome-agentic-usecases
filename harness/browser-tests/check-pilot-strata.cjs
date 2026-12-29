@@ -46,7 +46,30 @@ async function focusByTab(page, target) {
   assert.fail('native Tab did not reach the requested link or table');
 }
 
-async function structure(page, name) {
+const TIME = {
+  reopened: ['+25', '+5 d', '15.5 d', 'success', '1', '28 d'],
+  continuous: ['+25', '−1.5 d', '9 d', 'success', '0', '2 d'],
+  partial: ['0 to +25', '−2 d to +5.5 d', '8.5 d to 16 d', 'missing', 'Unknown', '0 d to 30 d'],
+  'at-deadline': ['0', '−1.5 d', '9 d', 'failure', '1', '2 d'],
+  'after-deadline': ['+25', '−1.5 d', '9 d', 'success', '0', '2 d'],
+};
+
+function timeRows(name, index) {
+  const [, , mean, state, reopened, duration] = TIME[name];
+  if (!index) return [
+    ['candidate', '4', state === 'success' ? '4' : '3', state === 'missing' ? '1' : '0', mean],
+    ['comparator', '4', '3', '0', '10.5 d'],
+  ];
+  const result = {success: 'fulfilled at deadline', missing: 'partial coverage', failure: 'not fulfilled at deadline'};
+  return [
+    ['1', 'candidate', state, reopened, duration, result[state]],
+    ...['2','3','4'].map(i => [i, 'candidate', 'success', '0', i === '4' ? '30 d' : '2 d', result.success]),
+    ...['5','6','7'].map(i => [i, 'comparator', 'success', '0', '4 d', result.success]),
+    ['8', 'comparator', 'failure', '0', '30 d', result.failure],
+  ];
+}
+
+async function structure(page, name, names, captions, timing) {
   assert.equal(await page.locator('script,iframe,object,embed,img,video,audio,form,input,button,link').count(), 0,
     'preview must remain passive and self-contained');
   assert.equal(await page.locator('html').getAttribute('lang'), 'en');
@@ -56,24 +79,26 @@ async function structure(page, name) {
   const policy = await page.locator('meta[http-equiv="Content-Security-Policy"]').getAttribute('content');
   assert.ok(policy.includes("default-src 'none'") && policy.includes("form-action 'none'"));
   assert.deepEqual(await page.locator('a').evaluateAll(nodes => nodes.map(node => node.getAttribute('href'))),
-    NAMES.map(value => `${value}.html`), 'only five approved local navigation targets are allowed');
+    names.map(value => `${value}.html`), 'only five approved local navigation targets are allowed');
   assert.deepEqual(await page.locator('a[aria-current="page"]').evaluateAll(nodes => nodes.map(node => node.getAttribute('href'))),
     [`${name}.html`]);
   const expected = EXPECTED[name];
-  assert.deepEqual(await page.locator('.grid > article > strong').allTextContents(), expected.cards);
-  assert.ok((await page.locator('.notice').textContent()).includes(expected.flag));
-  assert.ok((await page.locator('body').textContent()).includes('Neither a causal estimate nor a confidence interval'));
-  assert.deepEqual(await page.locator('table caption').allTextContents(), CAPTIONS);
+  assert.deepEqual(await page.locator('.grid > article > strong').allTextContents(),
+    timing ? TIME[name].slice(0, 2) : expected.cards);
+  if (!timing) assert.ok((await page.locator('.notice').textContent()).includes(expected.flag));
+  assert.ok((await page.locator('body').textContent()).includes(timing
+    ? 'not applicant effort' : 'Neither a causal estimate nor a confidence interval'));
+  assert.deepEqual(await page.locator('table caption').allTextContents(), captions);
   assert.equal(await page.locator('.scroll').count(), 2);
   for (let index = 0; index < 2; index++) {
     const region = page.locator('.scroll').nth(index);
     assert.equal(await region.getAttribute('tabindex'), '0');
     assert.equal(await region.getAttribute('role'), 'group');
-    assert.equal(await region.getAttribute('aria-label'), `Scrollable table: ${CAPTIONS[index]}`);
+    assert.equal(await region.getAttribute('aria-label'), `Scrollable table: ${captions[index]}`);
     assert.equal(await region.locator('thead th:not([scope="col"]),tbody tr > :first-child:not(th[scope="row"])').count(), 0);
     const rows = await region.locator('tbody tr').evaluateAll(nodes => nodes.map(row =>
       Array.from(row.cells, cell => cell.textContent.trim())));
-    const wanted = index === 0 ? expected.contrasts : expected.cells.map((cells, i) =>
+    const wanted = timing ? timeRows(name, index) : index === 0 ? expected.contrasts : expected.cells.map((cells, i) =>
       [i < 2 ? 'complex' : 'routine', i % 2 ? 'comparator' : 'candidate', ...cells.map(String)]);
     assert.deepEqual(rows, wanted, `${name}: table census or rates differ`);
   }
@@ -138,11 +163,15 @@ async function scan(page, label) {
 }
 
 async function main(argv = process.argv.slice(2)) {
-  assert.equal(argv.length, 1, 'usage: node check-pilot-strata.cjs SITE');
+  assert.ok(argv.length === 1 || (argv.length === 2 && argv[1] === '--time'),
+    'usage: node check-pilot-strata.cjs SITE [--time]');
+  const timing = argv[1] === '--time';
+  const names = timing ? Object.keys(TIME) : NAMES;
+  const captions = timing ? ['Keep all original assignments', 'Recorded unfulfilled time by original plan row'] : CAPTIONS;
   const root = path.resolve(argv[0]);
   assert.ok(fs.lstatSync(root).isDirectory() && !fs.lstatSync(root).isSymbolicLink());
-  const originals = new Map(NAMES.map(name => [name, read(path.join(root, `${name}.html`))]));
-  const urls = Object.fromEntries(NAMES.map(name => [name, pathToFileURL(path.join(root, `${name}.html`)).href]));
+  const originals = new Map(names.map(name => [name, read(path.join(root, `${name}.html`))]));
+  const urls = Object.fromEntries(names.map(name => [name, pathToFileURL(path.join(root, `${name}.html`)).href]));
   const allowed = new Set(Object.values(urls));
   const denied = [], consoleMessages = [], errors = [], unsolicited = [], scans = [];
   const browser = await chromium.launch({headless: true});
@@ -165,17 +194,17 @@ async function main(argv = process.argv.slice(2)) {
         page.on('download', () => unsolicited.push('download'));
         for (const width of [1280, 320]) {
           await page.setViewportSize({width, height: 900});
-          await page.goto(urls.reversal);
-          for (const [index, name] of NAMES.entries()) {
+          await page.goto(urls[names[0]]);
+          for (const [index, name] of names.entries()) {
             if (javaScriptEnabled) await page.goto(urls[name]);
             assert.equal(page.url(), urls[name]);
-            await structure(page, name);
+            await structure(page, name, names, captions, timing);
             await reflow(page, `${name} ${width}`);
             if (javaScriptEnabled) scans.push(await scan(page, `${name} ${width}`));
             else {
               keyboardScrolls += await tablesByKeyboard(page, width);
               await reflow(page, `${name} ${width} after keyboard scroll`);
-              const next = NAMES[(index + 1) % NAMES.length];
+              const next = names[(index + 1) % names.length];
               await focusByTab(page, page.locator(`nav a[href="${next}.html"]`));
               await Promise.all([page.waitForURL(urls[next]), page.keyboard.press('Enter')]);
             }
@@ -189,7 +218,7 @@ async function main(argv = process.argv.slice(2)) {
     assert.deepEqual(errors, [], 'page script errors');
     assert.deepEqual(unsolicited, [], 'unrequested browser action');
     for (const [name, before] of originals) assert.deepEqual(read(path.join(root, `${name}.html`)), before);
-    console.log(JSON.stringify({reports: NAMES, viewports: [1280, 320], keyboard_scripts: 'disabled',
+    console.log(JSON.stringify({reports: names, viewports: [1280, 320], keyboard_scripts: 'disabled',
       keyboardScrolls, browser: browser.version(), axe: require('axe-core/package.json').version, scans,
       boundary: 'Synthetic offline DOM, keyboard, reflow and automated rule checks; not accessibility conformance or service outcomes.'}));
   } finally { await browser.close(); }

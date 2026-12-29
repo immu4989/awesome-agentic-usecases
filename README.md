@@ -49,7 +49,8 @@ with [full follow-up](https://immu4989.github.io/awesome-agentic-usecases/pilot-
 Both show 80% versus 60% among recorded outcomes. In the first, the candidate could actually
 be 20 points behind. [Run the assignment review offline](docs/PILOT_FLOW.md).
 If outcomes come from ticket logs, [compare a day-29 reopening to a day-31 reopening](https://immu4989.github.io/awesome-agentic-usecases/pilot-window/reopened-before/review.html)
-or [replay the service timelines](docs/PILOT_WINDOW.md).
+or [replay the service timelines](docs/PILOT_WINDOW.md). Even when the deadline result is the same,
+[a reopening can add 26 days without fulfillment](https://immu4989.github.io/awesome-agentic-usecases/pilot-time/reopened.html).
 
 **76% beats 43%. Or does it?** The candidate did worse on both routine and complex work.
 [See the reversal](https://immu4989.github.io/awesome-agentic-usecases/pilot-strata/reversal.html)

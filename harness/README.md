@@ -4834,6 +4834,13 @@ The same task is reopened on day 29 or day 31. Only the former changes its day-3
 Follow the link to the original-assignment comparison. Incomplete follow-up stays unknown;
 an administrative closure alone does not establish fulfillment or failure.
 
+### Did a better deadline score hide more time unfulfilled?
+
+[Replay the same service timelines](../docs/PILOT_TIME.md) with
+`python3 -I -B -S harness/tools/pilot_time.py demo --out service-time`
+in a trusted checkout. Compare the deadline endpoint to all time before
+fulfillment and after reopening, keeping unknown histories in the denominator.
+
 ### Practice assessing a service claim without seeing the key
 
 From a trusted checkout or the [source starter](https://immu4989.github.io/awesome-agentic-usecases/pilot-starter/)

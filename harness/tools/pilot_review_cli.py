@@ -1,0 +1,87 @@
+"""Shared local source controls for checkout-only pilot reviews."""
+import argparse
+from pathlib import Path
+import sys
+
+from aau_harness.agent_bom import digest, rendered
+from aau_harness.pilot_flow import _Once
+from receive_workbook import _new_output, _parents, _read, _unlinked
+
+
+def require(condition):
+    if not condition:
+        raise ValueError('invalid_pilot_review')
+
+
+def write(folder, files):
+    target = _new_output(folder)
+    target.mkdir(mode=0o700)
+    for name, data in files.items():
+        with (target / name).open('xb') as stream:
+            stream.write(data)
+
+
+def verify(folder, files):
+    _parents(folder.absolute())
+    require(_unlinked(folder.lstat()) and folder.is_dir() and {p.name for p in folder.iterdir()} == set(files))
+    for name, raw in files.items():
+        require(_read(folder / name) == raw)
+
+
+def examples(folder, preview, names, example, build, validate, render):
+    target = _new_output(folder)
+    pages = {}
+    if not preview:
+        target.mkdir(mode=0o700)
+    for name in names:
+        raw = example(name)
+        pins = {key: digest(value) for key, value in raw.items()}
+        result, files = build(raw, pins)
+        validate(name, result)
+        if preview:
+            pages[name + '.html'] = render(result, name)
+        else:
+            sample = target / name
+            write(sample, {**{key + '.json': value for key, value in raw.items()}, 'pins.json': rendered(pins)})
+            write(sample / 'review', files)
+            verify(sample / 'review', files)
+    if preview:
+        write(target, pages)
+        verify(target, pages)
+
+
+def run(description, sources, names, example, build, validate, render, argv=None):
+    parser = argparse.ArgumentParser(description=description, allow_abbrev=False)
+    commands = parser.add_subparsers(dest='command', required=True)
+    for name in ('demo', 'preview', 'create', 'verify'):
+        command = commands.add_parser(name, allow_abbrev=False)
+        if name in ('create', 'verify'):
+            for source in sources:
+                command.add_argument(source, type=Path)
+                command.add_argument(f'--{source}-sha256', required=True, action=_Once)
+        command.add_argument('--report' if name == 'verify' else '--out', type=Path, required=True, action=_Once)
+    args = parser.parse_args(argv)
+    try:
+        if args.command in ('demo', 'preview'):
+            preview = args.command == 'preview'
+            examples(args.out, preview, names, example, build, validate, render)
+            first = next(iter(names))
+            print('Synthetic examples only. Start with ' + first + ('.html' if preview else '/review/review.html'))
+            return 0
+        inputs = {}
+        for source in sources:
+            path = getattr(args, source).absolute()
+            _parents(path)
+            inputs[source] = _read(path)
+        pins = {source: getattr(args, source + '_sha256') for source in sources}
+        report, files = build(inputs, pins)
+        if args.command == 'create':
+            write(args.out, files)
+        verify(args.report if args.command == 'verify' else args.out, files)
+        print('Review required.' if report['exit_code'] else 'No configured flags.',
+              'Read review.html; descriptive comparison only, never approval.')
+        return report['exit_code']
+    except (ValueError, TypeError, KeyError, OSError, OverflowError, RecursionError):
+        print('Review rejected. Check the three original inputs, separate pins, exact census '
+              'and output location. Do not use partial output.', file=sys.stderr)
+        return 2
