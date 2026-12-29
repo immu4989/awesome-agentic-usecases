@@ -1,5 +1,18 @@
 # Offline report interaction checks
 
+## Workload reversals
+
+After browser setup, from the repository root with a new output directory:
+
+```sh
+python3 -I -B -S harness/tools/pilot_strata.py preview --out workload-pages
+node harness/browser-tests/check-pilot-strata.cjs workload-pages
+```
+
+This checks the five fixed [pilot workload examples](../../docs/PILOT_STRATA.md),
+including the missing-arm result, at 1280 and 320 CSS pixels. It does not test
+the classification of real requests or establish accessibility conformance.
+
 ## Service evidence exercise
 
 After the browser setup below, from the repository root:

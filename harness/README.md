@@ -4810,6 +4810,15 @@ The [pilot review guide](../docs/PILOT_FLOW.md) covers the two separately pinned
 service crossover and nonuse, replay, missingness bounds and privacy limits. The packet
 retains both source files. Use synthetic or authorized, nonidentifying inputs only.
 
+### Did one arm get easier work?
+
+Run `python3 -I -B -S harness/tools/pilot_strata.py demo --out workloads`
+from a trusted checkout with Python 3.11+. Open `workloads/reversal/review/review.html`.
+The [workload review](../docs/PILOT_STRATA.md) combines the pilot plan and outcome
+ledger with a separately pinned classification for every assignment. Compare
+actual workloads with a shared mix. Missing outcomes widen the range. An absent
+arm withholds the common-mix result; it never silently drops a workload.
+
 ### Was the service fulfilled at the deadline?
 
 A closed request may only have been transferred. Even a recorded fulfillment can be

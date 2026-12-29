@@ -1,0 +1,199 @@
+// Fixed synthetic previews only; keyboard checks run with page scripts disabled.
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+const {pathToFileURL} = require('node:url');
+const {chromium} = require('playwright');
+const AXE = fs.readFileSync(require.resolve('axe-core/axe.min.js'), 'utf8');
+const NAMES = ['reversal', 'missing', 'gap', 'hidden-loss', 'consistent'];
+const CAPTIONS = ['Workload contrasts and their weights', 'Success by workload and original arm'];
+// Independent public-fixture census: assigned, successes, failures, missing, displayed rate.
+const EXPECTED = {
+  reversal: {cards: ['+33', '−7.5'], flag: 'direction reversal',
+    contrasts: [['complex', '100', '1/2', '−10'], ['routine', '100', '1/2', '−5']],
+    cells: [[20, 4, 16, 0, '20%'], [80, 24, 56, 0, '30%'], [80, 72, 8, 0, '90%'], [20, 19, 1, 0, '95%']]},
+  missing: {cards: ['+33 to +38', '−7.5 to +5'], flag: 'missing outcomes',
+    contrasts: [['complex', '100', '1/2', '−10 to +15'], ['routine', '100', '1/2', '−5']],
+    cells: [[20, 4, 11, 5, '20% to 45%'], [80, 24, 56, 0, '30%'], [80, 72, 8, 0, '90%'], [20, 19, 1, 0, '95%']]},
+  gap: {cards: ['+47', 'Withheld'], flag: 'missing arm',
+    contrasts: [['complex', '80', '2/5', 'Withheld'], ['routine', '120', '3/5', '−5']],
+    cells: [[0, 0, 0, 0, 'No assignments'], [80, 24, 56, 0, '30%'], [100, 90, 10, 0, '90%'], [20, 19, 1, 0, '95%']]},
+  'hidden-loss': {cards: ['+3', '+3'], flag: 'within group loss',
+    contrasts: [['complex', '100', '1/2', '−4'], ['routine', '100', '1/2', '+10']],
+    cells: [[50, 10, 40, 0, '20%'], [50, 12, 38, 0, '24%'], [50, 45, 5, 0, '90%'], [50, 40, 10, 0, '80%']]},
+  consistent: {cards: ['+10', '+10'], flag: 'No configured flags',
+    contrasts: [['complex', '100', '1/2', '+10'], ['routine', '100', '1/2', '+10']],
+    cells: [[50, 21, 29, 0, '42%'], [50, 16, 34, 0, '32%'], [50, 46, 4, 0, '92%'], [50, 41, 9, 0, '82%']]},
+};
+
+function read(file) {
+  const info = fs.lstatSync(file);
+  assert.ok(info.isFile() && !info.isSymbolicLink() && info.size > 0 && info.size <= 2_000_000,
+    'bounded regular local HTML required');
+  return fs.readFileSync(file);
+}
+
+async function focusByTab(page, target) {
+  const budget = await page.locator('a[href],[tabindex="0"]').count() + 4;
+  for (let step = 0; step <= budget; step++) {
+    if (await target.evaluate(node => node === document.activeElement)) {
+      assert.ok(await target.evaluate(node => parseFloat(getComputedStyle(node).outlineWidth) >= 2),
+        'keyboard focus must be visible');
+      return;
+    }
+    await page.keyboard.press('Tab');
+  }
+  assert.fail('native Tab did not reach the requested link or table');
+}
+
+async function structure(page, name) {
+  assert.equal(await page.locator('script,iframe,object,embed,img,video,audio,form,input,button,link').count(), 0,
+    'preview must remain passive and self-contained');
+  assert.equal(await page.locator('html').getAttribute('lang'), 'en');
+  assert.equal(await page.locator('h1').count(), 1);
+  assert.equal(await page.locator('main').count(), 1);
+  assert.ok((await page.title()).trim());
+  const policy = await page.locator('meta[http-equiv="Content-Security-Policy"]').getAttribute('content');
+  assert.ok(policy.includes("default-src 'none'") && policy.includes("form-action 'none'"));
+  assert.deepEqual(await page.locator('a').evaluateAll(nodes => nodes.map(node => node.getAttribute('href'))),
+    NAMES.map(value => `${value}.html`), 'only five approved local navigation targets are allowed');
+  assert.deepEqual(await page.locator('a[aria-current="page"]').evaluateAll(nodes => nodes.map(node => node.getAttribute('href'))),
+    [`${name}.html`]);
+  const expected = EXPECTED[name];
+  assert.deepEqual(await page.locator('.grid > article > strong').allTextContents(), expected.cards);
+  assert.ok((await page.locator('.notice').textContent()).includes(expected.flag));
+  assert.ok((await page.locator('body').textContent()).includes('Neither a causal estimate nor a confidence interval'));
+  assert.deepEqual(await page.locator('table caption').allTextContents(), CAPTIONS);
+  assert.equal(await page.locator('.scroll').count(), 2);
+  for (let index = 0; index < 2; index++) {
+    const region = page.locator('.scroll').nth(index);
+    assert.equal(await region.getAttribute('tabindex'), '0');
+    assert.equal(await region.getAttribute('role'), 'group');
+    assert.equal(await region.getAttribute('aria-label'), `Scrollable table: ${CAPTIONS[index]}`);
+    assert.equal(await region.locator('thead th:not([scope="col"]),tbody tr > :first-child:not(th[scope="row"])').count(), 0);
+    const rows = await region.locator('tbody tr').evaluateAll(nodes => nodes.map(row =>
+      Array.from(row.cells, cell => cell.textContent.trim())));
+    const wanted = index === 0 ? expected.contrasts : expected.cells.map((cells, i) =>
+      [i < 2 ? 'complex' : 'routine', i % 2 ? 'comparator' : 'candidate', ...cells.map(String)]);
+    assert.deepEqual(rows, wanted, `${name}: table census or rates differ`);
+  }
+  return policy;
+}
+
+async function reflow(page, label) {
+  const issues = await page.evaluate(() => {
+    const bad = [];
+    if (document.documentElement.scrollWidth > innerWidth + 1) bad.push('page');
+    for (const node of document.querySelectorAll('a,h1,h2,p,strong,article,nav,section,.scroll')) {
+      if (node.closest('.scroll') && !node.classList.contains('scroll')) continue; // Tables may scroll internally.
+      for (const box of node.getClientRects()) {
+        if (box.width && (box.left < -1 || box.right > innerWidth + 1)) bad.push(node.tagName + '.' + node.className);
+      }
+    }
+    return bad;
+  });
+  assert.deepEqual(issues, [], `${label}: overflow outside the table scroll regions`);
+}
+
+async function tablesByKeyboard(page, width) {
+  let scrolled = 0;
+  for (let index = 0; index < 2; index++) {
+    const region = page.locator('.scroll').nth(index);
+    await focusByTab(page, region);
+    const overflowing = await region.evaluate(node => node.scrollWidth > node.clientWidth + 2);
+    if (width === 320) assert.equal(overflowing, true, 'narrow fixture must exercise each table scroll region');
+    if (overflowing) {
+      const before = await region.evaluate(node => node.scrollLeft);
+      await page.keyboard.press('ArrowRight');
+      let moved = false;
+      // Timers run in the Node test process, not in the script-disabled page.
+      for (let attempt = 0; attempt < 40; attempt++) {
+        if (await region.evaluate((node, initial) => node.scrollLeft > initial, before)) { moved = true; break; }
+        await new Promise(resolve => setTimeout(resolve, 25));
+      }
+      assert.ok(moved, 'ArrowRight did not scroll the focused table');
+      scrolled++;
+    }
+    await page.keyboard.press('Tab');
+    assert.equal(await region.evaluate(node => node === document.activeElement), false, 'table traps keyboard focus');
+  }
+  return scrolled;
+}
+
+async function scan(page, label) {
+  const policy = await page.locator('meta[http-equiv="Content-Security-Policy"]').getAttribute('content');
+  await page.evaluate(AXE); // Test engine only; authored content stays script-free under unchanged CSP.
+  const result = await page.evaluate(async () => {
+    const audit = await window.axe.run(document, {preload: false,
+      runOnly: {type: 'tag', values: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']}});
+    const brief = rows => rows.map(row => ({id: row.id,
+      nodes: row.nodes.map(node => ({target: node.target, reason: node.failureSummary}))}));
+    return {violations: brief(audit.violations), incomplete: brief(audit.incomplete), passes: audit.passes.length};
+  });
+  assert.deepEqual(result.violations, [], `${label}: axe violations`);
+  assert.deepEqual(result.incomplete, [], `${label}: incomplete axe checks`);
+  assert.ok(result.passes > 0);
+  assert.equal(await page.locator('meta[http-equiv="Content-Security-Policy"]').getAttribute('content'), policy);
+  return {label, ...result};
+}
+
+async function main(argv = process.argv.slice(2)) {
+  assert.equal(argv.length, 1, 'usage: node check-pilot-strata.cjs SITE');
+  const root = path.resolve(argv[0]);
+  assert.ok(fs.lstatSync(root).isDirectory() && !fs.lstatSync(root).isSymbolicLink());
+  const originals = new Map(NAMES.map(name => [name, read(path.join(root, `${name}.html`))]));
+  const urls = Object.fromEntries(NAMES.map(name => [name, pathToFileURL(path.join(root, `${name}.html`)).href]));
+  const allowed = new Set(Object.values(urls));
+  const denied = [], consoleMessages = [], errors = [], unsolicited = [], scans = [];
+  const browser = await chromium.launch({headless: true});
+  let keyboardScrolls = 0;
+  try {
+    for (const javaScriptEnabled of [false, true]) {
+      const context = await browser.newContext({javaScriptEnabled, offline: true, reducedMotion: 'reduce',
+        serviceWorkers: 'block', acceptDownloads: false});
+      try {
+        await context.route('**/*', route => {
+          if (allowed.has(route.request().url())) return route.continue();
+          denied.push(route.request().url()); return route.abort();
+        });
+        await context.routeWebSocket('**/*', socket => {denied.push(socket.url()); socket.close();});
+        const page = await context.newPage();
+        page.on('console', message => consoleMessages.push({type: message.type(), text: message.text()}));
+        page.on('pageerror', error => errors.push(error.message));
+        page.on('popup', popup => {unsolicited.push('popup'); popup.close();});
+        page.on('dialog', async dialog => {unsolicited.push('dialog'); await dialog.dismiss();});
+        page.on('download', () => unsolicited.push('download'));
+        for (const width of [1280, 320]) {
+          await page.setViewportSize({width, height: 900});
+          await page.goto(urls.reversal);
+          for (const [index, name] of NAMES.entries()) {
+            if (javaScriptEnabled) await page.goto(urls[name]);
+            assert.equal(page.url(), urls[name]);
+            await structure(page, name);
+            await reflow(page, `${name} ${width}`);
+            if (javaScriptEnabled) scans.push(await scan(page, `${name} ${width}`));
+            else {
+              keyboardScrolls += await tablesByKeyboard(page, width);
+              await reflow(page, `${name} ${width} after keyboard scroll`);
+              const next = NAMES[(index + 1) % NAMES.length];
+              await focusByTab(page, page.locator(`nav a[href="${next}.html"]`));
+              await Promise.all([page.waitForURL(urls[next]), page.keyboard.press('Enter')]);
+            }
+          }
+        }
+      } finally { await context.close(); }
+    }
+    assert.ok(keyboardScrolls >= 10, 'both tables of all five narrow previews must actually scroll');
+    assert.deepEqual(denied, [], 'unexpected resource or network request');
+    assert.deepEqual(consoleMessages, [], 'preview wrote to the browser console');
+    assert.deepEqual(errors, [], 'page script errors');
+    assert.deepEqual(unsolicited, [], 'unrequested browser action');
+    for (const [name, before] of originals) assert.deepEqual(read(path.join(root, `${name}.html`)), before);
+    console.log(JSON.stringify({reports: NAMES, viewports: [1280, 320], keyboard_scripts: 'disabled',
+      keyboardScrolls, browser: browser.version(), axe: require('axe-core/package.json').version, scans,
+      boundary: 'Synthetic offline DOM, keyboard, reflow and automated rule checks; not accessibility conformance or service outcomes.'}));
+  } finally { await browser.close(); }
+}
+
+module.exports = {main};
+if (require.main === module) main().catch(error => {console.error(error); process.exitCode = 2;});

@@ -51,6 +51,10 @@ be 20 points behind. [Run the assignment review offline](docs/PILOT_FLOW.md).
 If outcomes come from ticket logs, [compare a day-29 reopening to a day-31 reopening](https://immu4989.github.io/awesome-agentic-usecases/pilot-window/reopened-before/review.html)
 or [replay the service timelines](docs/PILOT_WINDOW.md).
 
+**76% beats 43%. Or does it?** The candidate did worse on both routine and complex work.
+[See the reversal](https://immu4989.github.io/awesome-agentic-usecases/pilot-strata/reversal.html)
+or [replay five workload comparisons offline](docs/PILOT_STRATA.md).
+
 **Would you trust the right report?** [Try the 20-record exercise in your browser](https://immu4989.github.io/awesome-agentic-usecases/pilot-starter/).
 Judge service claims without the answer key, then compare each record with a close
 counterexample. A correctly reported failure can be the right answer.
