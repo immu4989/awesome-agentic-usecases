@@ -20,7 +20,12 @@ directory and run from the repository root:
 
 ```sh
 python3 -I -B -S harness/tools/pilot_time.py demo --out service-time
+python3 -I -B -S harness/tools/pilot_time.py verify-demo service-time
 ```
+
+The second command replays all five fixed examples without trusting saved pins
+or changing the directory. Exit 0 confirms the demo, including its flagged
+findings. Exit 2 rejects a changed or extra file. Use separate pins for other inputs.
 
 Open `service-time/reopened/review/review.html`. The five reports retain every
 original assignment. For offline navigation across the five examples, use

@@ -16,7 +16,12 @@ No package installation or network connection is needed.
 
 ```sh
 python3 -I -B -S harness/tools/pilot_strata.py demo --out workloads
+python3 -I -B -S harness/tools/pilot_strata.py verify-demo workloads
 ```
+
+The second command replays every fixed example without trusting the saved pins
+or changing the folder. Exit 0 confirms the demo, including expected findings;
+exit 2 rejects altered or additional files. Use separate pins for other inputs.
 
 Open `workloads/reversal/review/review.html`. Each example also has a machine-readable
 `review/report.json` and three separate synthetic inputs with demonstration pins.

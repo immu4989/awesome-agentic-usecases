@@ -21,31 +21,44 @@ def write(folder, files):
             stream.write(data)
 
 
-def verify(folder, files):
+def verify(folder, files, subdirs=()):
     _parents(folder.absolute())
-    require(_unlinked(folder.lstat()) and folder.is_dir() and {p.name for p in folder.iterdir()} == set(files))
+    require(_unlinked(folder.lstat()) and folder.is_dir()
+            and {p.name for p in folder.iterdir()} == set(files) | set(subdirs))
     for name, raw in files.items():
         require(_read(folder / name) == raw)
 
 
-def examples(folder, preview, names, example, build, validate, render):
-    target = _new_output(folder)
+def examples(folder, mode, names, example, build, validate, render):
+    replay = mode == 'verify-demo'
+    target = folder.absolute() if replay else _new_output(folder)
     pages = {}
-    if not preview:
+    findings = []
+    if replay:
+        verify(target, {}, names)
+    elif mode == 'demo':
         target.mkdir(mode=0o700)
     for name in names:
         raw = example(name)
         pins = {key: digest(value) for key, value in raw.items()}
         result, files = build(raw, pins)
         validate(name, result)
-        if preview:
+        if mode == 'preview':
             pages[name + '.html'] = render(result, name)
         else:
             sample = target / name
-            write(sample, {**{key + '.json': value for key, value in raw.items()}, 'pins.json': rendered(pins)})
-            write(sample / 'review', files)
+            sources = {**{key + '.json': value for key, value in raw.items()}, 'pins.json': rendered(pins)}
+            if not replay:
+                write(sample, sources)
+                write(sample / 'review', files)
+            # Derive every expected byte from trusted fixtures, never from the delivered pins.
+            verify(sample, sources, ('review',))
             verify(sample / 'review', files)
-    if preview:
+            if replay:
+                findings.append(f"{name}: review exit {result['exit_code']}")
+    if replay:
+        print(*findings, sep='\n')
+    if mode == 'preview':
         write(target, pages)
         verify(target, pages)
 
@@ -53,8 +66,11 @@ def examples(folder, preview, names, example, build, validate, render):
 def run(description, sources, names, example, build, validate, render, argv=None):
     parser = argparse.ArgumentParser(description=description, allow_abbrev=False)
     commands = parser.add_subparsers(dest='command', required=True)
-    for name in ('demo', 'preview', 'create', 'verify'):
+    for name in ('demo', 'verify-demo', 'preview', 'create', 'verify'):
         command = commands.add_parser(name, allow_abbrev=False)
+        if name == 'verify-demo':
+            command.add_argument('directory', type=Path, help='unchanged synthetic demo directory')
+            continue
         if name in ('create', 'verify'):
             for source in sources:
                 command.add_argument(source, type=Path)
@@ -62,11 +78,17 @@ def run(description, sources, names, example, build, validate, render, argv=None
         command.add_argument('--report' if name == 'verify' else '--out', type=Path, required=True, action=_Once)
     args = parser.parse_args(argv)
     try:
+        if args.command == 'verify-demo':
+            examples(args.directory, args.command, names, example, build, validate, render)
+            print(f'Replayed {len(names)} fixed synthetic examples. Findings are not approvals.')
+            return 0
         if args.command in ('demo', 'preview'):
             preview = args.command == 'preview'
-            examples(args.out, preview, names, example, build, validate, render)
+            examples(args.out, args.command, names, example, build, validate, render)
             first = next(iter(names))
             print('Synthetic examples only. Start with ' + first + ('.html' if preview else '/review/review.html'))
+            if not preview:
+                print('Replay all fixed examples: use verify-demo DIRECTORY instead of demo --out DIRECTORY.')
             return 0
         inputs = {}
         for source in sources:

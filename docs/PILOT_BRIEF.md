@@ -21,7 +21,15 @@ From a trusted checkout with Python 3.11+, no packages or network needed:
 
 ```sh
 python3 -I -B -S harness/tools/pilot_brief.py demo --out briefs
+python3 -I -B -S harness/tools/pilot_brief.py verify-demo briefs
 ```
+
+The second command checks the whole saved demo without setting variables,
+trusting its `pins.json` files or rewriting anything. It rebuilds the expected
+synthetic inputs and both reports from the trusted checkout. It prints the
+three individual review exits (1, 1, 0) only after all examples match. Exit 0
+means the demonstration reproduced; exit 2 rejects a change or extra file.
+This shortcut is only for fixed demos. Use separate pins for other inputs.
 
 Open `briefs/tradeoff/review/review.html`. Read each demonstration's
 `review/report.json` for exact fractions, component flags and source pins.
