@@ -21,7 +21,7 @@ BOUNDARY = ('Descriptive comparison at the supplied workload mix. Neither a caus
             'identify small groups. Keep the original inputs and trusted pins separately.')
 
 
-def build(raw, pins):
+def analyze_sources(raw, pins):
     # Reproduce native pilot-flow validation/flags; do not accept a derived report as a source.
     native, _ = _payloads(raw['plan'], raw['ledger'], pins['plan'], pins['ledger'])
     plan, ledger, strata = (_pinned(raw[name], pins[name], name) for name in SOURCES)
@@ -49,6 +49,11 @@ def build(raw, pins):
               'weights': 'pooled_original_assignments', 'analysis': analysis, 'flags': flags,
               'exit_code': int(bool(flags)), 'native_flags': native['flags'],
               'human_review_required': True, 'approval': 'not_assessed', 'boundary': BOUNDARY}
+    return result
+
+
+def build(raw, pins):
+    result = analyze_sources(raw, pins)
     return result, {'report.json': rendered(result), 'review.html': render(result)}
 
 

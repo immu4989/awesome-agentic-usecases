@@ -9,10 +9,13 @@ python3 -I -B -S harness/tools/pilot_strata.py preview --out workload-pages
 node harness/browser-tests/check-pilot-strata.cjs workload-pages
 python3 -I -B -S harness/tools/pilot_time.py preview --out duration-pages
 node harness/browser-tests/check-pilot-strata.cjs duration-pages --time
+python3 -I -B -S harness/tools/pilot_brief.py preview --out brief-pages
+node harness/browser-tests/check-pilot-strata.cjs brief-pages --brief
 ```
 
 This checks the five fixed [pilot workload examples](../../docs/PILOT_STRATA.md),
-and five [duration examples](../../docs/PILOT_TIME.md), including a missing arm
+and five [duration examples](../../docs/PILOT_TIME.md), plus three
+[linked pilot briefs](../../docs/PILOT_BRIEF.md), including a missing arm
 and a reopening exactly at the deadline, at 1280 and 320 CSS pixels. It does not test
 the classification of real requests or establish accessibility conformance.
 

@@ -69,7 +69,31 @@ function timeRows(name, index) {
   ];
 }
 
-async function structure(page, name, names, captions, timing) {
+const BRIEF = {
+  tradeoff: ['+33', '−7.5', '+10.85 d'],
+  partial: ['+33 to +38', '−7.5 to +5', '+9.35 d to +10.85 d'],
+  consistent: ['+10', '+10', '−6.22 d'],
+};
+
+function briefRows(name, index) {
+  const partial = name === 'partial', clean = name === 'consistent';
+  if (!index) return [
+    ['candidate', '100', clean ? '67' : '76', partial ? '5' : '0',
+      clean ? '67%' : partial ? '76% to 81%' : '76%',
+      clean ? '11.24 d' : partial ? '27.74 d to 29.24 d' : '29.24 d'],
+    ['comparator', '100', clean ? '57' : '43', '0', clean ? '57%' : '43%', clean ? '17.46 d' : '18.39 d'],
+  ];
+  return clean ? [
+    ['complex', '1/2', '21/50 · 0 unknown', '16/50 · 0 unknown', '+10'],
+    ['routine', '1/2', '46/50 · 0 unknown', '41/50 · 0 unknown', '+10'],
+  ] : [
+    ['complex', '1/2', partial ? '4/20 · 5 unknown' : '4/20 · 0 unknown',
+      '24/80 · 0 unknown', partial ? '−10 to +15' : '−10'],
+    ['routine', '1/2', '72/80 · 0 unknown', '19/20 · 0 unknown', '−5'],
+  ];
+}
+
+async function structure(page, name, names, captions, timing, brief) {
   assert.equal(await page.locator('script,iframe,object,embed,img,video,audio,form,input,button,link').count(), 0,
     'preview must remain passive and self-contained');
   assert.equal(await page.locator('html').getAttribute('lang'), 'en');
@@ -79,14 +103,14 @@ async function structure(page, name, names, captions, timing) {
   const policy = await page.locator('meta[http-equiv="Content-Security-Policy"]').getAttribute('content');
   assert.ok(policy.includes("default-src 'none'") && policy.includes("form-action 'none'"));
   assert.deepEqual(await page.locator('a').evaluateAll(nodes => nodes.map(node => node.getAttribute('href'))),
-    names.map(value => `${value}.html`), 'only five approved local navigation targets are allowed');
+    names.map(value => `${value}.html`), 'only approved local navigation targets are allowed');
   assert.deepEqual(await page.locator('a[aria-current="page"]').evaluateAll(nodes => nodes.map(node => node.getAttribute('href'))),
     [`${name}.html`]);
   const expected = EXPECTED[name];
   assert.deepEqual(await page.locator('.grid > article > strong').allTextContents(),
-    timing ? TIME[name].slice(0, 2) : expected.cards);
-  if (!timing) assert.ok((await page.locator('.notice').textContent()).includes(expected.flag));
-  assert.ok((await page.locator('body').textContent()).includes(timing
+    brief ? BRIEF[name] : timing ? TIME[name].slice(0, 2) : expected.cards);
+  if (!timing && !brief) assert.ok((await page.locator('.notice').textContent()).includes(expected.flag));
+  assert.ok((await page.locator('body').textContent()).includes(brief ? 'not confidence intervals' : timing
     ? 'not applicant effort' : 'Neither a causal estimate nor a confidence interval'));
   assert.deepEqual(await page.locator('table caption').allTextContents(), captions);
   assert.equal(await page.locator('.scroll').count(), 2);
@@ -98,7 +122,8 @@ async function structure(page, name, names, captions, timing) {
     assert.equal(await region.locator('thead th:not([scope="col"]),tbody tr > :first-child:not(th[scope="row"])').count(), 0);
     const rows = await region.locator('tbody tr').evaluateAll(nodes => nodes.map(row =>
       Array.from(row.cells, cell => cell.textContent.trim())));
-    const wanted = timing ? timeRows(name, index) : index === 0 ? expected.contrasts : expected.cells.map((cells, i) =>
+    const wanted = brief ? briefRows(name, index) : timing ? timeRows(name, index)
+      : index === 0 ? expected.contrasts : expected.cells.map((cells, i) =>
       [i < 2 ? 'complex' : 'routine', i % 2 ? 'comparator' : 'candidate', ...cells.map(String)]);
     assert.deepEqual(rows, wanted, `${name}: table census or rates differ`);
   }
@@ -163,11 +188,13 @@ async function scan(page, label) {
 }
 
 async function main(argv = process.argv.slice(2)) {
-  assert.ok(argv.length === 1 || (argv.length === 2 && argv[1] === '--time'),
-    'usage: node check-pilot-strata.cjs SITE [--time]');
+  assert.ok(argv.length === 1 || (argv.length === 2 && ['--time', '--brief'].includes(argv[1])),
+    'usage: node check-pilot-strata.cjs SITE [--time|--brief]');
   const timing = argv[1] === '--time';
-  const names = timing ? Object.keys(TIME) : NAMES;
-  const captions = timing ? ['Keep all original assignments', 'Recorded unfulfilled time by original plan row'] : CAPTIONS;
+  const brief = argv[1] === '--brief';
+  const names = brief ? Object.keys(BRIEF) : timing ? Object.keys(TIME) : NAMES;
+  const captions = brief ? ['All original assignments', 'Workload breakdown: fulfilled / assigned']
+    : timing ? ['Keep all original assignments', 'Recorded unfulfilled time by original plan row'] : CAPTIONS;
   const root = path.resolve(argv[0]);
   assert.ok(fs.lstatSync(root).isDirectory() && !fs.lstatSync(root).isSymbolicLink());
   const originals = new Map(names.map(name => [name, read(path.join(root, `${name}.html`))]));
@@ -198,7 +225,7 @@ async function main(argv = process.argv.slice(2)) {
           for (const [index, name] of names.entries()) {
             if (javaScriptEnabled) await page.goto(urls[name]);
             assert.equal(page.url(), urls[name]);
-            await structure(page, name, names, captions, timing);
+            await structure(page, name, names, captions, timing, brief);
             await reflow(page, `${name} ${width}`);
             if (javaScriptEnabled) scans.push(await scan(page, `${name} ${width}`));
             else {
@@ -212,7 +239,7 @@ async function main(argv = process.argv.slice(2)) {
         }
       } finally { await context.close(); }
     }
-    assert.ok(keyboardScrolls >= 10, 'both tables of all five narrow previews must actually scroll');
+    assert.ok(keyboardScrolls >= names.length * 2, 'both tables of every narrow preview must actually scroll');
     assert.deepEqual(denied, [], 'unexpected resource or network request');
     assert.deepEqual(consoleMessages, [], 'preview wrote to the browser console');
     assert.deepEqual(errors, [], 'page script errors');

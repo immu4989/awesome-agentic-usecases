@@ -4812,6 +4812,10 @@ retains both source files. Use synthetic or authorized, nonidentifying inputs on
 
 ### Did one arm get easier work?
 
+Have service events and a workload roster? [Build one linked pilot brief](../docs/PILOT_BRIEF.md)
+from the same inputs with `python3 -I -B -S harness/tools/pilot_brief.py demo --out briefs`.
+It derives the endpoint ledger instead of accepting precomputed success counts.
+
 Run `python3 -I -B -S harness/tools/pilot_strata.py demo --out workloads`
 from a trusted checkout with Python 3.11+. Open `workloads/reversal/review/review.html`.
 The [workload review](../docs/PILOT_STRATA.md) combines the pilot plan and outcome

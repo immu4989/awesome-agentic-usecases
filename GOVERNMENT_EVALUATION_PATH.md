@@ -23,6 +23,11 @@ material only; its native failures and unknowns remain visible, and its pins are
 
 ### Questions before a pilot review
 
+**For one worked example, start with the [linked pilot brief](https://immu4989.github.io/awesome-agentic-usecases/pilot-brief/tradeoff.html).**
+The same records show a better deadline score, worse results on comparable workloads and
+more time recorded unfulfilled. [Reproduce all three findings](docs/PILOT_BRIEF.md) without
+copying a summary between tools.
+
 Try these synthetic exercises in the linked previews or with the current repository harness.
 Read each report even if demo creation succeeds. No service credentials or applicant data
 are needed. None of these exercises creates an approval record.

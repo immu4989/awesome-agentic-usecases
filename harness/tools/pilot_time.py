@@ -22,8 +22,8 @@ BOUNDARY = ('Time in the recorded unfulfilled state, not applicant effort, verif
             'can identify cases. Do not share without disclosure review.')
 
 
-def build(raw, pins):
-    native, _ = _payloads(*(raw[k] for k in SOURCES), **{k + '_sha256': pins[k] for k in SOURCES})
+def analyze_sources(raw, pins):
+    native, packet = _payloads(*(raw[k] for k in SOURCES), **{k + '_sha256': pins[k] for k in SOURCES})
     plan, window, records = (_pinned(raw[k], pins[k], k) for k in SOURCES)
     starts = _index(window['starts'], ('start_s',))
     history = _index(records['records'], ('received', 'coverage', 'through_s', 'available_s', 'events'))
@@ -47,6 +47,11 @@ def build(raw, pins):
               'endpoint_flags': native['flags'], 'analysis': analysis, 'rows': trace,
               'flags': flags, 'exit_code': int(bool(flags)), 'human_review_required': True,
               'approval': 'not_assessed', 'boundary': BOUNDARY}
+    return report, packet['comparison/ledger.json']
+
+
+def build(raw, pins):
+    report, _ = analyze_sources(raw, pins)
     return report, {'report.json': rendered(report), 'review.html': render(report)}
 
 

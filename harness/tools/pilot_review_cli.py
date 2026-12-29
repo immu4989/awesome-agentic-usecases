@@ -82,6 +82,6 @@ def run(description, sources, names, example, build, validate, render, argv=None
               'Read review.html; descriptive comparison only, never approval.')
         return report['exit_code']
     except (ValueError, TypeError, KeyError, OSError, OverflowError, RecursionError):
-        print('Review rejected. Check the three original inputs, separate pins, exact census '
+        print('Review rejected. Check the original inputs, separate pins, exact census '
               'and output location. Do not use partial output.', file=sys.stderr)
         return 2
