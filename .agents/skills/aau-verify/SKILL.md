@@ -13,7 +13,9 @@ This skill does not grant permission to install, modify a checkout, retry CI, pu
 1. Name the affected user and a falsifiable outcome. Inspect `git status -sb` and the intended
    diff, including new files. For a review, report findings without fixing them.
 2. For a quick baseline run `python3 -I -B -S .agents/skills/aau-verify/scripts/local.py`
-   (Python 3.11+). This checks the catalog and runs the two pilot CLIs in disposable directories.
+   (Python 3.11+). This checks the catalog, pilot-flow, pilot-window and a linked pilot brief
+   in disposable directories. The brief checks deadline, workload and time bounds against
+   fixed expectations and rejects another case's event history under the original controls.
    Exit 1 from a pilot verifier can mean *correctly flagged evidence*. The smoke expects exact
    outcomes and requires exit 2 for changed reports. Generated demo pins are not independent evidence.
 3. Exercise the actual change beyond that baseline. Follow the applicable jobs in

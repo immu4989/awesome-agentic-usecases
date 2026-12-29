@@ -1,6 +1,8 @@
 """Fast offline smoke for a trusted AAU checkout. No install, model, credentials or network needed."""
 from __future__ import annotations
 
+from fractions import Fraction
+from hashlib import sha256
 import json
 from pathlib import Path
 import subprocess
@@ -80,12 +82,58 @@ def probe(work, command, examples):
     print(f"{command}: {len(examples)} expected results; changed report rejected")
 
 
+def linked_review(work):
+    """Check three independent numerical expectations and a cross-packet substitution."""
+    root = work / "briefs"
+    entry = ROOT / "harness/tools/pilot_brief.py"
+
+    def call(args, code):
+        completed = subprocess.run([*PYTHON, entry, *args], cwd=work, capture_output=True, timeout=45)
+        require(completed.returncode == code, f"pilot-brief: {args[0]} expected exit {code}")
+        if code == 2:
+            require(b"Review rejected." in completed.stderr, "pilot-brief: not a verification rejection")
+
+    def bounds(data, suffix=""):
+        return tuple(Fraction(**data[key + suffix]) for key in ("lower", "upper"))
+
+    call(["demo", "--out", root], 0)
+    fields = ("plan", "window", "records", "strata")
+    # Original rates in percentage points, then common-mix points, then elapsed seconds.
+    expected = {
+        "tradeoff": (1, (33, 33), (-7.5, -7.5), (937440, 937440)),
+        "partial": (1, (33, 38), (-7.5, 5), (807840, 937440)),
+        "consistent": (0, (10, 10), (10, 10), (-537408, -537408)),
+    }
+    require({p.name for p in root.iterdir()} == set(expected), "pilot-brief: unexpected inventory")
+    for name, (code, original, common, times) in expected.items():
+        case = root / name
+        inputs = [case / (field + ".json") for field in fields]
+        controls = []
+        for field, source in zip(fields, inputs):
+            controls.extend([f"--{field}-sha256", sha256(source.read_bytes()).hexdigest()])
+        check = ["verify", *inputs, *controls, "--report", case / "review"]
+        call(check, code)
+        data = json.loads((case / "review/report.json").read_bytes())
+        require(data["exit_code"] == code and data["approval"] == "not_assessed"
+                and data["human_review_required"] is True, f"{name}: unsupported disposition")
+        require(tuple(x * 100 for x in bounds(data["endpoint_contrast"])) == original
+                and tuple(x * 100 for x in bounds(data["workload"]["standardized"])) == common
+                and bounds(data["time"]["contrast"], "_s") == times,
+                f"{name}: deadline, common workload or elapsed time differs")
+        if name == "tradeoff":
+            # Same roster and clock, different coverage: keep the original report and controls.
+            check[1 + fields.index("records")] = root / "partial/records.json"
+            call(check, 2)
+    print("pilot-brief: 3 linked comparisons; substituted event history rejected")
+
+
 def main():
     start = monotonic()
     subprocess.run([*PYTHON, "docs/check_catalog.py"], cwd=ROOT, check=True, timeout=60)
     with TemporaryDirectory(prefix="aau-verify-") as scratch:
         for command, examples in EXAMPLES.items():
             probe(Path(scratch).resolve(), command, examples)
+        linked_review(Path(scratch).resolve())
     print(f"Local catalog and synthetic pilot smoke only ({monotonic() - start:.1f}s); "
           "not full CI, a release check, or evidence of public benefit.")
 

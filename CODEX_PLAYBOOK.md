@@ -23,6 +23,12 @@ In [the attrition example](docs/PILOT_FLOW.md), 8 of 10 observed candidate outco
 assigned included, the difference could be **−20 to +30 percentage points**.
 The example is synthetic; no service improvement is established.
 
+The same check replays the [linked pilot brief](docs/PILOT_BRIEF.md). To try a harder question:
+
+> Use $aau-verify locally. In the partial pilot, which findings still hold if every missing
+> outcome favors the candidate? Show the original and common workload comparisons and the
+> elapsed-time bounds. Explain why those are different questions. Do not publish anything.
+
 ## Next assignment: can another team reproduce the decision?
 
 The [agency evaluation guide](GOVERNMENT_EVALUATION_PATH.md#what-we-need-before-claiming-agency-usefulness)
