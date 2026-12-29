@@ -965,6 +965,24 @@ def smoke(wheel: Path, *, workbook_archive=None, workbook_sha256=None) -> None:
                 with (copy / 'review.html').open('ab') as stream:
                     stream.write(b' ')
                 run([cli, 'pilot-flow', 'verify', copy, *pins], expected=2)
+        windows = root / 'service-windows'
+        run([cli, 'pilot-window', 'demo', '--out', windows])
+        for variant in ('complete', 'reopened-before', 'reopened-after', 'late-completion', 'late-record'):
+            case = windows / variant
+            sources = [case / 'comparison/plan.json', case / 'window.json', case / 'records.json']
+            pins = [s for path in sources for s in ('--' + path.stem + '-sha256',
+                                                    hashlib.sha256(path.read_bytes()).hexdigest())]
+            run([cli, 'pilot-window', 'verify', case, *pins], expected=int(variant not in ('complete', 'reopened-after')))
+            if variant == 'late-completion':
+                replay = root / 'service-review'
+                run([cli, 'pilot-window', 'create', *sources, *pins, '--out', replay], expected=1)
+                comparison = json.loads((replay / 'comparison/report.json').read_bytes())
+                if comparison['analysis']['contrast']['upper'] != {'numerator': -1, 'denominator': 4}:
+                    raise RuntimeError('installed service endpoint counted late fulfillments')
+                run([cli, 'pilot-window', 'verify', replay, *pins[:-1], '0' * 64], expected=2)
+                with (replay / 'records.json').open('ab') as stream:
+                    stream.write(b' ')
+                run([cli, 'pilot-window', 'verify', replay, *pins], expected=2)
         support = root / 'sample-support-demo'
         run([cli, 'case-mix-support', 'demo', '--out', support])
         run([cli, 'case-mix-support', 'demo', '--out', support], expected=2)

@@ -48,6 +48,8 @@ external links or real evaluation data are needed. A verified learning workbook 
 with [full follow-up](https://immu4989.github.io/awesome-agentic-usecases/pilot-flow/complete.html).
 Both show 80% versus 60% among recorded outcomes. In the first, the candidate could actually
 be 20 points behind. [Run the assignment review offline](docs/PILOT_FLOW.md).
+If outcomes come from ticket logs, [compare a day-29 reopening to a day-31 reopening](https://immu4989.github.io/awesome-agentic-usecases/pilot-window/reopened-before/review.html)
+or [replay the service timelines](docs/PILOT_WINDOW.md).
 
 **Evidence transparency:** the [recorded metric audit](EVALUATION_METRIC_AUDIT.md) recomputes all
 287 saved evaluation files and discloses 23 historical summary differences. Original observations

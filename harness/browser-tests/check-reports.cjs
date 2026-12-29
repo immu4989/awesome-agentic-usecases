@@ -67,6 +67,14 @@ const REPORTS = [
   'pilot-flow/no-follow-up/review.html',
   'pilot-flow/reversal/review.html',
   'pilot-flow/unequal/review.html',
+  'pilot-window/complete/review.html',
+  'pilot-window/late-completion/review.html',
+  'pilot-window/reopened-before/review.html',
+  'pilot-window/reopened-after/review.html',
+  'pilot-window/partial/review.html',
+  'pilot-window/not-due/review.html',
+  'pilot-window/closed-only/review.html',
+  'pilot-window/late-record/review.html',
   'interim-access/eight-of-forty/review.html',
   'interim-access/unobserved/review.html',
   'interim-access/handoff/review.html',
@@ -358,6 +366,16 @@ async function main() {
             assert.ok(fs.statSync(path.join(root, 'workbook', link)).isFile(), 'missing workbook report');
           }
         }
+        if (relative.startsWith('pilot-window/')) {
+          assert.equal(await page.locator('h1').innerText(), 'Service at the follow-up deadline');
+          const link = await page.locator('.notice a').getAttribute('href');
+          assert.equal(link, 'comparison/review.html');
+          assert.ok(fs.statSync(path.join(root, path.dirname(relative), link)).isFile());
+          assert.equal(await page.locator('table').last().locator('tbody tr').count(), 8);
+          if (relative === 'pilot-window/late-completion/review.html') {
+            assert.match(await page.locator('.notice').innerText(), /−25 percentage points/);
+          }
+        }
         if (relative.startsWith('pilot-flow/')) {
           assert.equal(await page.locator('h1').innerText(), 'Pilot outcomes by original assignment');
           assert.deepEqual(await page.locator('nav.report-nav a').evaluateAll(links => links.map(a => a.hash)),
@@ -381,7 +399,7 @@ async function main() {
         await page.locator('.scroll').first().focus();
         assert.ok(parseFloat(await page.locator('.scroll').first().evaluate(el => getComputedStyle(el).outlineWidth)) >= 2);
         await page.emulateMedia({ forcedColors: 'none' });
-        const screenshotName = profile || /^(case-mix-support|interim-access|byo-review|pilot-flow)\//.test(relative)
+        const screenshotName = profile || /^(case-mix-support|interim-access|byo-review|pilot-flow|pilot-window)\//.test(relative)
           ? relative.replace('/example/', '/').replace('/review.html', '').replaceAll('/', '-') : {
           'case-mix/reversal/review.html': 'case-mix-reversal',
           'workbook/index.html': 'evaluator-workbook',

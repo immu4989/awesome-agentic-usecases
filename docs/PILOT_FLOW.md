@@ -86,6 +86,10 @@ do not treat existing output as verified after a rejection.
 
 ## 3. Prepare two separate controls
 
+If you have timestamped service records rather than adjudicated outcomes, first
+use [the fixed-window service review](PILOT_WINDOW.md). It tests whether a task
+was fulfilled and still fulfilled at the deadline, then creates this comparison.
+
 Keep the original assignment plan before outcomes are known. Separately retain
 its exact-byte SHA-256 through your approved process. At transfer, independently
 retain the ledger's exact-byte SHA-256 as well. Both CLI pins are required, each

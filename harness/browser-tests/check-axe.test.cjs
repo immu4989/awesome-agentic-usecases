@@ -35,6 +35,12 @@ test('pilot review includes every missingness and uptake example at both widths'
   assert.equal(pilots.flatMap(name => casesFor(name, Buffer.from('<main>Fixed report</main>'))).length, 12);
 });
 
+test('service endpoint examples cover both sides of the deadline and missing evidence', () => {
+  assert.deepEqual(REPORTS.filter(name => name.startsWith('pilot-window/')),
+    ['complete', 'late-completion', 'reopened-before', 'reopened-after', 'partial', 'not-due', 'closed-only', 'late-record']
+      .map(name => `pilot-window/${name}/review.html`));
+});
+
 for (const script of ['check-reports.cjs', 'check-axe.cjs']) {
   for (const omitted of ['case-mix-support/stopped-early/review.html', 'interim-access/intake-mismatch/review.html',
     'byo-review/baseline-unavailable/review.html', 'pilot-flow/no-follow-up/review.html']) {

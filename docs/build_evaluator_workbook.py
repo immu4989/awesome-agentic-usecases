@@ -132,6 +132,18 @@ def build(destination, revision, repository=DEFAULT_REPO):
         return descriptor
 
 
+def _teaching_page(path, label, navigation, command, report_path):
+    html = path.read_text(encoding='utf-8')
+    _require(html.count('<main>') == html.count('</main>') == html.count('<title>') == 1, 'pilot_template_changed')
+    heading = (f'<p class="eyebrow">Synthetic exercise · {label}</p>'
+               f'<nav aria-label="Compare synthetic pilots">{navigation}</nav>')
+    footer = ('<p>This public example contains only synthetic HTML. To inspect the exact fractions '
+              f'in <code>{report_path}</code>, run <code>aau {command} demo --out pilot-examples</code> '
+              'with a matching checkout and open that file inside <code>pilot-examples</code>.</p>')
+    return (html.replace('<title>', f'<title>{label} · ')
+            .replace('<main>', '<main>' + heading).replace('</main>', footer + '</main>')).encode()
+
+
 def build_pilot_previews(destination):
     """Publish only rendered synthetic comparisons, never supplied rosters or outcome ledgers."""
     from aau_harness.pilot_flow import verify_pack
@@ -150,22 +162,46 @@ def build_pilot_previews(destination):
             packet = demo / name
             report = verify_pack(packet, **pins[name])
             _require(report['exit_code'] == int(name != 'complete'), 'pilot_demo_outcome_changed')
-            html = (packet / 'review.html').read_text(encoding='utf-8')
-            _require(html.count('<main>') == html.count('<title>') == 1, 'pilot_template_changed')
             links = ' · '.join(f'<a href="{key}.html">{text}</a>' if key != name else
                                f'<strong aria-current="page">{text}</strong>' for key, text in labels.items())
-            heading = (f'<p class="eyebrow">Synthetic exercise · {label}</p>'
-                       f'<nav aria-label="Compare synthetic pilots">{links}</nav>')
-            footer = ('<p>This public example contains only synthetic HTML. To inspect the exact fractions '
-                      f'in <code>{name}/report.json</code>, run <code>aau pilot-flow demo --out pilot-examples</code> '
-                      'with a matching checkout and open that file inside <code>pilot-examples</code>.</p>')
-            _require(html.count('</main>') == 1, 'pilot_template_changed')
-            pages[name] = (html.replace('<title>', f'<title>{label} · ')
-                           .replace('<main>', '<main>' + heading)
-                           .replace('</main>', footer + '</main>')).encode()
+            pages[name] = _teaching_page(packet / 'review.html', label, links, 'pilot-flow', f'{name}/report.json')
     destination.mkdir()
     for name, content in pages.items():
         _write(destination / f'{name}.html', content)
+
+
+def build_service_previews(destination):
+    """Publish the fixed timelines and their native assigned-arm reviews, but no input JSON."""
+    from aau_harness.pilot_window import verify_pack
+    from aau_harness.pilot_window_demo import create_demo
+
+    labels = {'complete': 'Full window', 'late-completion': 'Late fulfillment',
+              'reopened-before': 'Reopened on day 29', 'reopened-after': 'Reopened on day 31',
+              'partial': 'Partial log', 'not-due': 'Not due', 'closed-only': 'Closed ticket',
+              'late-record': 'Late record'}
+    _require(not destination.exists() and not destination.is_symlink(), 'new_service_directory_required')
+    pages = {}
+    with TemporaryDirectory(prefix='aau-public-window-') as scratch:
+        demo = Path(scratch) / 'synthetic'
+        create_demo(demo)
+        pins = json.loads((demo / 'controls.json').read_bytes())
+        _require(set(pins) == set(labels), 'service_demo_inventory_changed')
+        for name, label in labels.items():
+            packet = demo / name
+            report = verify_pack(packet, **pins[name])
+            _require(report['exit_code'] == int(name not in ('complete', 'reopened-after')),
+                     'service_demo_outcome_changed')
+            links = ' · '.join(f'<a href="../{key}/review.html">{text}</a>' if key != name else
+                               f'<strong aria-current="page">{text}</strong>' for key, text in labels.items())
+            comparison = f'{name}/comparison/report.json'
+            pages[f'{name}/review.html'] = _teaching_page(
+                packet / 'review.html', label, links, 'pilot-window', comparison)
+            pages[f'{name}/comparison/review.html'] = _teaching_page(
+                packet / 'comparison/review.html', label, '<a href="../review.html">Back to service records</a>',
+                'pilot-window', comparison)
+    destination.mkdir()
+    for name, content in pages.items():
+        _write(destination / name, content)
 
 
 def main():
@@ -174,6 +210,7 @@ def main():
     sys.path[:0] = [str(ROOT / 'harness/src'), str(ROOT / 'docs')]
     result = build(ROOT / 'docs/evaluator-workbook', revision, os.environ.get('GITHUB_REPOSITORY', DEFAULT_REPO))
     build_pilot_previews(ROOT / 'docs/pilot-flow')
+    build_service_previews(ROOT / 'docs/pilot-window')
     print(f"Built {result['examples']} synthetic reports from {revision}; ZIP SHA-256 {result['zip_sha256']}")
 
 

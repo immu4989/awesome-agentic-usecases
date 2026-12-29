@@ -174,6 +174,13 @@ ENTRIES = (
            ['aau', 'recording-preflight', 'demo'], 'Compare the reduced case census with a complete low-scoring run.',
            'Import readiness is not score validity. Do not shorten the plan or invent unobserved attempts.',
            'docs/RECORDING_PREFLIGHT.md'),
+    _entry('pilot-window', 'Was the task actually recorded as fulfilled at the follow-up deadline?',
+           'pilot window completion service delivery closure reopened follow-up cutoff',
+           'Original assignments, each start time, a common follow-up and a normalized service event export.',
+           'Keep independent pins for the assignment plan, window and records. Confirm full channel coverage.',
+           ['aau', 'pilot-window', 'demo'], 'Compare early and late reopenings and inspect the resulting arms.',
+           'An administrative status is not a service outcome. Timing and completeness remain supplied claims.',
+           'docs/PILOT_WINDOW.md'),
     _entry('pilot-flow', 'Could missing outcomes reverse an apparent pilot improvement?',
            'assignment attrition uptake crossover missing follow-up pilot bounds',
            'An original two-arm assignment roster and later binary outcomes at one shared follow-up.',
@@ -330,6 +337,8 @@ def _run_demo(identity, directory):
         from .grader_exposure_demo import create_demo
     elif identity == 'outcome-monitor':
         from .outcome_demo import create_demo
+    elif identity == 'pilot-window':
+        from .pilot_window_demo import create_demo
     elif identity == 'pilot-flow':
         from .pilot_flow_demo import create_demo
     elif identity == 'case-mix':

@@ -53,6 +53,29 @@ def test_public_pilot_previews_have_only_six_crosslinked_synthetic_reports(tmp_p
         preview.build_pilot_previews(target)
 
 
+def test_service_preview_exposes_only_crosslinked_synthetic_html(tmp_path):
+    target = tmp_path / 'service'
+    preview.build_service_previews(target)
+    names = {'complete', 'late-completion', 'partial', 'not-due', 'closed-only',
+             'reopened-before', 'reopened-after', 'late-record'}
+    outputs = {target / name / leaf for name in names for leaf in ('review.html', 'comparison/review.html')}
+    assert {p for p in target.rglob('*') if p.is_file()} == outputs
+    for page in outputs:
+        html = page.read_text(encoding='utf-8')
+        assert 'Synthetic exercise' in html and 'service-00' not in html and 'https:' not in html
+        links = Links()
+        links.feed(html)
+        targets = [(page.parent / x).resolve() for x in links.hrefs if not x.startswith('#')]
+        if page.parent.name == 'comparison':
+            assert targets == [page.parent.parent / 'review.html']
+        else:
+            assert set(targets) == {target / other / 'review.html' for other in names if other != page.parent.name} | {
+                page.parent / 'comparison/review.html'}
+    assert '−25 percentage points' in (target / 'late-completion/review.html').read_text(encoding='utf-8')
+    with pytest.raises(ValueError, match='new_service'):
+        preview.build_service_previews(target)
+
+
 def test_every_byte_bound_source_survives_autocrlf_checkout(tmp_path):
     def git(*args):
         return subprocess.check_output(['git', '-c', 'core.autocrlf=true', *args], cwd=tmp_path)

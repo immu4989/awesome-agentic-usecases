@@ -91,6 +91,8 @@ The omitted-defect SCRT retest report is also captured at both widths.
 The delayed-outcome report with late-arriving reviews has desktop and narrow screenshots too.
 The outcome-history comparison with replaced evidence is captured at both widths as well.
 The grader-exposure report captures selective exclusion without hiding full validation errors.
+All eight service-window reports are checked at both widths, with their native
+comparison links and the direction of the late-completion example.
 All six original-assignment pilot reports are checked at both widths, including the
 fully missing ledger. The keyboard check asserts the headline bounds for both attrition
 and absent follow-up. An omitted pilot report prevents either browser runner from starting.

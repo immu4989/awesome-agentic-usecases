@@ -381,6 +381,8 @@ def build_parser() -> argparse.ArgumentParser:
                    help="retain panel disagreements and explicit adjudications before exporting reference labels")
     sub.add_parser("coverage-review", add_help=False,
                    help="check every declared condition combination without counting repeats as new cases")
+    sub.add_parser("pilot-window", add_help=False,
+                   help="derive service outcomes at a fixed deadline from fulfillment and reopening records")
     sub.add_parser("pilot-flow", add_help=False,
                    help="retain original pilot assignments and bound missing binary outcomes")
     sub.add_parser("case-mix", add_help=False,
@@ -688,6 +690,9 @@ def main(argv: list[str] | None = None) -> int:
     if raw_args and raw_args[0] == "coverage-review":
         from .coverage_review import main as coverage_main
         return coverage_main(raw_args[1:])
+    if raw_args and raw_args[0] == "pilot-window":
+        from .pilot_window import main as pilot_window_main
+        return pilot_window_main(raw_args[1:])
     if raw_args and raw_args[0] == "pilot-flow":
         from .pilot_flow import main as pilot_flow_main
         return pilot_flow_main(raw_args[1:])

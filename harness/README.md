@@ -4810,6 +4810,21 @@ The [pilot review guide](../docs/PILOT_FLOW.md) covers the two separately pinned
 service crossover and nonuse, replay, missingness bounds and privacy limits. The packet
 retains both source files. Use synthetic or authorized, nonidentifying inputs only.
 
+### Was the service fulfilled at the deadline?
+
+A closed request may only have been transferred. Even a recorded fulfillment can be
+reopened. The [fixed-window service review](../docs/PILOT_WINDOW.md) derives a
+day-specific endpoint from separately pinned assignments, timing rules and service records.
+
+```bash
+aau pilot-window demo --out service-examples
+```
+
+Compare `reopened-before/review.html` with `reopened-after/review.html` inside the output.
+The same task is reopened on day 29 or day 31. Only the former changes its day-30 result.
+Follow the link to the original-assignment comparison. Incomplete follow-up stays unknown;
+an administrative closure alone does not establish fulfillment or failure.
+
 ### Compare changing cohorts with a fixed case mix
 
 `aau case-mix` compares two complete `coverage-review` packets using one independently pinned
