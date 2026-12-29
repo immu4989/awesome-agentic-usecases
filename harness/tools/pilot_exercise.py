@@ -20,6 +20,7 @@ from receive_workbook import _new_output, _parents, _read, _unlinked  # noqa: E4
 CONTROL = 'evaluator/control.json'
 RESPONSE = 'aau-pilot-response/1.0'
 SHEET = ('index.html', 'cases.json', 'worksheet.json')
+PUBLIC_SEED = digest(b'AAU synthetic public practice form / version 1')
 
 
 def require(condition):
@@ -160,6 +161,9 @@ def main(argv=None):
     sheet.add_argument('--sheet-sha256', action=Once, required=True)
     for name in ('prepare', 'verify', 'score', 'verify-result'):
         command = commands.add_parser(name, allow_abbrev=False)
+        if name == 'prepare':
+            command.add_argument('--public-practice', action='store_true',
+                                 help='reproduce the fixed public teaching form, not a fresh assignment')
         if name != 'prepare':
             command.add_argument('kit', type=Path)
             command.add_argument('--control-sha256', action=Once, required=True)
@@ -173,12 +177,14 @@ def main(argv=None):
     args = parser.parse_args(argv)
     try:
         if args.task == 'prepare':
-            files = materials(secrets.token_hex(32))
+            files = materials(PUBLIC_SEED if args.public_practice else secrets.token_hex(32))
             pin = digest(files[CONTROL])
             write_new(args.out, files)
             verify(args.out, pin)
             print(f'control_sha256={pin}')
             print(f'sheet_sha256={sheet_digest(files)}')
+            if args.public_practice:
+                print('Fixed public teaching form. Not a fresh or independent assessment.')
             print('20 synthetic records. Share only participant/. Keep the pin and evaluator/ separately.')
             return 0
         if args.task == 'verify-sheet':

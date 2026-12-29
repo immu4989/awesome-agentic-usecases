@@ -22,7 +22,7 @@ Then move a reopening from [day 29](https://immu4989.github.io/awesome-agentic-u
 to [day 31](https://immu4989.github.io/awesome-agentic-usecases/pilot-window/reopened-after/review.html).
 Each example links to its original-assignment comparison. Only synthetic HTML is published.
 
-Use the current trusted checkout/build and the [harness setup](../harness/README.md).
+Use the current trusted checkout/build and the [full harness setup](https://github.com/immu4989/awesome-agentic-usecases/tree/main/harness).
 Do not assume an older published wheel contains this command. Choose a new directory:
 
 ```sh

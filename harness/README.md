@@ -4827,8 +4827,9 @@ an administrative closure alone does not establish fulfillment or failure.
 
 ### Practice assessing a service claim without seeing the key
 
-From a trusted checkout with Python 3.11+, create a synthetic worksheet and separate
-coordinator debrief. This is a checkout tool, not a command in the published wheel.
+From a trusted checkout or the [source starter](https://immu4989.github.io/awesome-agentic-usecases/pilot-starter/)
+with Python 3.11+, create a synthetic worksheet and separate coordinator debrief.
+This tool is not a command in the published wheel.
 
 ```sh
 python3 -I -B -S harness/tools/pilot_exercise.py prepare --out practice-kit

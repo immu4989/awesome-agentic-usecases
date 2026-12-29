@@ -131,7 +131,9 @@ jobs:
       - name: Replay two browser downloads from the answer-key-separated pilot exercise
         env:
           PLAYWRIGHT_BROWSERS_PATH: ${{ runner.temp }}/aau-report-browsers
-        run: python -I -B -S harness/browser-tests/check_pilot_replay.py
+        run: |
+          python -I -B -S docs/build_pilot_starter.py
+          python -I -B -S harness/browser-tests/check_pilot_replay.py docs/pilot-starter
       - name: Check pinned automated accessibility rules with explicit unknowns and negative controls
         env:
           PLAYWRIGHT_BROWSERS_PATH: ${{ runner.temp }}/aau-report-browsers

@@ -7,7 +7,7 @@ agent, collect follow-up, adjudicate success, or establish a causal effect.
 
 Use the synthetic examples first. The command is available in the current trusted
 checkout/build; do not assume an older published wheel contains it. See the
-[harness setup](../harness/README.md) for the local CLI. Where that environment is
+[full harness setup](https://github.com/immu4989/awesome-agentic-usecases/tree/main/harness) for the local CLI. Where that environment is
 configured, `python -m aau_harness.catalog_cli` can replace `aau` in these commands.
 
 ## 1. Try the misleading headline

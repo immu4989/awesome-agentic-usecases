@@ -37,6 +37,37 @@ def check(work):
     print('Two browser downloads replayed: 20 planned, 18 unattempted, one retry, no answers overwritten.')
 
 
+def public_form(work, site):
+    """Score real public-form bytes and refuse the same file on a newly randomized kit."""
+    destination = work / 'public-return'
+    subprocess.run(['node', HERE / 'check-pilot-starter.cjs', site, destination], check=True, timeout=120)
+    kit, result = work / 'public-kit', work / 'public-score'
+    controls = cli('prepare', '--public-practice', '--out', kit)
+    metadata = json.loads((site / 'build.json').read_bytes())
+    if metadata['sheet_sha256'] != controls['sheet_sha256']:
+        raise ValueError('unexpected_practice_version')
+    cli('verify-sheet', site / 'practice', '--sheet-sha256', controls['sheet_sha256'])
+    answer = destination / 'round-1.json'
+    receipt = cli('score', kit, '--control-sha256', controls['control_sha256'], '--round', answer, '--out', result)
+    cli('verify-result', kit, result, '--control-sha256', controls['control_sha256'],
+        '--result-sha256', receipt['result_sha256'])
+    report = json.loads((result / 'report.json').read_bytes())
+    if report['attempt_count'] != 1 or report['initial_round']['not_attempted'] != 19:
+        raise ValueError('lost_public_response')
+    other = work / 'fresh'
+    fresh = cli('prepare', '--out', other)
+    rejected = subprocess.run([sys.executable, '-I', '-B', '-S', TOOL, 'score', other, '--control-sha256',
+                               fresh['control_sha256'], '--round', answer, '--out', work / 'wrong'],
+                              capture_output=True, timeout=60)
+    if rejected.returncode != 2 or (work / 'wrong').exists() or b'Exercise rejected' not in rejected.stderr:
+        raise ValueError('wrong_form_not_rejected')
+    print('Public form response replayed. A fresh assignment refused the same response.')
+
+
 if __name__ == '__main__':
     with TemporaryDirectory(prefix='aau-pilot-browser-') as scratch:
+        if len(sys.argv) == 2:
+            public_form(Path(scratch).resolve(), Path(sys.argv[1]).resolve())
+        elif len(sys.argv) != 1:
+            raise SystemExit('Expected an optional trusted preview directory')
         check(Path(scratch).resolve())

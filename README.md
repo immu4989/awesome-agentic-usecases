@@ -51,9 +51,10 @@ be 20 points behind. [Run the assignment review offline](docs/PILOT_FLOW.md).
 If outcomes come from ticket logs, [compare a day-29 reopening to a day-31 reopening](https://immu4989.github.io/awesome-agentic-usecases/pilot-window/reopened-before/review.html)
 or [replay the service timelines](docs/PILOT_WINDOW.md).
 
-**Would you trust the right report?** [Try a 20-record offline exercise](docs/PILOT_EXERCISE.md).
+**Would you trust the right report?** [Try the 20-record exercise in your browser](https://immu4989.github.io/awesome-agentic-usecases/pilot-starter/).
 Judge service claims without the answer key, then compare each record with a close
-counterexample. A correctly reported failure can be the right answer. No install or API key.
+counterexample. A correctly reported failure can be the right answer.
+[Score the download offline](docs/PILOT_EXERCISE.md) with Python 3.11+, no Git or API key required.
 
 **Evidence transparency:** the [recorded metric audit](EVALUATION_METRIC_AUDIT.md) recomputes all
 287 saved evaluation files and discloses 23 historical summary differences. Original observations

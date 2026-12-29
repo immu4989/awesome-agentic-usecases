@@ -1,14 +1,21 @@
 # Run the offline pilot evidence exercise
 
 **Coordinator guide: keep this page and the evaluator materials outside the participant kit.**
-This is a checkout-only exercise with 20 synthetic records in ten matched pairs.
+This exercise has 20 synthetic records in ten matched pairs.
 The question is **“Does this evidence support the stated claim?”**, not “Did the
 service succeed?” Use synthetic responses only; do not recruit people or enter
 identities, personnel assessments, private case notes or actual study data.
 
-You need a trusted current checkout and Python 3.11 or newer. Run the commands below
-from the repository root. No package installation, model, server or network is needed.
+Use a trusted checkout or the [source starter and browser exercise](https://immu4989.github.io/awesome-agentic-usecases/pilot-starter/).
+Run the commands below from the repository root or inside the verified
+`pilot-starter/` directory with Python 3.11+. No package installation, model,
+server or network is needed after transfer.
 Choose new output directories: existing kits and results are not overwritten.
+
+**Already saved a round from the public page?** Recreate that fixed form with
+`python3 -I -B -S harness/tools/pilot_exercise.py prepare --public-practice --out kit`
+instead of the random preparation command below. Use a starter matching the page
+version. A public response cannot be scored against a fresh random form.
 
 ## 1. Prepare and verify the kit
 

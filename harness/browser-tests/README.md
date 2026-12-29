@@ -15,6 +15,18 @@ The check requires all 20 records, 18 untouched cases and a retained retry. It r
 offline with the installed browser, checks selected axe rules without disabling the
 page policy, and does not assess people, validate blinding or certify accessibility.
 
+To include the [public practice starter](../../docs/PILOT_STARTER.md), use a trusted
+clean disposable checkout with no existing `docs/pilot-starter` directory:
+
+```sh
+GITHUB_SHA="$(git rev-parse HEAD)" python3 -I -B -S docs/build_pilot_starter.py
+python3 -I -B -S harness/browser-tests/check_pilot_replay.py docs/pilot-starter
+```
+
+The browser opens the warm-up, follows the practice link and downloads the exact
+source ZIP without extracting it. The local scorer must accept the saved public
+answer, preserve 19 omissions and reject that same file on a fresh assignment.
+
 This suite checks specific browser behavior in synthetic evidence reports. It is **not** a
 WCAG or Section 508 conformance assessment, an Accessibility Conformance Report, certification,
 screen-reader test, or evidence that users with disabilities have evaluated the workflow.

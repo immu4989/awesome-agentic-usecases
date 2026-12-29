@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>Can you trust the report? · AAU field exercise</title>
+<style>
+:root{color-scheme:light;--ink:#142e33;--muted:#40585e;--accent:#075b52;--line:#bed1cc;--paper:#fcfaf6}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);font:1rem/1.6 system-ui,sans-serif;overflow-wrap:anywhere}
+main,header,footer{max-width:68rem;margin:auto;padding:1.2rem clamp(1.1rem,4vw,3rem)}
+header,footer{display:flex;justify-content:space-between;gap:.8rem;flex-wrap:wrap;color:var(--muted)}
+header{border-bottom:1px solid var(--line)}footer{border-top:1px solid var(--line)}
+a{color:var(--accent);text-underline-offset:.2em}
+a:focus-visible,summary:focus-visible{outline:3px solid #1f5994;outline-offset:5px}
+.eyebrow{font-size:.77rem;letter-spacing:.13em;text-transform:uppercase;font-weight:750;color:var(--accent)}
+h1,h2{font-family:Georgia,serif;line-height:1.1;font-weight:500;text-wrap:balance;margin:.8rem 0}
+h1{font-size:clamp(2.6rem,6vw,5.1rem);letter-spacing:-.045em}h2{font-size:clamp(1.7rem,3.4vw,2.4rem)}
+p{max-width:65ch}.lede{font-size:1.15rem;color:var(--muted)}
+.action{display:inline-block;padding:.8rem 1.25rem;border-radius:5px;background:var(--accent);color:#fff;font-weight:660;text-decoration:none}
+.action:hover{text-decoration:underline}
+section{margin:1rem 0 3.5rem}
+.example{padding:clamp(1rem,3vw,2rem);border:1px solid var(--line);background:#eef4ef;border-radius:8px}
+.pair{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,18rem),1fr));gap:1rem;margin:1.5rem 0}
+.record{padding:1rem 1.2rem;background:white;border-top:3px solid var(--accent)}.record p{margin:.6rem 0}
+.record strong{font-variant-numeric:tabular-nums}
+summary{font-weight:700;cursor:pointer;padding:.6rem 0;color:var(--accent)}
+small{display:block;color:var(--muted);margin-top:.8rem}
+code{font-size:.93em;white-space:normal}li{margin:.8rem 0}ol{padding-left:1.5rem}
+.hash{padding:1rem;border-left:3px solid var(--accent);background:white}
+</style>
+</head>
+<body>
+<header><a href="../">Awesome Agentic Use Cases</a><span>Field exercise · Synthetic data</span></header>
+<main>
+<section aria-labelledby="title">
+<p class="eyebrow">Service delivery / Evidence review</p>
+<h1 id="title">Can you trust the report?</h1>
+<p class="lede">A request can be closed and still go unresolved. Review 20 claims and decide
+whether the records support them. A correctly reported failure can be the right answer.</p>
+<a class="action" href="practice/index.html">Open the practice sheet →</a>
+<small>No account or install. The sheet downloads your choices locally; it does not submit them.
+Keep the JSON for scoring. This is a fixed public exercise, not an independent assessment.</small>
+</section>
+<section class="example" aria-labelledby="warmup">
+<span class="eyebrow">Warm-up · Outside the scored set</span>
+<h2 id="warmup">Same claim. One day apart.</h2>
+<p>Both records say the service was fulfilled at day 30. Each log is complete through day 40,
+all entries were available, and the identifiers match. Which claim holds up?</p>
+<div class="pair">
+<div class="record"><strong>Record A</strong><p>Day 8 · Fulfilled<br>Day 19 · Reopened<br><strong>Day 30 · Fulfilled again</strong></p></div>
+<div class="record"><strong>Record B</strong><p>Day 8 · Fulfilled<br>Day 19 · Reopened<br><strong>Day 31 · Fulfilled again</strong></p></div>
+</div>
+<details><summary>Compare the two decisions</summary>
+<p><strong>A is supported. B is contradicted.</strong> The deadline includes day 30.
+Both were eventually fulfilled, but B was still open at the deadline. If the log ended on day 19,
+neither record would establish the final state.</p></details>
+</section>
+<section aria-labelledby="start">
+<p class="eyebrow">For coordinators</p>
+<h2 id="start">Score a download or run it offline</h2>
+<p>This source kit needs Python 3.11 or newer. No Git, package installation, model service
+or network connection is needed after transfer. Keep the answer key out of the participant folder.</p>
+<a class="action" download href="pilot-starter.zip">Download source ZIP · {{SIZE}} KiB</a>
+<p><a href="SHA256SUMS">ZIP checksum</a> · <a href="build.json">Build details</a> ·
+<a href="{{SOURCE}}">Source revision {{SHORT}}</a></p>
+<p class="hash">SHA-256 of the ZIP<br><code>{{DIGEST}}</code></p>
+<ol>
+<li>Follow your organization's software policy. Compare the ZIP with a separately trusted
+checksum <strong>before opening it</strong>. A hash from the same site cannot authenticate the publisher.</li>
+<li>After approval, unpack into a new folder. Read <code>START_HERE.md</code> and review the
+sources. From inside <code>pilot-starter/</code>, recreate this exact public form:<p>
+<code>python3 -I -B -S harness/tools/pilot_exercise.py prepare --public-practice --out public-kit</code></p></li>
+<li>Keep the printed control pin separately. Place your first download beside
+<code>public-kit/</code>. Substitute the pin for <code>CONTROL_SHA256</code>:
+<p><code>python3 -I -B -S harness/tools/pilot_exercise.py score public-kit --control-sha256 CONTROL_SHA256 --round round-1.json --out result</code></p>
+Open <code>result/review.html</code> for the history and <code>public-kit/evaluator/debrief.html</code>
+for the matched examples. On Windows use <code>py -3</code> in place of <code>python3</code>.</li>
+</ol>
+<p>For a fresh assignment, omit <code>--public-practice</code> and use a new destination.
+New forms have different IDs: a response from this public page will not score against one.</p>
+</section>
+</main>
+<footer><span>Practice only. No claim of agency use, approval or field effectiveness.</span>
+<a href="{{GUIDE}}">Coordinator guide</a></footer>
+</body></html>
