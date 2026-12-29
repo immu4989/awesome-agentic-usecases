@@ -11,6 +11,9 @@ to define the endpoint carefully, not to rename a `closed` field as `fulfilled`.
 See the [NYC311 reporting definitions](https://www.nyc.gov/site/311reporting/faq/faq.page).
 This tool accepts its own normalized inputs; it is **not a NYC311 importer**.
 
+To practice distinguishing a valid negative result from incomplete evidence or
+the wrong source, [prepare a separate worksheet and coordinator key](PILOT_EXERCISE.md).
+
 ## 1. Try the synthetic service records
 
 No installation needed: compare [eventual versus on-time completion](https://immu4989.github.io/awesome-agentic-usecases/pilot-window/late-completion/review.html)

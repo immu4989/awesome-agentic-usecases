@@ -33,6 +33,7 @@ succeeds. No service credentials or applicant data are needed.
 | How much does the sample support? | `aau workflows demo case-mix-support --out check-sample` | Contrast `small`, `large` and `fixed-benchmark`. The same 30-point rise does not support the same inference. |
 | Did missing outcomes change the story? | `aau workflows demo pilot-flow --out check-pilot` | In [the assignment review](docs/PILOT_FLOW.md), compare `attrition` with `complete`. Both show 80% versus 60% among known outcomes. Only one has follow-up for everyone assigned. |
 | Did the service arrive by the deadline? | `aau workflows demo pilot-window --out check-service` | In [the service timeline review](docs/PILOT_WINDOW.md), compare `reopened-before`, `reopened-after` and `closed-only`. Verify actual fulfillment evidence and complete follow-up across channels. |
+| Can we tell a valid negative finding from the wrong evidence? | `python3 -I -B -S harness/tools/pilot_exercise.py prepare --out practice-kit` | [Separate the exercise from its key](docs/PILOT_EXERCISE.md). Check the isolated participant copy, replay downloaded responses and retain first-round misses. Practice is not independent reproduction. |
 | Could people still use an alternative route while a defect was open? | `aau workflows demo interim-access --out check-access` | Compare `eight-of-forty` with `unobserved`. Thirty-two hours of recorded downtime and 32 hours of missing evidence need different follow-up. |
 
 If the original delivery is a CSV file, use the [CSV preflight](docs/CSV_PREFLIGHT.md)

@@ -40,6 +40,8 @@ jobs:
         run: |
           python -m pip install -e harness[dev]
           pytest harness/tests -q
+          python -I -B -S .agents/skills/aau-verify/scripts/test_published.py
+          python -I -B -S .agents/skills/aau-verify/scripts/local.py
       - name: Recorded evaluation audit reproduces including known historical differences
         run: |
           python harness/tools/audit_repository_evals.py --check
@@ -126,6 +128,10 @@ jobs:
           aau rating-sheet demo --out "$RUNNER_TEMP/aau-rating-demo"
           node harness/browser-tests/check-rating-sheet.cjs "$RUNNER_TEMP/aau-rating-demo/prepared" "$RUNNER_TEMP/aau-rating-returns"
           python harness/tools/check_rating_downloads.py "$RUNNER_TEMP/aau-rating-demo" "$RUNNER_TEMP/aau-rating-returns" "$RUNNER_TEMP/aau-rating-replay"
+      - name: Replay two browser downloads from the answer-key-separated pilot exercise
+        env:
+          PLAYWRIGHT_BROWSERS_PATH: ${{ runner.temp }}/aau-report-browsers
+        run: python -I -B -S harness/browser-tests/check_pilot_replay.py
       - name: Check pinned automated accessibility rules with explicit unknowns and negative controls
         env:
           PLAYWRIGHT_BROWSERS_PATH: ${{ runner.temp }}/aau-report-browsers

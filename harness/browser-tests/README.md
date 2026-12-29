@@ -1,5 +1,20 @@
 # Offline report interaction checks
 
+## Service evidence exercise
+
+After the browser setup below, from the repository root:
+
+```sh
+python3 -I -B -S harness/browser-tests/check_pilot_replay.py
+```
+
+Creates a temporary [practice kit](../../docs/PILOT_EXERCISE.md), checks its
+participant-only pin, exercises the worksheet and coordinator debrief at 1280 and
+320 CSS pixels, and scores the exact bytes of two keyboard-driven downloads.
+The check requires all 20 records, 18 untouched cases and a retained retry. It runs
+offline with the installed browser, checks selected axe rules without disabling the
+page policy, and does not assess people, validate blinding or certify accessibility.
+
 This suite checks specific browser behavior in synthetic evidence reports. It is **not** a
 WCAG or Section 508 conformance assessment, an Accessibility Conformance Report, certification,
 screen-reader test, or evidence that users with disabilities have evaluated the workflow.

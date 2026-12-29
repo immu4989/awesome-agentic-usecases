@@ -4825,6 +4825,20 @@ The same task is reopened on day 29 or day 31. Only the former changes its day-3
 Follow the link to the original-assignment comparison. Incomplete follow-up stays unknown;
 an administrative closure alone does not establish fulfillment or failure.
 
+### Practice assessing a service claim without seeing the key
+
+From a trusted checkout with Python 3.11+, create a synthetic worksheet and separate
+coordinator debrief. This is a checkout tool, not a command in the published wheel.
+
+```sh
+python3 -I -B -S harness/tools/pilot_exercise.py prepare --out practice-kit
+```
+
+Keep the two printed pins separately. Only `practice-kit/participant/` is for practice.
+The [exercise guide](../docs/PILOT_EXERCISE.md) covers verifying an isolated copy,
+scoring one to five rounds and replaying the original responses. The ten contrasts
+include wrong-run evidence, insufficient coverage and valid negative findings.
+
 ### Compare changing cohorts with a fixed case mix
 
 `aau case-mix` compares two complete `coverage-review` packets using one independently pinned
