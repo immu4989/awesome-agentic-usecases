@@ -29,6 +29,17 @@ def verify(folder, files, subdirs=()):
         require(_read(folder / name) == raw)
 
 
+def fixture(name, example, build, validate):
+    """Regenerate one synthetic case in memory, never from a delivered report."""
+    raw = example(name)
+    pins = {key: digest(value) for key, value in raw.items()}
+    result, files = build(raw, pins)
+    validate(name, result)
+    sources = {key + '.json': value for key, value in raw.items()}
+    sources['pins.json'] = rendered(pins)
+    return result, sources, files
+
+
 def examples(folder, mode, names, example, build, validate, render):
     replay = mode == 'verify-demo'
     target = folder.absolute() if replay else _new_output(folder)
@@ -39,15 +50,11 @@ def examples(folder, mode, names, example, build, validate, render):
     elif mode == 'demo':
         target.mkdir(mode=0o700)
     for name in names:
-        raw = example(name)
-        pins = {key: digest(value) for key, value in raw.items()}
-        result, files = build(raw, pins)
-        validate(name, result)
+        result, sources, files = fixture(name, example, build, validate)
         if mode == 'preview':
             pages[name + '.html'] = render(result, name)
         else:
             sample = target / name
-            sources = {**{key + '.json': value for key, value in raw.items()}, 'pins.json': rendered(pins)}
             if not replay:
                 write(sample, sources)
                 write(sample / 'review', files)

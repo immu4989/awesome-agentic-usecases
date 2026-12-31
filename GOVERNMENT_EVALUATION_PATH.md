@@ -31,6 +31,10 @@ five missing ones would change that conclusion. [See why the same count can
 give opposite answers](https://immu4989.github.io/awesome-agentic-usecases/pilot-brief/placement.html)
 and [check the arithmetic](docs/PILOT_BRIEF.md#four-out-of-five-would-that-be-enough).
 
+**Reviewing together without network access?** [Download the pilot briefing kit](https://immu4989.github.io/awesome-agentic-usecases/pilot-brief/).
+After local review, open the included start page with a browser. No software installation or
+real records are needed. An analyst can [rebuild the delivery without extracting the ZIP](docs/PILOT_BRIEF.md#take-the-brief-to-a-meeting).
+
 Try these synthetic exercises in the linked previews or with the current repository harness.
 Read each report even if demo creation succeeds. No service credentials or applicant data
 are needed. None of these exercises creates an approval record.

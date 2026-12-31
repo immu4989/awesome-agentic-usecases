@@ -11,6 +11,9 @@ python3 -I -B -S harness/tools/pilot_time.py preview --out duration-pages
 node harness/browser-tests/check-pilot-strata.cjs duration-pages --time
 python3 -I -B -S harness/tools/pilot_brief.py preview --out brief-pages
 node harness/browser-tests/check-pilot-strata.cjs brief-pages --brief
+python3 -I -B -S harness/tools/pilot_brief_pack.py build --out brief-site
+python3 -I -B -S harness/tools/pilot_brief_pack.py receive brief-site/pilot-brief.zip --out meeting
+node harness/browser-tests/check-pilot-brief-pack.cjs brief-site meeting
 ```
 
 This checks the five fixed [pilot workload examples](../../docs/PILOT_STRATA.md),
@@ -18,7 +21,8 @@ and five [duration examples](../../docs/PILOT_TIME.md), plus four
 [linked pilot briefs](../../docs/PILOT_BRIEF.md), including how placement of missing
 outcomes changes the threshold for a lead. The fixtures include a missing arm
 and a reopening exactly at the deadline, at 1280 and 320 CSS pixels. It does not test
-the classification of real requests or establish accessibility conformance.
+the classification of real requests or establish accessibility conformance. The pack check
+also exercises the ZIP download and the separate offline entry point.
 
 ## Service evidence exercise
 

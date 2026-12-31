@@ -21,10 +21,11 @@ def _require(condition):
         raise ValueError('workbook_archive_mismatch')
 
 
-def canonical_bytes(files, directories):
+def canonical_bytes(files, directories, *, root=ROOT):
     """Encode only trusted, already regenerated first-party files. Never take received ZIP members."""
-    members = {ROOT: b'', **{ROOT + name + '/': b'' for name in directories},
-               **{ROOT + name: raw for name, raw in files.items()}}
+    _require(root in (ROOT, 'pilot-brief/'))
+    members = {root: b'', **{root + name + '/': b'' for name in directories},
+               **{root + name: raw for name, raw in files.items()}}
     buffer = BytesIO()
     with ZipFile(buffer, 'w', compression=ZIP_STORED, allowZip64=False) as archive:
         for name, raw in sorted(members.items()):

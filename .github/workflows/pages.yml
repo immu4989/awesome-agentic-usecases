@@ -51,8 +51,12 @@ jobs:
         run: python3 -I -B -S harness/tools/pilot_strata.py preview --out docs/pilot-strata
       - name: Build only fixed synthetic service duration comparisons
         run: python3 -I -B -S harness/tools/pilot_time.py preview --out docs/pilot-time
-      - name: Link the same synthetic service records to all three measures
-        run: python3 -I -B -S harness/tools/pilot_brief.py preview --out docs/pilot-brief
+      - name: Rebuild and verify the passive pilot briefing kit before upload
+        run: |
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          git diff --exit-code HEAD -- harness/tools harness/src/aau_harness
+          python3 -I -B -S harness/tools/pilot_brief_pack.py build --source-commit "$GITHUB_SHA" --out docs/pilot-brief
+          python3 -I -B -S harness/tools/pilot_brief_pack.py verify docs/pilot-brief/pilot-brief.zip
       - uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5
         with:
           path: docs

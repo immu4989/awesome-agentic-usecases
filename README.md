@@ -53,8 +53,9 @@ or [replay the service timelines](docs/PILOT_WINDOW.md). Even when the deadline 
 [a reopening can add 26 days without fulfillment](https://immu4989.github.io/awesome-agentic-usecases/pilot-time/reopened.html).
 
 **76% beats 43%. Or does it?** The candidate did worse on both routine and complex work.
-[See the three findings together](https://immu4989.github.io/awesome-agentic-usecases/pilot-brief/tradeoff.html)
-or [replay the same records offline](docs/PILOT_BRIEF.md).
+[See the three findings together](https://immu4989.github.io/awesome-agentic-usecases/pilot-brief/tradeoff.html),
+[take all four scenarios offline](https://immu4989.github.io/awesome-agentic-usecases/pilot-brief/)
+or [verify the evidence](docs/PILOT_BRIEF.md#take-the-brief-to-a-meeting).
 
 **Would you trust the right report?** [Try the 20-record exercise in your browser](https://immu4989.github.io/awesome-agentic-usecases/pilot-starter/).
 Judge service claims without the answer key, then compare each record with a close

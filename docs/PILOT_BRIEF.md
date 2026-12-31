@@ -15,6 +15,54 @@ These are different questions, not votes. Only the second comparison changes the
 mix. More time in the recorded state is not proof of greater applicant effort.
 The records cannot explain why an arm received easier work or establish impact.
 
+## Take the brief to a meeting
+
+[Open the briefing kit and download the ZIP](https://immu4989.github.io/awesome-agentic-usecases/pilot-brief/).
+It contains four linked reports, the synthetic inputs behind each one, and their
+JSON and HTML reviews. There is no installer or executable code. Ask reviewers
+to read the headline first, then compare cases 02 and 03: **what would you ask
+the service team to check before expanding the pilot?**
+
+**Read without Python.** Follow your organization's review process. Check the
+ZIP against a digest obtained through a separately trusted channel before opening.
+The accompanying `SHA256SUMS` is useful for transfer errors, not authentication.
+After approval, unpack into a fresh folder and open `pilot-brief/START_HERE.html`.
+Keep the folder together so relative links work. All four reports work offline.
+
+**Record the revision.** Keep the source commit and ZIP digest shown together
+on the download page. The publisher supplies the revision as a locator, not as
+proof of identity. Verify the checkout separately through your approved process.
+
+**Check without extracting the download.** From a trusted matching checkout with
+Python 3.11+, put the original ZIP in the working directory or supply its path:
+
+```sh
+python3 -I -B -S harness/tools/pilot_brief_pack.py verify pilot-brief.zip
+python3 -I -B -S harness/tools/pilot_brief_pack.py receive pilot-brief.zip --out meeting
+python3 -I -B -S harness/tools/pilot_brief.py verify-demo meeting/evidence
+```
+
+`verify` writes nothing. Both ZIP commands regenerate the fixed teaching archive
+from trusted fixtures and compare exact bytes. They do not parse the received ZIP,
+trust a sidecar or execute received content. `receive` repeats the check and writes
+only freshly generated files into a new folder. Open `meeting/START_HERE.html`
+after success. The last command checks the saved evidence, not the landing page
+or linked previews. Keep the original ZIP for a full replay.
+
+Exit 0 means the requested operation succeeded, **not** that all four reviews
+passed. Exit 2 rejects changed bytes, a different archive layout, unsafe paths or
+an existing destination. Do not open partial output. Confirm the source revision
+and transfer before trying again; a different revision can produce a different
+archive. The comparison does not identify the sender or validate real events.
+
+**Build your own copy.** Run
+`python3 -I -B -S harness/tools/pilot_brief_pack.py build --out brief-site`.
+Open `brief-site/index.html`. A publisher can supply `--source-commit` followed
+by a full lowercase Git commit ID after checking the source tree. This labels
+the download page only. It does not alter the ZIP or verify the revision.
+Only the four fixed synthetic examples are packaged;
+no folder of local pilot data is scanned or accepted.
+
 ## Reproduce from source
 
 From a trusted checkout with Python 3.11+, no packages or network needed:
