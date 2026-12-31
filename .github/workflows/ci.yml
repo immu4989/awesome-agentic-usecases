@@ -130,7 +130,7 @@ jobs:
         run: |
           python -I -B -S docs/build_pilot_starter.py
           python -I -B -S harness/browser-tests/check_pilot_replay.py docs/pilot-starter
-      - name: Exercise workload, service time and pricing comparisons offline
+      - name: Exercise workload, service time, pricing and queue comparisons offline
         env:
           PLAYWRIGHT_BROWSERS_PATH: ${{ runner.temp }}/aau-report-browsers
         run: |
@@ -140,6 +140,8 @@ jobs:
           node harness/browser-tests/check-pilot-strata.cjs docs/pilot-time --time
           python -I -B -S harness/tools/pilot_pricing.py preview --out docs/pilot-pricing
           node harness/browser-tests/check-pilot-strata.cjs docs/pilot-pricing --pricing
+          python -I -B -S harness/tools/pilot_capacity.py preview --out docs/pilot-capacity
+          node harness/browser-tests/check-pilot-strata.cjs docs/pilot-capacity --capacity
           python -I -B -S harness/tools/pilot_brief.py preview --out "$RUNNER_TEMP/brief-preview"
           test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
           git diff --exit-code HEAD -- harness/tools harness/src/aau_harness

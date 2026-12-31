@@ -4450,6 +4450,11 @@ routing diagnostic and requires **exactly every deferred scenario/repeat** at on
 selected threshold. Required or unknown human-review flags cannot be omitted to make capacity look better.
 This is an unreleased harness command: use a matching trusted checkout or local wheel.
 
+**Would reordering help?** The [offline capacity check](../docs/PILOT_CAPACITY.md) takes
+the same four inputs plus a separately pinned proposal (or an explicit absence). It checks
+every referral against uninterrupted availability, looks for periods where the required
+work cannot fit, and verifies a proposed alternative without erasing the original FIFO misses.
+
 Finite resources can create queues, as illustrated in the
 [SimPy shared-resource documentation](https://simpy.readthedocs.io/en/latest/topical_guides/resources.html). <!-- codespell:ignore simpy -->
 This implementation uses its own deterministic bounded interval search, **not SimPy**, and makes <!-- codespell:ignore simpy -->

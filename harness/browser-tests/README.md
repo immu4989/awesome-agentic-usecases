@@ -11,6 +11,8 @@ python3 -I -B -S harness/tools/pilot_time.py preview --out duration-pages
 node harness/browser-tests/check-pilot-strata.cjs duration-pages --time
 python3 -I -B -S harness/tools/pilot_pricing.py preview --out pricing-pages
 node harness/browser-tests/check-pilot-strata.cjs pricing-pages --pricing
+python3 -I -B -S harness/tools/pilot_capacity.py preview --out capacity-pages
+node harness/browser-tests/check-pilot-strata.cjs capacity-pages --capacity
 python3 -I -B -S harness/tools/pilot_brief.py preview --out brief-pages
 node harness/browser-tests/check-pilot-strata.cjs brief-pages --brief
 python3 -I -B -S harness/tools/pilot_brief_pack.py build --out brief-site
@@ -18,7 +20,8 @@ python3 -I -B -S harness/tools/pilot_brief_pack.py receive brief-site/pilot-brie
 node harness/browser-tests/check-pilot-brief-pack.cjs brief-site meeting
 ```
 
-This checks five [pricing calendars](../../docs/PILOT_PRICING.md) including every monthly
+This checks six [queue examples](../../docs/PILOT_CAPACITY.md) including the same missed
+deadline with and without a workable alternative, five [pricing calendars](../../docs/PILOT_PRICING.md) including every monthly
 charge and missing total, five [pilot workload examples](../../docs/PILOT_STRATA.md),
 five [duration examples](../../docs/PILOT_TIME.md), and four
 [linked pilot briefs](../../docs/PILOT_BRIEF.md), including how placement of missing

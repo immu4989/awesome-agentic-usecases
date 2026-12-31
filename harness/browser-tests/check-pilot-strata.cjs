@@ -156,6 +156,31 @@ function pricingRows(name, index) {
   ];
 }
 
+// FIFO and the supplied alternative have different finishes, not different work.
+// Keep both symptoms (late/unscheduled) and proofs (gap/cannot fit) in the oracle.
+const CAPACITY = {
+  pressure: {cards: ['1', '1'], due: [6, 6, 6, 12], other: [9, 3, 6, 12],
+    checks: ['In gap', 'In gap', 'In gap', 'No proof']},
+  order: {cards: ['1', '0'], due: [12, 6, 6, 12], other: [9, 3, 6, 12]},
+  fits: {cards: ['0', 'Not supplied'], due: [3, 6, 9, 12]},
+  fragmented: {cards: ['2', 'Not supplied'], due: [4, 12, 12, 12], service: [3, 2, 2, 2],
+    finish: [7, 9, 11, 'Unscheduled'], checks: ['Cannot fit', 'No proof', 'No proof', 'No proof'],
+    slots: [['review-slot-a', 0, 2, 2], ['review-slot-a', 2, 4, 2], ['review-slot-a', 4, 12, 8]]},
+  packing: {cards: ['2', 'Not supplied'], due: [6, 6, 6, 6], service: [4, 4, 3, 1],
+    finish: [4, 4, 'Unscheduled', 'Unscheduled'], slots: [['review-slot-a', 0, 6, 6], ['review-slot-b', 0, 6, 6]]},
+  unknown: {cards: ['0', 'Not supplied'], due: [3, 6, 'Unknown', 15],
+    finish: [3, 6, 'Unscheduled', 'Unscheduled'], checks: ['No proof', 'No proof', 'Unknown', 'Later'],
+    slots: [['review-slot-a', 0, 6, 6]]},
+};
+
+function capacityRows(name, index) {
+  const {due, service = [3, 3, 3, 3], finish = [3, 6, 9, 12], other,
+    checks, slots = [['review-slot-a', 0, 12, 12]]} = CAPACITY[name];
+  if (index) return slots.map(row => row.map(String));
+  return due.map((deadline, i) => [i + 1, 0, service[i], deadline, finish[i],
+    other ? other[i] : 'Not supplied', checks ? checks[i] : 'No proof'].map(String));
+}
+
 const PREVIEWS = {
   strata: {
     names: NAMES, captions: CAPTIONS, cards: name => EXPECTED[name].cards,
@@ -175,13 +200,21 @@ const PREVIEWS = {
   },
   '--pricing': {
     names: Object.keys(PRICING), cards: name => PRICING[name], rows: pricingRows,
+    headers: PRICE_HEADERS,
     captions: ['Same volume, different timing', 'Monthly cases and supplied charges'],
     boundary: 'Not a quote, forecast, funding decision or award recommendation.',
+  },
+  '--capacity': {
+    names: Object.keys(CAPACITY), cards: name => CAPACITY[name].cards, rows: capacityRows,
+    headers: [['Row', 'Arrival', 'Service', 'Due', 'FIFO finish', 'Other finish', 'Capacity check'],
+      ['Slot', 'Opens', 'Closes', 'Seconds']],
+    captions: ['Every referral in FIFO order', 'Available review slots'],
+    boundary: 'A timing diagnostic, not a scheduling policy',
   },
 };
 
 async function structure(page, name, mode) {
-  const {names, captions, cards, rows: expectedRows, boundary} = PREVIEWS[mode];
+  const {names, captions, cards, rows: expectedRows, boundary, headers} = PREVIEWS[mode];
   if (mode === '--brief') await briefThresholds(page, name);
   assert.equal(await page.locator('script,iframe,object,embed,img,video,audio,form,input,button,link').count(), 0,
     'preview must remain passive and self-contained');
@@ -203,6 +236,22 @@ async function structure(page, name, mode) {
       : 'lower at 0–29,999; equal at 30,000; higher at 30,001–275,000';
     assert.equal(await page.locator('.notice').first().innerText(),
       `Compared with the flat line, the monthly plan is ${crossing} excess cases.`);
+  }
+  if (mode === '--capacity') {
+    const noGap = 'No interval with more fully contained work than available time was found.';
+    const evidence = name === 'pressure'
+      ? 'Between seconds 0 and 6, rows 1, 2, 3 need 9 seconds of work. The slots provide 6. ' +
+        'Shortfall: 3 slot-seconds. Minimum number of missed deadlines from this comparison: 1 ' +
+        '(a lower bound, not a predicted count).'
+      : noGap + (name === 'fragmented' ? ' No single window can fit these rows by their deadlines: 1.' : '');
+    assert.equal(await page.locator('.notice').innerText(), evidence);
+    const unserved = {fragmented: 1, packing: 2, unknown: 2};
+    const other = {pressure: 'Missed rows: 1.', order: 'Missed rows: none.'};
+    assert.deepEqual(await page.locator('.grid > article > p').allTextContents(),
+      [`Unscheduled: ${unserved[name] || 0}.`, other[name] || 'No alternative tested.']);
+    assert.ok((await page.locator('main').innerText()).includes('Finding no shortage does not prove a schedule exists.'));
+  }
+  if (headers) {
     assert.equal(await page.locator('table').count(), 2);
     assert.equal(await page.locator('nav a:visible').count(), names.length);
     assert.equal(await page.locator('article strong:visible').count(), 2);
@@ -217,11 +266,12 @@ async function structure(page, name, mode) {
     assert.equal(await region.locator('thead th:not([scope="col"]),tbody tr > :first-child:not(th[scope="row"])').count(), 0);
     const rows = await region.locator('tbody tr').evaluateAll(nodes => nodes.map(row =>
       Array.from(row.cells, cell => cell.textContent.trim())));
-    if (mode === '--pricing') {
-      assert.deepEqual(await region.locator('thead th').allTextContents(), PRICE_HEADERS[index]);
-      assert.equal(await region.locator('tbody tr:visible').count(), index ? 12 : 3);
+    const wanted = expectedRows(name, index);
+    if (headers) {
+      assert.deepEqual(await region.locator('thead th').allTextContents(), headers[index]);
+      assert.equal(await region.locator('tbody tr:visible').count(), wanted.length);
     }
-    assert.deepEqual(rows, expectedRows(name, index), `${name}: table census or rates differ`);
+    assert.deepEqual(rows, wanted, `${name}: table census or values differ`);
   }
   return policy;
 }
@@ -284,8 +334,8 @@ async function scan(page, label) {
 }
 
 async function main(argv = process.argv.slice(2)) {
-  assert.ok(argv.length === 1 || (argv.length === 2 && ['--time', '--brief', '--pricing'].includes(argv[1])),
-    'usage: node check-pilot-strata.cjs SITE [--time|--brief|--pricing]');
+  assert.ok(argv.length === 1 || (argv.length === 2 && ['--time', '--brief', '--pricing', '--capacity'].includes(argv[1])),
+    'usage: node check-pilot-strata.cjs SITE [--time|--brief|--pricing|--capacity]');
   const mode = argv[1] || 'strata';
   const {names} = PREVIEWS[mode];
   const root = path.resolve(argv[0]);
