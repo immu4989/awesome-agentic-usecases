@@ -1,0 +1,36 @@
+# Compare recorded inventory roles, not execution times or revision history.
+PREFIX aau:  <https://immu4989.github.io/awesome-agentic-usecases/ns/pilot/>
+PREFIX prov: <http://www.w3.org/ns/prov#>
+
+SELECT DISTINCT ?report ?run ?state ?beforeFile ?afterFile
+WHERE {
+  ?report prov:wasGeneratedBy ?comparison .
+  ?comparison aau:seriesPlan ?plan ;
+              aau:beforeInventory ?before ;
+              aau:afterInventory ?after ;
+              prov:used ?plan, ?before, ?after .
+  ?plan aau:plannedRun ?run .
+
+  # An unbound file is meaningful only with an explicit missingRun statement.
+  {
+    ?before prov:hadMember ?beforeFile .
+    ?beforeFile aau:forRun ?run .
+    ?comparison prov:used ?beforeFile .
+  } UNION {
+    ?before aau:missingRun ?run .
+  }
+  {
+    ?after prov:hadMember ?afterFile .
+    ?afterFile aau:forRun ?run .
+    ?comparison prov:used ?afterFile .
+  } UNION {
+    ?after aau:missingRun ?run .
+  }
+
+  BIND(IF(BOUND(?beforeFile),
+          IF(BOUND(?afterFile),
+             IF(sameTerm(?beforeFile, ?afterFile), "unchanged", "revised"),
+             "withdrawn"),
+          IF(BOUND(?afterFile), "arrived", "absent")) AS ?state)
+}
+ORDER BY ?report ?run
