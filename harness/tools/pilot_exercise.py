@@ -11,6 +11,7 @@ TOOLS = Path(__file__).resolve().parent
 sys.path[:0] = [str(TOOLS), str(TOOLS.parent / 'src')]
 from aau_harness.agent_bom import digest, rendered  # noqa: E402
 from aau_harness.referral_review import _exact, _json, _pinned  # noqa: E402
+import pilot_exercise_agreement as agreement  # noqa: E402
 from pilot_exercise_cases import generate  # noqa: E402
 from pilot_exercise_html import debrief, summary, worksheet  # noqa: E402
 from pilot_exercise_scoring import ANSWERS, JUDGMENTS, score  # noqa: E402
@@ -146,6 +147,48 @@ def verify_result(kit, control_pin, result, result_pin):
     return report
 
 
+def comparison(kit, control_pin, left, left_pin, right, right_pin):
+    # Replay each original history; do not compare two unverified summary counts.
+    report = agreement.build(verify_result(kit, control_pin, left, left_pin),
+                             verify_result(kit, control_pin, right, right_pin))
+    report.update(left_sha256=left_pin, right_sha256=right_pin)
+    return report, {'report.json': rendered(report), 'review.html': agreement.render(report)}
+
+
+def agreement_demo(directory):
+    """Keep the public exercise key and two simulated histories outside the participant sheet."""
+    target = _new_output(directory)
+    target.mkdir(mode=0o700)
+    kit = target / 'kit'
+    files = materials(PUBLIC_SEED)
+    write_new(kit, files)
+    control_pin = digest(files[CONTROL])
+    key, form, identifiers = verify(kit, control_pin)
+    first = response(form, 1, dict.fromkeys(identifiers, 'supported'))
+    corrections = {k: v if v != 'supported' else None for k, v in key.items()}
+    sources = []
+    for name, answers in (('left', corrections), ('right', key)):
+        packets = results(kit, control_pin, [first, response(form, 2, answers)])
+        write_new(target / name, packets)
+        sources.extend([target / name, digest(packets['report.json'])])
+    report, paired = comparison(kit, control_pin, *sources)
+    write_new(target / 'comparison', paired)
+    compare(target / 'comparison', paired)
+    print(f'control_sha256={control_pin}')
+    print(f'left_sha256={sources[1]}')
+    print(f'right_sha256={sources[3]}')
+    print('Teaching controls only. The second round deliberately uses the reference answers.')
+    return report
+
+
+def report_agreement(report):
+    for title, view in (('First round', report['initial_round']), ('Latest per case', report['latest'])):
+        print(f"{title}: {view['both_decided']}/20 jointly decided; "
+              f"{view['agree_correct']} agreed correctly, {view['agree_wrong']} agreed incorrectly; "
+              f"{view['joint_missed_defects']}/10 defects cleared by both.")
+    print('Synthetic judgments only. Agreement does not establish correctness or independence.')
+
+
 class Once(argparse.Action):
     def __call__(self, parser, namespace, values, option_string=None):
         if getattr(namespace, self.dest) is not None:
@@ -159,7 +202,9 @@ def main(argv=None):
     sheet = commands.add_parser('verify-sheet', allow_abbrev=False)
     sheet.add_argument('participant', type=Path)
     sheet.add_argument('--sheet-sha256', action=Once, required=True)
-    for name in ('prepare', 'verify', 'score', 'verify-result'):
+    demo = commands.add_parser('agreement-demo', allow_abbrev=False)
+    demo.add_argument('--out', action=Once, type=Path, required=True)
+    for name in ('prepare', 'verify', 'score', 'verify-result', 'compare', 'verify-comparison'):
         command = commands.add_parser(name, allow_abbrev=False)
         if name == 'prepare':
             command.add_argument('--public-practice', action='store_true',
@@ -172,10 +217,32 @@ def main(argv=None):
         if name == 'verify-result':
             command.add_argument('result', type=Path)
             command.add_argument('--result-sha256', action=Once, required=True)
-        if name in ('prepare', 'score'):
+        if name in ('compare', 'verify-comparison'):
+            for side in ('left', 'right'):
+                command.add_argument(side, type=Path)
+                command.add_argument(f'--{side}-sha256', action=Once, required=True)
+            if name == 'verify-comparison':
+                command.add_argument('result', type=Path)
+        if name in ('prepare', 'score', 'compare'):
             command.add_argument('--out', action=Once, type=Path, required=True)
     args = parser.parse_args(argv)
     try:
+        if args.task == 'agreement-demo':
+            report_agreement(agreement_demo(args.out))
+            return 0
+        if args.task in ('compare', 'verify-comparison'):
+            report, files = comparison(args.kit, args.control_sha256, args.left, args.left_sha256,
+                                       args.right, args.right_sha256)
+            if args.task == 'compare':
+                destination = _new_output(args.out)
+                require(all(not destination.is_relative_to(p.resolve(strict=True))
+                            for p in (args.kit, args.left, args.right)))
+                write_new(destination, files)
+            else:
+                destination = args.result
+            compare(destination, files)
+            report_agreement(report)
+            return 0
         if args.task == 'prepare':
             files = materials(PUBLIC_SEED if args.public_practice else secrets.token_hex(32))
             pin = digest(files[CONTROL])

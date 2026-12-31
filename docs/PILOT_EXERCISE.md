@@ -138,6 +138,50 @@ The separate entry recovery count uses all first-round misses, including blanks.
 It is unavailable if the first round was perfect. Defects cleared counts incorrect
 `supported` judgments on defective records; unknowns are not treated as clearances.
 
+## 5. Compare two reviews without losing shared mistakes
+
+[See the comparison](https://immu4989.github.io/awesome-agentic-usecases/pilot-starter/agreement.html)
+**after practice**: it reveals the public exercise key. Or build the same example
+locally with a single command in a trusted checkout or reviewed source starter:
+
+```sh
+python3 -I -B -S harness/tools/pilot_exercise.py agreement-demo --out paired
+```
+
+Open `paired/comparison/review.html`. Both simulated reviews first choose
+`supported` everywhere. They agree on **20/20** but jointly clear **10/10
+defects**. Next, one corrects just the defects and the other resubmits all the
+answers from the key. Their latest judgments still agree on **20/20**, now
+with **zero** shared clearances of defective evidence. The exercise supplied
+the answers. This is not evidence of learning or independent review.
+
+For another comparison, score two synthetic response histories against the
+**same kit**, writing each to its own result directory. Keep the two
+`result_sha256` values and the original kit control separately. Substitute them
+for the three placeholders below. Do not pass the participant sheet digest.
+
+```sh
+python3 -I -B -S harness/tools/pilot_exercise.py compare kit left right --control-sha256 CONTROL_SHA256 --left-sha256 LEFT_SHA256 --right-sha256 RIGHT_SHA256 --out comparison
+python3 -I -B -S harness/tools/pilot_exercise.py verify-comparison kit left right comparison --control-sha256 CONTROL_SHA256 --left-sha256 LEFT_SHA256 --right-sha256 RIGHT_SHA256
+```
+
+To replay the demo, run the second command from the source root with paths
+`paired/kit paired/left paired/right paired/comparison` and the three printed
+teaching pins. Those pins are not independent evidence. Both commands replay
+the full kit and both result folders, including all saved rounds. The second
+also checks the exact bytes of `report.json` and `review.html`. It rejects extra
+files. Keep all four directories. An edited response, a substituted report
+or a result scored against another form is not a disagreement: it is refused
+with exit 2. Successful replay returns 0 even if both answers are wrong.
+
+**Start the debrief with cases both reviews cleared incorrectly.** Find their
+IDs on `kit/participant/index.html`. Use the corresponding record numbers in
+`kit/evaluator/debrief.html` to compare each with its valid counterpart.
+Then check unresolved cases and disagreements. A pair of unknowns is not an
+agreement. If no case has two substantive judgments the conditional agreement
+rate is unavailable, not zero. The [method](PILOT_EXERCISE_METHOD.md#agreement-and-shared-errors)
+defines the counts. Keep all comparison outputs outside the participant folder.
+
 ## A negative finding can be the right answer
 
 With complete follow-up through day 30, a record containing only administrative

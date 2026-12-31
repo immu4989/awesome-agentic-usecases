@@ -74,6 +74,32 @@ against excessive task loads. This 20-case bank is not a recommendation to give
 one person 20 tasks in a session.
 [GOV.UK usability benchmarking](https://www.gov.uk/service-manual/measuring-success/usability-benchmarking-a-website-or-whole-service)
 
+## Agreement and shared errors
+
+The two-result comparison replays the same kit and the two separately pinned
+result histories. Pair by case ID, never by row position. For both the first
+round and the last nonblank response per case, partition all 20 records:
+
+- The same substantive answer, matching the exercise key or not.
+- Different substantive answers. Either side, or neither, may match the key.
+- One or both sides unresolved. Keep unknown, abandoned and unattempted
+  distinct in the case rows. Two blanks are not an agreed judgment.
+
+The first two groups are jointly decided. Divide same-answer cases by that
+count for conditional agreement, unavailable at zero. Always show the count
+out of 20 alongside the fraction. Separately count both sides accepting a
+defective claim out of ten defects, and both flagging a supported claim out
+of ten controls. These indicators overlap the partition: two different
+defect labels can still be a shared false alert. A substantive judgment of
+insufficient evidence is a decision, not a blank.
+
+The [FDA statistical reporting guidance, sections 4 and 6](https://www.fda.gov/regulatory-information/search-fda-guidance-documents/statistical-guidance-reporting-results-studies-evaluating-diagnostic-tests-guidance-industry-and-fda)
+distinguishes agreement from correctness and warns against dropping equivocal
+results. This is a design analogy, not an application of diagnostic-test
+requirements or estimates to people. The exercise key is a constructed
+reference. Do not infer reviewer independence, causal improvement, population
+agreement or suitability for deployment from these paired synthetic cases.
+
 ## Mask answers without claiming verified blinding
 
 Keep the answer key, expected labels and pair mapping outside the practice kit.

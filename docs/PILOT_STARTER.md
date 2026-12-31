@@ -98,6 +98,11 @@ writes; they do not authenticate code or sandbox it. Existing output is refused.
 Follow `docs/PILOT_EXERCISE.md` to retain the printed controls separately, verify
 the kit and participant sheet before opening HTML, save responses, and replay scores.
 
+After practice, try the two-review comparison in section 5 of `docs/PILOT_EXERCISE.md`.
+Run `python3 -I -B -S harness/tools/pilot_exercise.py agreement-demo --out paired`.
+Open `paired/comparison/review.html` to see how perfect agreement can conceal
+every defect. Keep the generated coordinator materials separate from the worksheet.
+
 The public-practice option reproduces the fixed form at
 https://immu4989.github.io/awesome-agentic-usecases/pilot-starter/practice/index.html.
 It is public, not a secret holdout. Ordinary `prepare` without that option generates

@@ -62,7 +62,14 @@ def practice(source, work):
     files = {f'practice/{name}': _read(kit / 'participant' / name) for name in PUBLIC}
     # The optional public teaching key is never part of the participant directory.
     feedback = self_check(files['practice/cases.json'], _read(kit / 'evaluator/control.json'), ROOT, _read)
-    return files, pins['sheet_sha256'], feedback
+    paired = work / 'paired'
+    subprocess.run([*cmd, 'agreement-demo', '--out', paired], cwd=work,
+                   check=True, capture_output=True, timeout=60)
+    report = json.loads(_read(paired / 'comparison/report.json'))
+    require(report['control_sha256'] == pins['control_sha256']
+            and report['initial_round']['agree_wrong'] == 10
+            and report['latest']['agree_correct'] == 20)
+    return files, pins['sheet_sha256'], feedback, _read(paired / 'comparison/review.html')
 
 
 def build(destination, revision, repository=DEFAULT_REPO):
@@ -79,7 +86,7 @@ def build(destination, revision, repository=DEFAULT_REPO):
             with target.open('xb') as stream:
                 stream.write(_read(ROOT / name))
         raw = archive_bytes(source)
-        files, sheet_hash, feedback = practice(source, work)
+        files, sheet_hash, feedback, agreement = practice(source, work)
         require(raw == archive_bytes(ROOT))
     checksum = sha256(raw).hexdigest()
     url = f'https://github.com/{repository}'
@@ -88,6 +95,7 @@ def build(destination, revision, repository=DEFAULT_REPO):
                 'zip_file': 'pilot-starter.zip', 'zip_sha256': checksum, 'zip_bytes': len(raw),
                 'sheet_sha256': sheet_hash,
                 'self_check_sha256': sha256(feedback).hexdigest(),
+                'agreement_sha256': sha256(agreement).hexdigest(),
                 'practice_files': {path: sha256(content).hexdigest() for path, content in files.items()},
                 'synthetic': True, 'boundary': 'Public teaching form, not a secret assessment or source authentication.'}
     index = _read(ROOT / 'docs/pilot_starter_template.html.in').decode()
@@ -97,7 +105,7 @@ def build(destination, revision, repository=DEFAULT_REPO):
         require(index.count('{{' + key + '}}') == 1)
         index = index.replace('{{' + key + '}}', text)
     require('{{' not in index)
-    files.update({'self-check.html': feedback,
+    files.update({'self-check.html': feedback, 'agreement.html': agreement,
                   'pilot-starter.zip': raw, 'SHA256SUMS': f'{checksum}  pilot-starter.zip\n'.encode(),
                   'build.json': (json.dumps(metadata, indent=2, sort_keys=True) + '\n').encode(),
                   'index.html': index.encode()})

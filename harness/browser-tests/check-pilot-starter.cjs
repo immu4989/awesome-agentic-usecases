@@ -96,18 +96,20 @@ async function main(argv = process.argv.slice(2)) {
   assert.ok(out !== root && !out.startsWith(root + path.sep) && !root.startsWith(out + path.sep));
   assert.equal(fs.lstatSync(out, {throwIfNoEntry: false}), undefined, 'output must be new');
   assert.ok(fs.lstatSync(path.dirname(out)).isDirectory() && !fs.lstatSync(path.dirname(out)).isSymbolicLink());
-  const names = ['index.html', 'pilot-starter.zip', 'SHA256SUMS', 'build.json',
+  const names = ['index.html', 'agreement.html', 'pilot-starter.zip', 'SHA256SUMS', 'build.json',
     'practice/index.html', 'practice/cases.json', 'practice/worksheet.json'];
   const originals = Object.fromEntries(names.map(name => [name, read(root, name,
     name.endsWith('.zip') ? 16_000_000 : 2_000_000)]));
   const archiveHash = sha(originals['pilot-starter.zip']);
   const build = JSON.parse(originals['build.json']);
   assert.equal(build.zip_sha256, archiveHash);
+  assert.equal(build.agreement_sha256, sha(originals['agreement.html']));
   assert.ok(typeof build.source_commit === 'string' && build.source_commit.length > 0);
   assert.ok(originals.SHA256SUMS.toString('utf8').split(/\r?\n/).some(line =>
     line === `${archiveHash}  pilot-starter.zip`), 'checksum sidecar must bind the exact ZIP');
   const landing = pathToFileURL(path.join(root, 'index.html')).href;
   const practice = pathToFileURL(path.join(root, 'practice/index.html')).href;
+  const agreement = pathToFileURL(path.join(root, 'agreement.html')).href;
   const zipURL = pathToFileURL(path.join(root, 'pilot-starter.zip')).href;
   const browser = await chromium.launch({headless: true});
   const context = await browser.newContext({offline: true, serviceWorkers: 'block', acceptDownloads: true,
@@ -117,7 +119,7 @@ async function main(argv = process.argv.slice(2)) {
   try {
     fs.mkdirSync(out);
     await context.route('**/*', route => {
-      if ([landing, practice, zipURL].includes(route.request().url())) return route.continue();
+      if ([landing, practice, agreement, zipURL].includes(route.request().url())) return route.continue();
       denied.push(route.request().url()); return route.abort();
     });
     await context.routeWebSocket('**/*', socket => {denied.push(socket.url()); socket.close();});
@@ -160,6 +162,26 @@ async function main(argv = process.argv.slice(2)) {
       await focusByTab(page, `#response-${ids[0]}`);
       await reflow(page, `practice ${width}`);
       scans.push(await scan(page, `practice ${width}`));
+      await page.goto(landing);
+      await focusByTab(page, 'a[href="agreement.html"]');
+      await Promise.all([page.waitForURL(agreement), page.keyboard.press('Enter')]);
+      assert.equal(await page.locator('script').count(), 0);
+      for (const id of ['initial', 'latest', 'debrief']) {
+        assert.equal(await page.locator('#' + id).isVisible(), true);
+      }
+      const checkpoints = page.locator('.twins section');
+      assert.equal(await checkpoints.count(), 2);
+      for (const [index, misses] of [[0, 10], [1, 0]]) {
+        const text = await checkpoints.nth(index).innerText();
+        assert.ok(text.includes('Agreement among decided: 20/20'));
+        assert.ok(text.includes('Both missed a defect: ' + misses + '/10'));
+        assert.equal(await page.locator('table').nth(index).locator('tbody tr').count(), 20);
+      }
+      await focusByTab(page, 'a[href="#latest"]');
+      await page.keyboard.press('Enter');
+      assert.equal(await page.evaluate(() => document.activeElement.id), 'latest');
+      await reflow(page, `agreement ${width}`);
+      scans.push(await scan(page, `agreement ${width}`));
     }
     assert.equal(state.downloads, 0, 'navigation and disclosures must not download');
     await page.goto(landing);

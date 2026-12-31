@@ -27,7 +27,8 @@ eval_policy eval_repeatability eval_retries eval_retry_review eval_routing eval_
 eval_service_review eval_service_traces evaluation_context inspect_pack intake_review pilot_window_analysis
 public_value public_value_review referral_review report report_html reporting runner service_challenge
 service_reproducer'''.split()
-TOOLS = ('pilot_exercise', 'pilot_exercise_cases', 'pilot_exercise_html', 'pilot_exercise_scoring', 'receive_workbook')
+TOOLS = ('pilot_exercise', 'pilot_exercise_agreement', 'pilot_exercise_cases', 'pilot_exercise_html',
+         'pilot_exercise_scoring', 'receive_workbook')
 DOCS = ('PILOT_EXERCISE', 'PILOT_EXERCISE_METHOD', 'PILOT_WINDOW', 'PILOT_FLOW', 'PILOT_STARTER')
 APPROVED = {'LICENSE', *(f'docs/{name}.md' for name in DOCS),
             *(f'harness/tools/{name}.py' for name in TOOLS),
@@ -80,7 +81,7 @@ def inventory(raw):
     expected = {'pilot-starter/' + target(name) for name in APPROVED} | {'pilot-starter/SHA256SUMS'}
     with zipfile.ZipFile(BytesIO(raw)) as bundle:
         entries = bundle.infolist()
-        assert len(entries) == 61 and bundle.namelist() == sorted(expected | DIRECTORIES)
+        assert len(entries) == 62 and bundle.namelist() == sorted(expected | DIRECTORIES)
         assert bundle.comment == b'' and sum(entry.file_size for entry in entries) <= 64_000_000
         payload = {}
         for entry in entries:
@@ -99,7 +100,7 @@ def inventory(raw):
 
 
 def test_fixed_inventory_bytes_checksums_and_metadata(producer, archive, sources):
-    assert len(producer.MEMBERS) == len(set(producer.MEMBERS)) == len(APPROVED) == 54
+    assert len(producer.MEMBERS) == len(set(producer.MEMBERS)) == len(APPROVED) == 55
     assert set(producer.MEMBERS) == APPROVED
     files = inventory(archive)
     assert {name: raw for name, raw in files.items() if name != 'SHA256SUMS'} == {
@@ -107,7 +108,7 @@ def test_fixed_inventory_bytes_checksums_and_metadata(producer, archive, sources
     expected = ''.join(f'{sha256(raw).hexdigest()}  {name}\n' for name, raw in
                        sorted((name, raw) for name, raw in files.items() if name != 'SHA256SUMS'))
     assert files['SHA256SUMS'] == expected.encode('ascii')
-    assert len(expected.splitlines()) == 54 and 'docs/PILOT_STARTER.md' not in files
+    assert len(expected.splitlines()) == 55 and 'docs/PILOT_STARTER.md' not in files
 
 
 def test_metadata_and_unlisted_files_cannot_change_archive(producer, source_root):
@@ -244,6 +245,28 @@ def test_isolated_starter_prepares_scores_and_replays_without_git_or_site_packag
     assert {path.relative_to(starter).as_posix(): path.read_bytes() for path in starter.rglob('*')
             if path.is_file()} == original
     assert not list(starter.rglob('__pycache__')) and not (starter / '.git').exists()
+
+
+def test_isolated_comparison_replays_both_histories_and_refuses_edited_evidence(isolated):
+    _, _, workspace, _ = isolated
+    demo = workspace / 'agreement example'
+    run = launch(isolated, 'agreement-demo', '--out', demo)
+    assert run.returncode == 0, run.stderr
+    pins = dict(row.split('=', 1) for row in run.stdout.splitlines() if '=' in row)
+    check = ['verify-comparison', demo / 'kit', demo / 'left', demo / 'right', demo / 'comparison',
+             '--control-sha256', pins['control_sha256'], '--left-sha256', pins['left_sha256'],
+             '--right-sha256', pins['right_sha256']]
+    assert launch(isolated, *check).returncode == 0
+    report = json.loads((demo / 'comparison/report.json').read_bytes())
+    for view in ('initial_round', 'latest'):
+        assert report[view]['agreement_among_decided'] == {'numerator': 20, 'denominator': 20}
+    assert report['initial_round']['joint_missed_defects'] == report['initial_round']['agree_wrong'] == 10
+    assert report['latest']['joint_missed_defects'] == 0 and report['latest']['agree_correct'] == 20
+    assert report['left_sha256'] != report['right_sha256']
+    assert launch(isolated, 'agreement-demo', '--out', demo).returncode == 2
+    original = demo / 'left/round-1.json'
+    original.write_bytes(original.read_bytes() + b' ')
+    assert launch(isolated, *check).returncode == 2
 
 
 def test_another_forms_worksheet_is_not_accepted_by_isolated_starter(isolated):

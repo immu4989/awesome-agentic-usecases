@@ -54,8 +54,10 @@ The [self-check](../../docs/PILOT_SELF_CHECK.md) uses that same download. It mus
 match an independently calculated reference, accept a reversed selection of rounds
 1 and 2, and clear a stale score on invalid input. The suite compares browser
 scoring logic against 21 Python CLI reports, including full omissions and a
-perfect start followed by regressions. Keep the worksheet free of answers;
-only the separate public feedback page contains its key.
+perfect start followed by regressions. The keyboard check opens the separate
+coordinator comparison at desktop and narrow widths, checks both case tables
+and contrasts joint errors with agreement. Keep the worksheet free of answers;
+the separate public feedback and coordinator pages disclose the key.
 
 This suite checks specific browser behavior in synthetic evidence reports. It is **not** a
 WCAG or Section 508 conformance assessment, an Accessibility Conformance Report, certification,

@@ -22,6 +22,7 @@ MEMBERS = (
     'docs/PILOT_FLOW.md',
     'docs/PILOT_STARTER.md',
     'harness/tools/pilot_exercise.py',
+    'harness/tools/pilot_exercise_agreement.py',
     'harness/tools/pilot_exercise_cases.py',
     'harness/tools/pilot_exercise_html.py',
     'harness/tools/pilot_exercise_scoring.py',
