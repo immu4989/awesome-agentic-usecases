@@ -62,8 +62,8 @@ def _download(path):
     return received
 
 
-def verify_archive(path: Path):
-    """Require exact canonical bytes, not similar contents or a sender-provided sidecar."""
+def _verified_snapshot(path: Path):
+    """Bind one capture to freshly generated files, including meaningful empty folders."""
     received = _download(path)
     workbook, files, packets = _build()
     directories = {lesson['id'] for lesson in workbook['lessons']} | set(packets)
@@ -74,7 +74,7 @@ def verify_archive(path: Path):
     # read of a possibly changed input or a digest from a supplied sidecar.
     counts = Counter(str(example['exit_code']) for lesson in workbook['lessons']
                      for example in lesson['examples'])
-    return {
+    receipt = {
         'format': 'aau-workbook-archive-receipt/1.0',
         'profile': workbook['profile'], 'synthetic': True,
         'archive_sha256': sha256(received).hexdigest(), 'archive_bytes': len(received),
@@ -82,3 +82,10 @@ def verify_archive(path: Path):
         'examples': sum(counts.values()), 'native_exit_counts': dict(counts),
         'evidence_acceptance': 'not_assessed', 'publisher_authentication': 'not_assessed',
     }
+    # Only the trusted reconstruction can be passed to the offline receiver.
+    return receipt, workbook, files, directories
+
+
+def verify_archive(path: Path):
+    """Require exact canonical bytes, not similar contents or a sender-provided sidecar."""
+    return _verified_snapshot(path)[0]

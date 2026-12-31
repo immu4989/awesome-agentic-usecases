@@ -6,6 +6,7 @@ import importlib.util
 import json
 import os
 from pathlib import Path
+import shutil
 import socket
 import subprocess
 import sys
@@ -13,7 +14,7 @@ import zipfile
 
 import pytest
 
-from aau_harness import workbook_archive
+from aau_harness import evaluator_workbook, workbook_archive
 from aau_harness.evaluator_workbook import create_workbook, verify_workbook
 
 
@@ -42,15 +43,30 @@ def inventory(directory):
 
 
 @pytest.fixture(scope='module')
-def published(tmp_path_factory):
+def publication(tmp_path_factory):
     directory = tmp_path_factory.mktemp('trusted-workbook-source')
     with pytest.MonkeyPatch.context() as patch:
         patch.setattr(socket.socket, 'connect', deny)
         patch.setattr(subprocess, 'Popen', deny)
         create_workbook(directory / 'workbook')
         load(PRODUCER, 'receiver_test_producer').write_archive(directory / 'workbook', directory / 'source.zip')
-    raw = (directory / 'source.zip').read_bytes()
-    return raw, inventory(directory / 'workbook')
+    return directory
+
+
+@pytest.fixture(scope='module')
+def published(publication):
+    return (publication / 'source.zip').read_bytes(), inventory(publication / 'workbook')
+
+
+@pytest.fixture
+def replay_lesson_files(publication, monkeypatch):
+    # Only fault-injection tests use this shortcut. Replay local, natively generated
+    # lesson inputs, not ZIP members; keep the actual workbook builder and reader.
+    def replay(folder):
+        shutil.copytree(publication / 'workbook' / folder.name, folder)
+
+    for _, generator, *_ in evaluator_workbook.LESSONS:
+        monkeypatch.setattr(generator, 'create_demo', replay)
 
 
 @pytest.fixture
@@ -214,10 +230,100 @@ def test_one_captured_download_no_second_read_or_received_zip_parse(delivery, pu
     monkeypatch.setattr(socket.socket, 'connect', deny)
     monkeypatch.setattr(subprocess, 'Popen', deny)
     output = tmp_path / 'captured workbook'
+    render = evaluator_workbook.render_index
+    generations = []
+
+    def observe(workbook):
+        generations.append((output / 'index.html').is_file())
+        return render(workbook)
+
+    monkeypatch.setattr(evaluator_workbook, 'render_index', observe)
     receipt = receiver.receive(delivery, output, expected_sha256=sha256(published[0]).hexdigest())
+    # One generation before publication, one independent regeneration on readback.
+    assert generations == [False, True]
     assert captured == [published[0]]
     assert receipt['archive_sha256'] == sha256(published[0]).hexdigest()
     assert inventory(output) == published[1]
+
+
+def test_same_download_rechecked_against_current_source(delivery, tmp_path, monkeypatch, replay_lesson_files):
+    receiver = load(SCRIPT, 'receiver_source_changed')
+    first, second = tmp_path / 'first', tmp_path / 'second'
+    receiver.receive(delivery, first)
+    before = inventory(first)
+    render = evaluator_workbook.render_index
+
+    def revised(workbook):
+        assert not second.exists()  # A stale match must not reach publication.
+        return render(workbook) + ' revised'
+
+    monkeypatch.setattr(evaluator_workbook, 'render_index', revised)
+    with pytest.raises(ValueError):
+        receiver.receive(delivery, second)
+    assert not second.exists() and inventory(first) == before
+
+
+@pytest.mark.parametrize('fault', ['changed-page', 'extra-file', 'missing-history'])
+def test_reference_drift_after_encoding_stops_before_publication(
+        delivery, tmp_path, monkeypatch, replay_lesson_files, fault):
+    receiver = load(SCRIPT, 'receiver_reference_drift')
+    encode = workbook_archive.canonical_bytes
+    attempts = []
+
+    def drift(files, directories):
+        original = encode(files, directories)
+        if fault == 'changed-page':
+            files['index.html'] += b' '
+        elif fault == 'extra-file':
+            files['unlisted.json'] = b'{}'
+        else:
+            directories.remove('grader-exposure/missing-history/exposure/history')
+        attempts.append(fault)
+        return original
+
+    def refuse_publication(*args, **kwargs):
+        raise AssertionError('a changed reconstruction reached publication')
+
+    monkeypatch.setattr(workbook_archive, 'canonical_bytes', drift)
+    monkeypatch.setattr(receiver, '_publish', refuse_publication)
+    with pytest.raises(ValueError):
+        receiver.receive(delivery, tmp_path / 'new')
+    assert attempts == [fault] and not (tmp_path / 'new').exists()
+
+
+@pytest.mark.parametrize('fault', ['changed-reference', 'missing-history', 'replaced-index'])
+def test_native_readback_rejects_drift_and_preserves_others(
+        delivery, tmp_path, monkeypatch, replay_lesson_files, fault):
+    receiver = load(SCRIPT, 'receiver_native_readback')
+    output = tmp_path / 'received'
+    sibling = tmp_path / 'unrelated.txt'
+    sibling.write_bytes(b'keep')
+    render = evaluator_workbook.render_index
+    injected = []
+
+    def during_readback(workbook):
+        index = output / 'index.html'
+        html = render(workbook)
+        if index.is_file():
+            injected.append(fault)
+            if fault == 'changed-reference':
+                return html + ' revised'
+            if fault == 'missing-history':
+                (output / 'grader-exposure/missing-history/exposure/history').rmdir()
+            else:
+                replacement = tmp_path / 'replacement'
+                replacement.write_bytes(b'another writer')
+                replacement.replace(index)
+        return html
+
+    monkeypatch.setattr(evaluator_workbook, 'render_index', during_readback)
+    with pytest.raises(ValueError):
+        receiver.receive(delivery, output)
+    assert injected == [fault] and sibling.read_bytes() == b'keep'
+    if fault == 'replaced-index':
+        assert inventory(output) == {'index.html': sha256(b'another writer').hexdigest()}
+    else:
+        assert not output.exists()
 
 
 @pytest.mark.parametrize('collision', [False, True])

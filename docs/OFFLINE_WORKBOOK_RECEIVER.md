@@ -6,8 +6,10 @@ account, model, credentials, network connection or archive-extraction program.
 It supports only this project's fixed `evaluator-start` workbook, not arbitrary ZIPs.
 
 The receiver compares the **entire original ZIP byte sequence** with a fresh local
-reproduction. After a match, it generates and verifies a new workbook from trusted
-local code. It never parses member names or extracts files from the incoming ZIP.
+reproduction. Only after a match does it write the locally generated files and
+directories into a new destination. It checks that destination against a second,
+independent build before reporting success. No generated workbook is reused between
+invocations. It never parses member names or extracts files from the incoming ZIP.
 The resulting workbook contains 18 synthetic examples: three native exits of `0`
 and fifteen deliberate exits of `1`. Successful receipt does not erase those findings.
 
@@ -152,6 +154,31 @@ This creates another checked copy; it does not verify edits to an older working 
 - No network, external adapter or model is needed by the receiver. That does not
   establish an OS-enforced air gap, disclosure clearance, software authorization,
   accessibility conformance, an ATO, or suitability for a real mission.
+
+## Reproduce the receiver timing comparison
+
+The receiver now generates the workbook twice per successful invocation instead
+of four times. It publishes the trusted bytes already compared with the download,
+then independently regenerates the workbook to check what reached disk. The two
+checks serve different purposes. A previous successful invocation is never a cache.
+
+On December 31, 2026, five matched runs on one Apple silicon Mac with CPython
+3.12.13 produced these elapsed seconds:
+
+| Version | Pair 1 | Pair 2 | Pair 3 | Pair 4 | Pair 5 | Median |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| [Before](https://github.com/immu4989/awesome-agentic-usecases/commit/da007af3e770f95ae13c8e7689b6007847a093d2) | 17.85 | 20.41 | 26.87 | 25.78 | 27.05 | 25.78 |
+| Two builds | 8.82 | 8.89 | 15.15 | 13.21 | 13.56 | 13.21 |
+
+To repeat, use the POSIX command above with the same interpreter and original
+ZIP in both checkouts, a new output path each time and `/usr/bin/time -p`
+before the Python command. Warm up each version once, then alternate which
+version goes first in each pair. Record `real` time. This run used ZIP SHA-256
+`60c816aedb8c7f289607a17730ad44da277d4b1077473d9f3bf94d23688bcf6c`.
+Compare the parsed receipts and run `diff -qr` on each output against the first
+warm-up directory. All matched, including the empty history directory and all
+15 flagged examples. Other tests ran during part of this comparison; the local
+medians are not a CI speedup estimate or a performance guarantee.
 
 ## Why these distinctions matter
 

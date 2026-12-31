@@ -9,7 +9,6 @@ from pathlib import Path, PurePosixPath
 import re
 import stat
 import sys
-from tempfile import TemporaryDirectory
 
 
 SOURCE = Path(__file__).resolve().parents[1] / 'src'
@@ -80,38 +79,43 @@ def _native():
 
 
 def _relative(name):
-    _require(isinstance(name, str) and '\\' not in name and ':' not in name)
+    _require(isinstance(name, str) and '\\' not in name and ':' not in name and '\x00' not in name)
     path = PurePosixPath(name)
     _require(not path.is_absolute() and path.parts and name == path.as_posix()
              and all(part not in ('.', '..') for part in path.parts))
     return path
 
 
-def _snapshot(directory, manifest_pin):
-    raw = _read(directory / 'manifest.json')
-    _require(sha256(raw).hexdigest() == manifest_pin)
+def _check_snapshot(files, directories, manifest_pin):
+    """Validate the local reconstruction before reserving any destination."""
+    raw = files['manifest.json']
+    _require(type(raw) is bytes and len(raw) <= MAX_FILE and sha256(raw).hexdigest() == manifest_pin)
     manifest = json.loads(raw)
+    _require(isinstance(manifest, dict) and set(manifest) == {
+        'manifest_version', 'files_sha256', 'packet_directories',
+    } and manifest['manifest_version'] == 'aau-evaluator-workbook-manifest/1.0')
     pins = manifest['files_sha256']
-    _require(isinstance(pins, dict) and 0 < len(pins) <= 1200 and 'manifest.json' not in pins)
+    _require(isinstance(pins, dict) and 0 < len(pins) <= 1200 and 'manifest.json' not in pins
+             and set(files) == set(pins) | {'manifest.json'})
+    packets = manifest['packet_directories']
+    _require(isinstance(packets, dict) and len(packets) == 18)
+    # A files-only walk would silently lose the empty missing-history directory.
     folders = set()
-    for name in pins:
-        folders.update(str(parent) for parent in _relative(name).parents if str(parent) != '.')
-    for packet, children in manifest['packet_directories'].items():
-        for child in ('', *children):
-            folder = _relative(packet) / _relative(child) if child else _relative(packet)
-            folders.add(str(folder))
-            folders.update(str(parent) for parent in folder.parents if str(parent) != '.')
-    _require(len(folders) <= 350)
-    for name in folders:
-        info = (directory / name).lstat()
-        _require(stat.S_ISDIR(info.st_mode) and _unlinked(info))
-    files, total = {'manifest.json': raw}, len(raw)
-    for name, pin in sorted(pins.items()):
-        data = _read(directory / name)
+    for packet, children in packets.items():
+        path = _relative(packet)
+        _require(len(path.parts) == 2 and isinstance(children, list) and children == sorted(set(children)))
+        folders.update((str(path.parent), packet))
+        folders.update(str(path / _relative(child)) for child in children)
+    _require(len(folders) <= 350 and folders == directories and folders.isdisjoint(files))
+    parents = folders | {'.'}
+    _require(all(str(_relative(name).parent) in parents for name in folders))
+    total = len(raw)
+    for name, pin in pins.items():
+        _require(str(_relative(name).parent) in parents)
+        data = files[name]
+        _require(type(data) is bytes and len(data) <= MAX_FILE)
         total += len(data)
         _require(total <= MAX_TOTAL and _pin(pin) and sha256(data).hexdigest() == pin)
-        files[name] = data
-    return files, folders
 
 
 def _same(path, identity):
@@ -173,23 +177,20 @@ def receive(archive, directory, *, expected_sha256=None):
     archive_module, workbook_module = _native()
     # This is the only capture of the received archive. Its receipt binds that capture;
     # supplied sidecars, member names and archive contents are never opened or extracted.
-    verified = archive_module.verify_archive(archive)
+    verified, workbook, files, folders = archive_module._verified_snapshot(archive)
     _require(expected_sha256 is None or verified['archive_sha256'] == expected_sha256)
     _require(verified['synthetic'] is True and verified['examples'] == 18
              and verified['native_exit_counts'] == {'0': 3, '1': 15}
              and _pin(verified['archive_sha256']) and _pin(verified['workbook_manifest_sha256'])
              and type(verified['archive_bytes']) is int and 0 < verified['archive_bytes'] <= MAX_TOTAL)
-    with TemporaryDirectory(prefix='aau-workbook-receive-') as scratch:
-        stage = Path(scratch) / 'workbook'
-        workbook = workbook_module.create_workbook(stage)
-        _require(workbook_module.verify_workbook(stage) == workbook)
-        files, folders = _snapshot(stage, verified['workbook_manifest_sha256'])
+    _check_snapshot(files, folders, verified['workbook_manifest_sha256'])
 
-        def readback(target):
-            _require(workbook_module.verify_workbook(target) == workbook
-                     and sha256(_read(target / 'manifest.json')).hexdigest() == verified['workbook_manifest_sha256'])
+    def readback(target):
+        # Independently regenerate the full workbook again and verify the final disk inventory.
+        _require(workbook_module.verify_workbook(target) == workbook
+                 and sha256(_read(target / 'manifest.json')).hexdigest() == verified['workbook_manifest_sha256'])
 
-        _publish(directory, files, folders, readback)
+    _publish(directory, files, folders, readback)
     return {'schema': 'aau-workbook-receive/1.0',
             **{key: verified[key] for key in ('archive_sha256', 'archive_bytes', 'workbook_manifest_sha256',
                                              'examples', 'native_exit_counts', 'synthetic')},
