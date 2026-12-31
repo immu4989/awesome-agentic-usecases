@@ -108,11 +108,14 @@ def exchange(folder):
     return sources, native, tests
 
 
-def packet(sources, build, tests, schema):
+def packet(sources, build, tests, schema, *, assignment=None):
     """Bind the operator's opaque slots to every retained source, including coordinator-only inputs."""
     require(pin(build))
     pins = {key: digest(raw) for key, raw in sources.items()}
-    binding = digest(rendered({'build_sha256': build, 'inputs': pins}))
+    identity = {'build_sha256': build, 'inputs': pins}
+    if assignment is not None:
+        identity['assignment'] = assignment
+    binding = digest(rendered(identity))
     slots = [{'slot': digest(f"{binding}:{n}".encode())[:24], 'case_id': c['case_id']}
              for n, c in enumerate(tests['cases'])]
     require(len({s['slot'] for s in slots}) == len(slots))

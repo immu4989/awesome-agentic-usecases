@@ -101,6 +101,22 @@ python3 -I -B -S federal-pilot-kit/tools/challenge_review.py verify-demo challen
 
 See [how to retain the exposure declarations](../../federal-pilot-kit/CHALLENGE_REVIEW.md).
 
+## Repeated trials
+
+Open each passive report with and without JavaScript, follow the comparison
+links by keyboard and distinguish an absent return from a known failure:
+
+```sh
+python3 -I -B -S federal-pilot-kit/tools/trial_review.py demo --out trial-examples
+python3 -I -B -S federal-pilot-kit/tools/trial_review.py preview --out trial-pages
+node harness/browser-tests/check-pilot-trials.cjs trial-examples trial-pages
+node harness/browser-tests/check-pilot-retest.cjs trial-examples trial-return --trial-operator
+cmp trial-return/observations.json trial-examples/distributed/returns/run-01.json
+python3 -I -B -S federal-pilot-kit/tools/trial_review.py verify-demo trial-examples
+```
+
+See [how to plan and reconcile repeated trials](../../federal-pilot-kit/TRIAL_REVIEW.md).
+
 ## Service evidence exercise
 
 After the browser setup below, from the repository root:

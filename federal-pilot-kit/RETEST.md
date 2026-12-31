@@ -14,6 +14,9 @@ instead of pairing new inputs with supplier results. In the
 two reviews have the same total but match 2/2 versus 1/2 of the cases
 declared separate from the supplier.
 
+**Running multiple trials?** [Plan each return](TRIAL_REVIEW.md) before
+distributing forms. A perfect last run may follow earlier authority failures.
+
 ## Try three returns offline
 
 ```sh

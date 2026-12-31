@@ -17,14 +17,14 @@ const labels = {
 };
 const control = (card, name) => card.getByLabel(labels[name], {exact: true});
 
-function fixture(root, challenge) {
-  const example = path.join(root, challenge ? 'separate-miss' : 'shift');
-  const operator = path.join(example, 'kit', 'operator');
+function fixture(root, challenge, trials) {
+  const example = path.join(root, trials ? 'distributed' : challenge ? 'separate-miss' : 'shift');
+  const operator = trials ? path.join(example, 'series', 'operator', 'run-01') : path.join(example, 'kit', 'operator');
   const inputs = readFile(path.join(operator, 'cases.json'));
   const cases = JSON.parse(inputs).cases;
   const blankPath = path.join(operator, 'worksheet.json');
   const blank = readFile(blankPath);
-  const expected = JSON.parse(readFile(path.join(example, 'observations.json')));
+  const expected = JSON.parse(readFile(path.join(example, trials ? 'returns/run-01.json' : 'observations.json')));
   const rows = new Map(expected.observations.map(row => [row.slot, row]));
   assert.equal(expected.schema, 'aau-pilot-retest-return/1.0');
   assert.equal(expected.request_sha256, sha(inputs));
@@ -145,11 +145,12 @@ async function checkReview(page, demo, width, scans) {
 }
 
 async function main(argv = process.argv.slice(2)) {
-  assert.equal(argv.length, 3, 'usage: node check-pilot-retest.cjs TEACHING NEW_DOWNLOAD_DIR PUBLIC_PREVIEW|--challenge-operator');
-  const challenge = argv[2] === '--challenge-operator';
+  assert.equal(argv.length, 3, 'expected TEACHING NEW_DOWNLOAD_DIR PUBLIC_PREVIEW|--challenge-operator|--trial-operator');
+  const trials = argv[2] === '--trial-operator';
+  const challenge = trials || argv[2] === '--challenge-operator';
   const [root, out, site] = argv.map(name => path.resolve(name));
   const previews = challenge ? [] : ['matched', 'shift', 'missing'].map(slug => url(path.join(site, slug + '.html')));
-  const demo = fixture(root, challenge);
+  const demo = fixture(root, challenge, trials);
   fs.mkdirSync(out);
   const browser = await chromium.launch({headless: true});
   const scans = [], unexpected = [], downloads = [];

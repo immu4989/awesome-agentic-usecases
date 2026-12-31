@@ -37,6 +37,10 @@ result with unknown exposure does not become a result on a separate case.
 All examples and their digests are illustrative. Reproducing them does not
 establish that any public example was hidden.
 
+**Repeating the evaluation?** [Prepare a series](TRIAL_REVIEW.md) before
+distributing forms. Each run needs its own worksheet. Do not count results
+on later runs as evidence that these cases were still unfamiliar.
+
 ## Coordinator: define and retain the challenge
 
 Start with the [benefits exchange](examples/benefits-correspondence/).

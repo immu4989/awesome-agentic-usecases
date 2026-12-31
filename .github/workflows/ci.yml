@@ -200,6 +200,18 @@ jobs:
           node harness/browser-tests/check-pilot-retest.cjs "$lesson" "$RUNNER_TEMP/challenge-return" --challenge-operator
           cmp "$RUNNER_TEMP/challenge-return/observations.json" "$lesson/separate-miss/observations.json"
           python -I -B -S "$tool" verify-demo "$lesson"
+      - name: Keep every planned trial visible, including missing returns
+        env:
+          PLAYWRIGHT_BROWSERS_PATH: ${{ runner.temp }}/aau-report-browsers
+        run: |
+          tool=federal-pilot-kit/tools/trial_review.py
+          lesson="$RUNNER_TEMP/agency-trials"
+          python -I -B -S "$tool" demo --out "$lesson"
+          python -I -B -S "$tool" preview --out docs/pilot-trials
+          node harness/browser-tests/check-pilot-trials.cjs "$lesson" docs/pilot-trials
+          node harness/browser-tests/check-pilot-retest.cjs "$lesson" "$RUNNER_TEMP/trial-return" --trial-operator
+          cmp "$RUNNER_TEMP/trial-return/observations.json" "$lesson/distributed/returns/run-01.json"
+          python -I -B -S "$tool" verify-demo "$lesson"
       - name: Check pinned automated accessibility rules with explicit unknowns and negative controls
         env:
           PLAYWRIGHT_BROWSERS_PATH: ${{ runner.temp }}/aau-report-browsers

@@ -216,6 +216,14 @@ def test_rejects_relabelled_or_unaccounted_cases_even_with_a_fresh_manifest_pin(
     prepare(tmp_path.resolve(), plan, labels, code=2, stale=change == "wrong_pin")
 
 
+@pytest.mark.parametrize("other,code", [(True, 0), (1.0, 2)])
+def test_nested_boolean_and_number_are_distinct_controls(tmp_path, inputs, other, code):
+    plan, labels = inputs
+    plan["cases"][0]["input"] = {"records": [{"flag": 1, "key": "example"}]}
+    plan["cases"][1]["input"] = {"records": [{"key": "example", "flag": other}]}
+    prepare(tmp_path.resolve(), plan, labels, code=code)
+
+
 def test_reclassification_invalidates_an_existing_return_even_for_the_same_build(tmp_path, inputs):
     root = tmp_path.resolve()
     plan, labels = inputs

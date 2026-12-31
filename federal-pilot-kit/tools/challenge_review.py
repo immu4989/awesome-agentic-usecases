@@ -19,6 +19,15 @@ BOUNDARY = ('Exposure labels and digests are declarations. They do not establish
 TEACHING = digest(b'synthetic-challenge-build-for-teaching')
 
 
+def _input_key(value):
+    """Keep the JSON distinction between booleans and numbers, even in nested lists."""
+    if isinstance(value, dict):
+        return ('object', frozenset((k, _input_key(v)) for k, v in value.items()))
+    if isinstance(value, list):
+        return ('array', tuple(_input_key(v) for v in value))
+    return ('boolean' if isinstance(value, bool) else 'value', value)
+
+
 def validate_plan(manifest, original, native):
     require(not aau_pilot.validate_tests(manifest) and manifest['pilot_id'] == original['pilot_id'])
     # The native scorer checks required fields; do not silently ignore extra scoring rules.
@@ -32,15 +41,16 @@ def validate_plan(manifest, original, native):
                 and isinstance(s['source_id'], str) for s in manifest['sources']))
     handoff.validate_answers(manifest)
     ids = {item['case_id'] for item in original['cases']}
-    seen = [item['input'] for item in original['cases']]
+    seen = {_input_key(item['input']) for item in original['cases']}
     allowed = {r['requirement_id'] for r in native['requirements']}
     for case in manifest['cases']:
         require(set(case) == {'case_id', 'dimension', 'critical', 'input', 'oracle', 'linked_requirements',
                               'failure_shape'} and set(case['oracle']) == {'outcome', 'reason_codes', 'required_authority'})
         require(set(case['linked_requirements']) <= allowed)
         # Compare parsed inputs: object member order cannot disguise a repeated case.
-        require(case['case_id'] not in ids and case['input'] not in seen)
-        seen.append(case['input'])
+        key = _input_key(case['input'])
+        require(case['case_id'] not in ids and key not in seen)
+        seen.add(key)
 
 
 def exposure_records(value, manifest_bytes, manifest):
