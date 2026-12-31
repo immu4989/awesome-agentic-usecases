@@ -7,7 +7,9 @@ All examples are synthetic. No service credentials or applicant records are need
 
 ## 1. Check the source separately
 
-Keep all three original ZIPs in one private folder under your control. Use your
+Keep all three original ZIPs in a new private folder under your control.
+There must be no existing `pilot-replay/` or `meeting/`. Never merge source
+with an earlier copy: the approved digest does not cover leftover files. Use your
 organization's approved transfer and software review process. Prevent automatic
 extraction and keep the filenames unchanged.
 
