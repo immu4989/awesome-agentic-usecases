@@ -27,7 +27,7 @@ TOPICS = {
         'task': 'Trace a reopening',
         'question': 'What did the deadline score miss?',
         'pair': ('reopened', 'continuous'),
-        'contrast': 'Both records show fulfillment on day 30. One request reopened on day 3 and '
+        'contrast': 'Both requests were in a fulfilled state at the day-30 deadline. One reopened on day 3 and '
                     'was fulfilled again on day 29. That adds 26 days recorded as unfulfilled '
                     'without changing the deadline result.',
         'ask': 'Which events would you check before drawing a conclusion about someone’s actual wait?',
