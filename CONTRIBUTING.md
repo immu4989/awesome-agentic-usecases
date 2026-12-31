@@ -21,10 +21,18 @@ would add more value than another similar example.
 
 ## CI test coverage
 
-The shared harness unit suite runs once in the `Public catalog integrity` job. Every lab matrix
-job still installs the harness and its own package, runs that lab's integration tests, verifies
-scenario reproduction under two hash seeds, and runs its three-repeat mock evaluation. A shared
-test failure fails CI; the lab jobs do not replace or waive it.
+The full `pytest harness/tests -q` suite runs once in **Shared harness tests**, alongside
+**Catalog and evidence checks** on separate runners when capacity permits. The two jobs
+install the same harness and development dependencies. Neither relies on files produced by
+the other. Check the failing job's log for the first error.
+
+If your fork requires **Public catalog integrity**, keep that check: it now reports the
+combined result. It passes only when both jobs succeed. A failed, skipped or cancelled
+prerequisite cannot give it a passing verdict. It does not replace the lab or platform jobs.
+
+Every lab matrix job still installs the harness and its own package, runs that lab's integration
+tests, verifies scenario reproduction under two hash seeds, and runs its three-repeat mock
+evaluation. A shared test failure fails CI; the lab jobs do not replace or waive it.
 
 This avoids rerunning the entire shared suite in every lab environment. It does not establish
 compatibility with every possible dependency combination: each lab's own tests and mock run

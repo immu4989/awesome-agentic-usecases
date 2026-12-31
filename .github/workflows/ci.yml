@@ -10,7 +10,7 @@ permissions:
 
 jobs:
   catalog:
-    name: Public catalog integrity
+    name: Catalog and evidence checks
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
@@ -36,12 +36,8 @@ jobs:
           python docs/make_studio_data.py
           python docs/check_studio.py
           git diff --exit-code docs/studio-data.json
-      - name: Shared harness tests run once
-        run: |
-          python -m pip install -e harness[dev]
-          pytest harness/tests -q
-          python -I -B -S .agents/skills/aau-verify/scripts/test_published.py
-          python -I -B -S .agents/skills/aau-verify/scripts/local.py
+      - name: Install the harness for catalog checks
+        run: python -m pip install -e harness[dev]
       - name: Recorded evaluation audit reproduces including known historical differences
         run: |
           python harness/tools/audit_repository_evals.py --check
@@ -574,6 +570,42 @@ jobs:
         run: |
           python docs/make_next_impact_reports.py
           git diff --exit-code RIGHTS_CONTINUITY_REPORT.md CRITICAL_EVENT_FANOUT_REPORT.md
+
+  shared-harness:
+    name: Shared harness tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
+        with:
+          python-version: "3.12"
+      - name: Install the harness and test dependencies
+        run: python -m pip install -e harness[dev]
+      - name: Shared harness tests run once
+        run: pytest harness/tests -q
+      - name: Check publication probes and replay synthetic pilot evidence
+        run: |
+          python -I -B -S .agents/skills/aau-verify/scripts/test_published.py
+          python -I -B -S .agents/skills/aau-verify/scripts/local.py
+      - name: Shared checks did not rewrite tracked files
+        run: git diff --exit-code
+
+  # Preserve the original required check for forks that protect their main branch.
+  catalog-gate:
+    name: Public catalog integrity
+    runs-on: ubuntu-latest
+    needs: [catalog, shared-harness]
+    if: always()
+    steps:
+      - name: Require both catalog and shared harness checks to pass
+        env:
+          CATALOG_RESULT: ${{ needs.catalog.result }}
+          HARNESS_RESULT: ${{ needs.shared-harness.result }}
+        run: |
+          test "$CATALOG_RESULT" = success
+          test "$HARNESS_RESULT" = success
 
   openvex-interoperability:
     name: Native OpenVEX interoperability
