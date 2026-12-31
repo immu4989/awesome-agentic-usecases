@@ -26,7 +26,10 @@ material only; its native failures and unknowns remain visible, and its pins are
 **[Choose a question in the pilot field guide](https://immu4989.github.io/awesome-agentic-usecases/pilot-guide/).**
 Start with what could change your decision. Compare the paired examples and record what evidence
 is still missing. [Take the worksheet, reports and original synthetic inputs offline](docs/PILOT_FIELD_GUIDE.md)
-for a meeting without accounts, installation or agency data. Technical replay needs a trusted checkout.
+for a meeting without accounts, installation or agency data. For technical replay use a trusted matching
+checkout or [take the separate source kit and two evidence ZIPs](docs/OFFLINE_REPLAY.md). The second route
+needs approved Python 3.11+ but no Git or package installation. Check the receipt and the findings:
+reproducing the teaching files is not an independent test of an agency system.
 
 **For one worked example, start with the [linked pilot brief](https://immu4989.github.io/awesome-agentic-usecases/pilot-brief/tradeoff.html).**
 The same records show a better deadline score, worse results on comparable workloads and

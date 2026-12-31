@@ -35,6 +35,10 @@ pilot. Start offline with synthetic data; no claim of agency adoption, complianc
 Did more people have to retry? Could a different review order meet the deadline? Could peak demand reverse a pricing decision?
 Compare two examples, print a worksheet or [verify the complete offline field guide](docs/PILOT_FIELD_GUIDE.md).
 
+**[No Git on the review computer? Rebuild both kits offline.](https://immu4989.github.io/awesome-agentic-usecases/pilot-replay/)**
+Take the field guide, evaluator workbook and a separate [reviewable Python source kit](docs/OFFLINE_REPLAY.md).
+Verify the code independently before use. One command checks both evidence ZIPs and writes a receipt.
+
 **[Read the evaluator workbook online or download the ZIP](https://immu4989.github.io/awesome-agentic-usecases/evaluator-workbook/).**
 See how a better average can hide worse results in both service channels. No installation is needed to read.
 With Python 3.11+ and a separately trusted matching checkout,

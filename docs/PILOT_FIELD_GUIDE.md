@@ -52,6 +52,9 @@ a missing journey. Neither belongs in the first-try success count.
 
 ## Prepare and check an offline copy
 
+**No Git checkout?** [Take the source kit and both evidence archives](OFFLINE_REPLAY.md)
+to rebuild the field guide and workbook in one run using approved Python 3.11+.
+
 From a trusted matching checkout with Python 3.11+, use new output directories.
 Build the fixed examples locally, or skip the first command and substitute the
 path to the downloaded ZIP in the other two. No package installation is needed.

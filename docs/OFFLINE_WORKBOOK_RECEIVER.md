@@ -5,6 +5,9 @@ matching source checkout, and Python **3.11 or newer**. It needs no package inst
 account, model, credentials, network connection or archive-extraction program.
 It supports only this project's fixed `evaluator-start` workbook, not arbitrary ZIPs.
 
+If the review computer has no checkout, [prepare a separate approved source
+kit](OFFLINE_REPLAY.md) to reproduce both the workbook and the pilot field guide.
+
 The receiver compares the **entire original ZIP byte sequence** with a fresh local
 reproduction. Only after a match does it write the locally generated files and
 directories into a new destination. It checks that destination against a second,

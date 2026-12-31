@@ -164,6 +164,13 @@ jobs:
           node harness/browser-tests/check-pilot-field-guide.cjs docs/pilot-guide "$RUNNER_TEMP/field-meeting" "$RUNNER_TEMP/field-download"
           python -I -B -S harness/tools/pilot_field_guide.py verify "$RUNNER_TEMP/field-download/pilot-field-guide.zip"
           python -I -B -S harness/tools/pilot_field_guide.py verify-folder "$RUNNER_TEMP/field-meeting"
+      - name: Rehearse the three-file offline transfer from a source-only copy
+        env:
+          PLAYWRIGHT_BROWSERS_PATH: ${{ runner.temp }}/aau-report-browsers
+        run: |
+          python -I -B -S docs/build_pilot_replay.py
+          node harness/browser-tests/check-pilot-replay.cjs docs/pilot-replay "$RUNNER_TEMP/replay-downloads"
+          python -I -B -S docs/build_pilot_replay.py --check-downloads "$RUNNER_TEMP/replay-downloads"
       - name: Check pinned automated accessibility rules with explicit unknowns and negative controls
         env:
           PLAYWRIGHT_BROWSERS_PATH: ${{ runner.temp }}/aau-report-browsers

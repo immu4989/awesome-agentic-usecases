@@ -51,6 +51,21 @@ python3 -I -B -S harness/tools/pilot_field_guide.py verify-folder field-meeting
 This compares the online and offline reports, checks both entry points and the printable worksheet,
 and replays the actual browser download. The test uses local files with network requests disabled.
 
+## Three-file offline transfer
+
+In a clean trusted checkout with `GITHUB_SHA` set to HEAD, first generate the workbook
+and field guide as in the Pages workflow. Run from the repository root:
+
+```sh
+python3 -I -B -S docs/build_pilot_replay.py
+node harness/browser-tests/check-pilot-replay.cjs docs/pilot-replay replay-downloads
+python3 -I -B -S docs/build_pilot_replay.py --check-downloads replay-downloads
+```
+
+The browser checks all three downloads at two widths. The builder compares the downloaded
+source archive without extracting it. It runs only a fresh copy of the selected committed
+source files, checks both evidence ZIPs and rechecks the resulting folder outside the checkout.
+
 ## Service evidence exercise
 
 After the browser setup below, from the repository root:
