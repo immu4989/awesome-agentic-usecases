@@ -1,7 +1,7 @@
 # One pilot, three questions
 
 [Open a synthetic pilot brief](https://immu4989.github.io/awesome-agentic-usecases/pilot-brief/tradeoff.html).
-One service finishes more requests fulfilled at day 30. Should a team expand it?
+One service has more requests fulfilled at day 30. Should a team expand it?
 Before drawing that conclusion, use **the same records** to ask:
 
 1. What happened to everyone originally assigned? The candidate has 76 of 100
@@ -27,13 +27,13 @@ python3 -I -B -S harness/tools/pilot_brief.py verify-demo briefs
 The second command checks the whole saved demo without setting variables,
 trusting its `pins.json` files or rewriting anything. It rebuilds the expected
 synthetic inputs and both reports from the trusted checkout. It prints the
-three individual review exits (1, 1, 0) only after all examples match. Exit 0
+four individual review exits (1, 1, 1, 0) only after all examples match. Exit 0
 means the demonstration reproduced; exit 2 rejects a change or extra file.
 This shortcut is only for fixed demos. Use separate pins for other inputs.
 
 Open `briefs/tradeoff/review/review.html`. Read each demonstration's
 `review/report.json` for exact fractions, component flags and source pins.
-Use new, local directories. To navigate all three linked pages offline, run
+Use new, local directories. To navigate all four linked pages offline, run
 `python3 -I -B -S harness/tools/pilot_brief.py preview --out brief-pages`
 and open `brief-pages/tradeoff.html`.
 
@@ -41,12 +41,65 @@ and open `brief-pages/tradeoff.html`.
 | --- | --- | --- | --- | --- |
 | `tradeoff` | +33 points | −7.5 points | +10.85 days | 1 |
 | `partial` | +33 to +38 points | −7.5 to +5 points | +9.35 to +10.85 days | 1 |
+| `placement` | +33 to +38 points | −7.5 to +1.25 points | +9.35 to +10.85 days | 1 |
 | `consistent` | +10 points | +10 points | −6.22 days | 0 |
 
 In `partial`, five complex candidate histories lack complete coverage. The
 common-mix comparison is now uncertain, but the longer recorded duration persists
 even under the most favorable missing-time assumption. In `consistent`, both
 arms have the same workload mix and the candidate leads on both measures.
+
+## Four out of five: would that be enough?
+
+Compare [five missing complex outcomes](https://immu4989.github.io/awesome-agentic-usecases/pilot-brief/partial.html)
+with [three complex and two routine](https://immu4989.github.io/awesome-agentic-usecases/pilot-brief/placement.html).
+Both examples have five unknown **candidate** outcomes, but different requests
+are missing. Imagine recovering all five and finding four fulfilled. The original-mix lead
+would be **37 points** in either example. The common-mix result depends on which
+workloads those four requests came from:
+
+| Scenario | Complex fulfilled | Routine fulfilled | Common-mix difference |
+| --- | ---: | ---: | ---: |
+| All five unknowns were complex | 4 of 5 | None missing | +2.5 points |
+| Mixed, with a routine request unfulfilled | 3 of 3 | 1 of 2 | +0.625 points |
+| Mixed, with a complex request unfulfilled | 2 of 3 | 2 of 2 | −1.25 points |
+
+Why? Each workload has half the weight. A complex outcome changes the candidate
+rate by 1/20 of that half (2.5 points). A routine one changes it by 1/80 of
+that half (0.625 points). From −7.5 points, three complex fulfillments only tie.
+In the mixed case four successes **can** give a lead, but five are needed for a
+lead **regardless of placement**. Check the gaps in both workloads, not just the
+number of recovered records. Retain missing outcomes until evidence arrives.
+
+### How to read the sensitivity results
+
+The brief varies only the binary deadline outcome. It never fills in a service
+history, changes the time estimate or clears a flag. A favorable hypothetical
+outcome means a candidate success or a comparator failure, not a judgment that
+an unfulfilled request is desirable. Every scenario resolves **all** unknown
+outcomes, not just the favorable ones. A strict lead means a difference above zero.
+
+In report version `aau-pilot-brief/1.1`, `sensitivity.original` and
+`sensitivity.common_mix` give two counts: `possible_at` for the first placement
+that can lead, and `guaranteed_at` for the first count where **every** placement
+leads. Zero means the lead holds even in the worst case. A null threshold means
+a lead is impossible; a null **comparison** means an assigned arm is absent in a
+workload and the common mix is withheld. Replay older reports with their original checkout.
+
+Start at the lowest difference. Each favorable change adds the workload weight
+divided by that arm's assigned count in the workload (use one group of
+weight 1 for the original mix). For a fixed count, the largest increments first
+give the upper bound; the smallest first give the lower bound. Swapping a smaller
+increment for a larger one cannot reduce the sum. Both extremes are attainable;
+not every value between them is. The calculation uses exact fractions and
+reports every count up to ten unknowns. For larger sets it retains the two
+endpoints and the counts at and just before each threshold.
+
+[Liublinska and Rubin, Figures 2–3](https://pmc.ncbi.nlm.nih.gov/articles/PMC4297215/)
+distinguish a binary outcome difference from a significance test. This adaptation
+asks only about the sign of a descriptive difference under two workload mixes.
+It assigns no probabilities, estimates no causal effect and does not measure how
+many records a reviewer should collect.
 
 ## Four controls, no substituted summary
 

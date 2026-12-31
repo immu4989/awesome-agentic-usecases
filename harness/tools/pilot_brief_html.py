@@ -1,11 +1,102 @@
 """Single-page, offline comparison; no case identifiers or raw events."""
 from html import escape
 
-from aau_harness.pilot_flow import _range
+from aau_harness.pilot_flow import _percent, _range
 from aau_harness.report_html import table
 from pilot_brief_demo import EXAMPLES
 from pilot_strata_html import difference
 from pilot_time_html import CSS, span
+
+
+SENSITIVITY_STYLE = """
+.sensitivity{margin:2rem 0;padding:clamp(.8rem,3vw,1.5rem);background:#f0f4f3}
+.sensitivity h2{margin-top:0}.sensitivity h3{font-size:1rem}
+.steps{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,15rem),1fr));
+  padding:0;gap:.65rem;list-style:none;font-variant-numeric:tabular-nums}
+.steps li{border-top:3px solid #687780;background:#fff;padding:1rem;break-inside:avoid}
+.steps .depends{border-color:#945319}.steps .lead{border-color:#075b52}
+.steps span,.steps strong{display:block}.steps strong{margin:.25rem 0;font-size:1.12rem}
+"""
+
+
+def _lead(metric, total):
+    if metric is None:
+        return 'Withheld because a workload lacks an assigned arm.'
+    first, every = metric['possible_at'], metric['guaranteed_at']
+    if first is None:
+        return 'No completion puts the candidate ahead.'
+    if first == 0:
+        return 'The candidate leads even with no favorable outcomes among the unknowns.'
+    if first == every:
+        return f'The candidate leads if and only if at least {first} of {total} are favorable.'
+    needed = f'all {total}' if every == total else f'at least {every} of {total}'
+    return (f'A lead is possible with {first} of {total} favorable outcomes. '
+            f'To lead regardless of which cases they are, {needed} must be favorable.')
+
+
+def _checkpoint(row, total):
+    low, high = row['lower']['numerator'], row['upper']['numerator']
+    if low > 0:
+        kind, label = 'lead', 'Always ahead'
+    elif high > 0:
+        kind, label = 'depends', 'Depends on placement'
+    elif low == high == 0:
+        kind, label = 'tie', 'Tie'
+    elif high == 0:
+        kind, label = 'tie', 'Tie at best'
+    else:
+        kind, label = 'behind', 'Always behind'
+    return (f'<li class="{kind}"><span>{row["favorable"]} of {total} favorable</span>'
+            f'<strong>{label}</strong><span>{difference(row)} points</span></li>')
+
+
+def _sensitivity(report):
+    data = report['sensitivity']
+    total = data['unknown']
+    if not total:
+        return '<p>All assigned deadline outcomes are known. There are no missing outcomes to vary.</p>'
+    common = data['common_mix']
+    metric = common or data['original']
+    focus = 'Common mix' if common else 'Original mix'
+    effects = []
+    if common:
+        for group in report['workload']['groups']:
+            weight = group['weight']
+            for arm, cell in group['arms'].items():
+                if not cell['missing']:
+                    continue
+                gain = {'numerator': weight['numerator'],
+                        'denominator': weight['denominator'] * cell['assigned']}
+                effects.append(f'<li>{escape(group["name"])} · {arm}: {cell["missing"]} unknown; '
+                               f'{_percent(gain, difference=True)} points each.</li>')
+    explanation = ''
+    if len(effects) > 1:
+        explanation = ('<p>Changing one hypothetical outcome from unfavorable to favorable shifts '
+                       'the common-mix difference by:</p><ul>' + ''.join(effects) + '</ul>')
+    steps = ''.join(_checkpoint(row, total) for row in metric['checkpoints'])
+    subset = ' Only the endpoints and counts around each change are shown.' if total > 10 else ''
+    arms = report['workload']['overall']['arms']
+    if not arms['comparator']['missing']:
+        meaning = 'All unknowns are in the candidate arm. Favorable means fulfilled at the deadline.'
+    elif not arms['candidate']['missing']:
+        meaning = ('All unknowns are in the comparator arm. Favorable to the candidate comparison '
+                   'means the comparator request was unfulfilled at the deadline.')
+    else:
+        meaning = ('Favorable to the candidate comparison means a fulfilled candidate request or '
+                   'an unfulfilled comparator request at the deadline.')
+    scenario = 'the unknown outcome' if total == 1 else f'all {total} unknowns'
+    return ('<section class="sensitivity" aria-labelledby="sensitivity-heading">'
+            '<h2 id="sensitivity-heading">How many unknown outcomes would change the comparison?</h2>'
+            f'<p>Imagine resolving {scenario}. {meaning} A tie is not a lead.</p>'
+            f'<p><strong>Original mix:</strong> {_lead(data["original"], total)}</p>'
+            f'<p><strong>Common mix:</strong> {_lead(common, total)}</p>'
+            f'{explanation}'
+            f'<h3>{focus}: candidate minus comparator, in percentage points</h3>'
+            '<p>Each count shows the lowest and highest possible differences as the favorable '
+            f'outcomes move between cases.{subset}</p><ol class="steps" role="list">{steps}</ol>'
+            '<p>These are hypothetical outcomes, not predictions. Recover the missing histories '
+            'in both arms without selecting for favorable results. No recorded outcome, time '
+            'estimate or review flag changes.</p></section>')
 
 
 def render(report, demo=None):
@@ -58,7 +149,7 @@ def render(report, demo=None):
             '<meta name="viewport" content="width=device-width,initial-scale=1">'
             '<meta http-equiv="Content-Security-Policy" content="default-src \'none\'; style-src \'unsafe-inline\'; '
             'base-uri \'none\'; form-action \'none\'">'
-            f'<title>{title} · Pilot brief</title><style>{CSS}</style></head><body><main>'
+            f'<title>{title} · Pilot brief</title><style>{CSS}{SENSITIVITY_STYLE}</style></head><body><main>'
             f'<p class="eyebrow">{label}</p><h1>{title}</h1>{nav}'
             f'<p>One {report["follow_up_days"]}-day follow-up window per assignment. Candidate minus comparator. '
             'The first two comparisons concern fulfillment at the deadline. The third uses elapsed time '
@@ -69,5 +160,5 @@ def render(report, demo=None):
             'retain the full range. Values shown are rounded.</p>'
             '<h2>What changed when the mix changed?</h2><p>Use the pooled share of all assignments in each '
             'workload as the same weight in both arms. Combine the differences with those weights. '
-            f'Any absent arm withholds the common-mix result.</p>{detail}'
+            f'Any absent arm withholds the common-mix result.</p>{detail}{_sensitivity(report)}'
             f'<h2>Review flags</h2><p>{flags}.</p><p>{escape(report["boundary"])}</p></main></body></html>').encode()

@@ -72,11 +72,12 @@ function timeRows(name, index) {
 const BRIEF = {
   tradeoff: ['+33', '−7.5', '+10.85 d'],
   partial: ['+33 to +38', '−7.5 to +5', '+9.35 d to +10.85 d'],
+  placement: ['+33 to +38', '−7.5 to +1.25', '+9.35 d to +10.85 d'],
   consistent: ['+10', '+10', '−6.22 d'],
 };
 
 function briefRows(name, index) {
-  const partial = name === 'partial', clean = name === 'consistent';
+  const split = name === 'placement', partial = name === 'partial' || split, clean = name === 'consistent';
   if (!index) return [
     ['candidate', '100', clean ? '67' : '76', partial ? '5' : '0',
       clean ? '67%' : partial ? '76% to 81%' : '76%',
@@ -87,13 +88,37 @@ function briefRows(name, index) {
     ['complex', '1/2', '21/50 · 0 unknown', '16/50 · 0 unknown', '+10'],
     ['routine', '1/2', '46/50 · 0 unknown', '41/50 · 0 unknown', '+10'],
   ] : [
-    ['complex', '1/2', partial ? '4/20 · 5 unknown' : '4/20 · 0 unknown',
-      '24/80 · 0 unknown', partial ? '−10 to +15' : '−10'],
-    ['routine', '1/2', '72/80 · 0 unknown', '19/20 · 0 unknown', '−5'],
+    ['complex', '1/2', split ? '4/20 · 3 unknown' : partial ? '4/20 · 5 unknown' : '4/20 · 0 unknown',
+      '24/80 · 0 unknown', split ? '−10 to +5' : partial ? '−10 to +15' : '−10'],
+    ['routine', '1/2', split ? '72/80 · 2 unknown' : '72/80 · 0 unknown',
+      '19/20 · 0 unknown', split ? '−5 to −2.5' : '−5'],
   ];
 }
 
+async function briefThresholds(page, name) {
+  const points = page.locator('.sensitivity .steps li');
+  if (!['placement', 'partial'].includes(name)) {
+    assert.equal(await points.count(), 0);
+    return;
+  }
+  const split = name === 'placement';
+  assert.deepEqual(await page.locator('.sensitivity ul li').allTextContents(), split ? [
+    'complex · candidate: 3 unknown; +2.5 points each.',
+    'routine · candidate: 2 unknown; +0.625 points each.',
+  ] : []);
+  assert.deepEqual(await points.locator('strong').allTextContents(), [
+    'Always behind', 'Always behind', 'Always behind', split ? 'Tie at best' : 'Tie',
+    split ? 'Depends on placement' : 'Always ahead', 'Always ahead',
+  ]);
+  const values = split ? ['−7.5', '−6.875 to −5', '−6.25 to −2.5', '−3.75 to 0', '−1.25 to +0.625', '+1.25']
+    : ['−7.5', '−5', '−2.5', '0', '+2.5', '+5'];
+  assert.deepEqual(await points.locator('span:last-child').allTextContents(), values.map(v => v + ' points'));
+  assert.deepEqual(await points.locator('span:first-child').allTextContents(),
+    values.map((_, k) => k + ' of 5 favorable'));
+}
+
 async function structure(page, name, names, captions, timing, brief) {
+  if (brief) await briefThresholds(page, name);
   assert.equal(await page.locator('script,iframe,object,embed,img,video,audio,form,input,button,link').count(), 0,
     'preview must remain passive and self-contained');
   assert.equal(await page.locator('html').getAttribute('lang'), 'en');

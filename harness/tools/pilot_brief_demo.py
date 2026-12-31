@@ -7,7 +7,7 @@ from pilot_strata_demo import example as workload_example
 
 
 EXAMPLES = {'tradeoff': 'Conflicting findings', 'partial': 'Five incomplete histories',
-            'consistent': 'Consistent gains'}
+            'placement': 'Same count, different workloads', 'consistent': 'Consistent gains'}
 
 
 def example(name):
@@ -20,13 +20,15 @@ def example(name):
     days = {'candidate': 2 if clean else 29, 'comparator': 8 if clean else 3}
     cutoff = 40 * DAY
     starts, records = [], []
-    to_mask = 5 if name == 'partial' else 0
+    # The two incomplete demos differ only in which five histories are incomplete.
+    to_mask = {'partial': {'complex': 5}, 'placement': {'complex': 3, 'routine': 2}}.get(name, {})
     for row in json.loads(sample['ledger'])['observations']:
         unit, arm, success = row['unit_id'], row['received'], row['outcome'] == 'success'
         coverage = 'complete'
-        if to_mask and not success and arm == 'candidate' and groups[unit] == 'complex':
+        group = groups[unit]
+        if not success and arm == 'candidate' and to_mask.get(group, 0):
             coverage = 'partial'
-            to_mask -= 1
+            to_mask[group] -= 1
         starts.append({'unit_id': unit, 'start_s': 0})
         when = days[arm] * DAY if success else DAY
         event = {'kind': 'fulfilled' if success else 'closed', 'occurred_s': when, 'available_s': when}

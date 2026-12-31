@@ -14,8 +14,9 @@ node harness/browser-tests/check-pilot-strata.cjs brief-pages --brief
 ```
 
 This checks the five fixed [pilot workload examples](../../docs/PILOT_STRATA.md),
-and five [duration examples](../../docs/PILOT_TIME.md), plus three
-[linked pilot briefs](../../docs/PILOT_BRIEF.md), including a missing arm
+and five [duration examples](../../docs/PILOT_TIME.md), plus four
+[linked pilot briefs](../../docs/PILOT_BRIEF.md), including how placement of missing
+outcomes changes the threshold for a lead. The fixtures include a missing arm
 and a reopening exactly at the deadline, at 1280 and 320 CSS pixels. It does not test
 the classification of real requests or establish accessibility conformance.
 

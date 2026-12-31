@@ -8,6 +8,7 @@ import sys
 
 import pytest
 
+from aau_harness.agent_bom import rendered
 from aau_harness.pilot_flow import _payloads
 from aau_harness.pilot_window import _derive
 
@@ -35,11 +36,12 @@ def demo(tmp_path_factory):
     workspace = tmp_path_factory.mktemp('independent-pilot-brief').resolve()
     result = call(['demo', '--out', workspace / 'demo'], workspace)
     assert result.returncode == 0, result.stderr
-    assert {p.name for p in (workspace / 'demo').iterdir()} == {'tradeoff', 'partial', 'consistent'}
+    assert {p.name for p in (workspace / 'demo').iterdir()} == {'tradeoff', 'partial', 'placement', 'consistent'}
     return workspace / 'demo'
 
 
-@pytest.mark.parametrize('name,code,unknown', [('tradeoff', 1, 0), ('partial', 1, 5), ('consistent', 0, 0)])
+@pytest.mark.parametrize('name,code,unknown', [
+    ('tradeoff', 1, 0), ('partial', 1, 5), ('placement', 1, 5), ('consistent', 0, 0)])
 def test_real_cli_preserves_native_derivation_censuses_and_warnings(demo, tmp_path, name, code, unknown):
     sample, out = demo / name, tmp_path / 'review'
     raw = {key: (sample / (key + '.json')).read_bytes() for key in SOURCES}
@@ -69,13 +71,61 @@ def test_real_cli_preserves_native_derivation_censuses_and_warnings(demo, tmp_pa
         assert (arms['candidate']['successes'], arms['comparator']['successes']) == (76, 43)
         standardized = report['workload']['standardized']
         assert standardized['lower'] == {'numerator': -3, 'denominator': 40}
-        assert standardized['upper'] == ({'numerator': 1, 'denominator': 20} if unknown else standardized['lower'])
+        denominator = 80 if name == 'placement' else 20
+        assert standardized['upper'] == ({'numerator': 1, 'denominator': denominator} if unknown else standardized['lower'])
         assert 'deadline_gain_with_longer_time' in report['flags']
     assert call(command(sample, 'verify', out), tmp_path).returncode == code
     assert (out / 'report.json').read_bytes() == (sample / 'review/report.json').read_bytes()
     published = (out / 'report.json').read_bytes() + (out / 'review.html').read_bytes()
     assert all(row['unit_id'].encode() not in published for row in json.loads(raw['plan'])['assignments'])
     assert b'"events"' not in published and not {'assignments', 'records', 'membership'} & report.keys()
+
+
+def test_which_cases_are_missing_changes_the_threshold_not_the_headline(demo, tmp_path):
+    def saved(name):
+        return json.loads((demo / name / 'review/report.json').read_bytes())
+
+    before, after = saved('partial'), saved('placement')
+    assert before['endpoint_contrast'] == after['endpoint_contrast']
+    assert before['time']['contrast'] == after['time']['contrast']
+    assert before['source_sha256']['records'] != after['source_sha256']['records']
+    assert before['sensitivity']['original'] == after['sensitivity']['original']
+    old, new = (item['sensitivity']['common_mix'] for item in (before, after))
+    assert old['possible_at'] == new['possible_at'] == old['guaranteed_at'] == 4
+    assert new['guaranteed_at'] == 5
+    assert new['checkpoints'][4] == {'favorable': 4, 'lower': {'numerator': -1, 'denominator': 80},
+                                     'upper': {'numerator': 1, 'denominator': 160}}
+    # Swapping a plausible threshold from the other five-unknown case must fail replay.
+    out = tmp_path / 'shifted'
+    shutil.copytree(demo / 'placement/review', out)
+    assert rendered(after) == (out / 'report.json').read_bytes()
+    new['guaranteed_at'] = 4
+    (out / 'report.json').write_bytes(rendered(after))
+    assert call(command(demo / 'placement', 'verify', out), tmp_path).returncode == 2
+
+
+def test_missing_comparator_history_does_not_fill_an_absent_workload_arm(demo, tmp_path):
+    sample, out = tmp_path / 'input', tmp_path / 'out'
+    shutil.copytree(demo / 'tradeoff', sample)
+    records = json.loads((sample / 'records.json').read_bytes())
+    comparator = next(row for row in records['records'] if row['received'] == 'comparator')
+    comparator['coverage'] = 'partial'
+    (sample / 'records.json').write_bytes(rendered(records))
+    # A separate group of one comparator unit cannot supply a candidate rate.
+    strata = json.loads((sample / 'strata.json').read_bytes())
+    strata['groups'].append('special')
+    next(row for row in strata['membership'] if row['unit_id'] == comparator['unit_id'])['group'] = 'special'
+    (sample / 'strata.json').write_bytes(rendered(strata))
+    pins = {key: sha256((sample / (key + '.json')).read_bytes()).hexdigest() for key in SOURCES}
+    assert call(command(sample, 'create', out, pins), tmp_path).returncode == 1
+    report = json.loads((out / 'report.json').read_bytes())
+    assert 'missing_arm' in report['flags'] and report['sensitivity']['common_mix'] is None
+    assert report['sensitivity']['unknown'] == 1
+    assert report['sensitivity']['original']['guaranteed_at'] == 0
+    html = (out / 'review.html').read_text(encoding='utf-8')
+    assert 'Withheld because' in html and 'Original mix: candidate minus comparator' in html
+    assert 'comparator request was unfulfilled' in html
+    assert call(command(sample, 'verify', out, pins), tmp_path).returncode == 1
 
 
 @pytest.mark.parametrize('member', ['report.json', 'review.html'])

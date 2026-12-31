@@ -29,7 +29,7 @@ def snapshot(folder):
             for p in folder.rglob('*') if p.is_file()}
 
 
-@pytest.mark.parametrize('tool, expected', [('brief', [1, 1, 0]), ('strata', [1, 1, 1, 1, 0]),
+@pytest.mark.parametrize('tool, expected', [('brief', [1, 1, 1, 0]), ('strata', [1, 1, 1, 1, 0]),
                                             ('time', [1, 0, 1, 1, 0])])
 def test_whole_demo_replays_without_writes(tmp_path, tool, expected):
     folder = tmp_path.resolve() / 'my saved review'

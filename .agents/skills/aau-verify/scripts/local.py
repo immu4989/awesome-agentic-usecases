@@ -102,6 +102,7 @@ def linked_review(work):
     expected = {
         "tradeoff": (1, (33, 33), (-7.5, -7.5), (937440, 937440)),
         "partial": (1, (33, 38), (-7.5, 5), (807840, 937440)),
+        "placement": (1, (33, 38), (-7.5, 1.25), (807840, 937440)),
         "consistent": (0, (10, 10), (10, 10), (-537408, -537408)),
     }
     require({p.name for p in root.iterdir()} == set(expected), "pilot-brief: unexpected inventory")
@@ -120,11 +121,16 @@ def linked_review(work):
                 and tuple(x * 100 for x in bounds(data["workload"]["standardized"])) == common
                 and bounds(data["time"]["contrast"], "_s") == times,
                 f"{name}: deadline, common workload or elapsed time differs")
+        if name in ("partial", "placement"):
+            scenario = data["sensitivity"]["common_mix"]
+            require(scenario["possible_at"] == 4
+                    and scenario["guaranteed_at"] == (5 if name == "placement" else 4),
+                    f"{name}: favorable-count threshold differs")
         if name == "tradeoff":
             # Same roster and clock, different coverage: keep the original report and controls.
             check[1 + fields.index("records")] = root / "partial/records.json"
             call(check, 2)
-    print("pilot-brief: 3 linked comparisons; substituted event history rejected")
+    print("pilot-brief: 4 linked comparisons; favorable counts checked; substituted event history rejected")
 
 
 def main():
