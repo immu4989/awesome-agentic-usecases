@@ -17,6 +17,10 @@ declared separate from the supplier.
 **Running multiple trials?** [Plan each return](TRIAL_REVIEW.md) before
 distributing forms. A perfect last run may follow earlier authority failures.
 
+**Have a structured event export?** [Rebuild the return from JSON Lines](CAPTURE_REVIEW.md)
+and check the submitted fields before scoring. A matching hash alone does not
+mean an outcome was copied correctly.
+
 ## Try three returns offline
 
 ```sh

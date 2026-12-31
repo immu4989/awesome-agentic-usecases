@@ -94,6 +94,9 @@ offline or edit a copy of `worksheet.json` following the
 Keep every slot, including `not_run` and `unavailable` cases. Return only
 `observations.json` outside the kit. Do not include raw records or personal data.
 
+If you also have a minimized event export, [compare it with the return](CAPTURE_REVIEW.md)
+before scoring. Keep the submission and the reconstructed file separate.
+
 ## Coordinator: review without changing the original
 
 Record the SHA-256 of the exact return as `response_pin`. Use a new output

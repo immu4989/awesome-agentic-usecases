@@ -73,6 +73,9 @@ offline or fill a copy of the worksheet using the
 `observations.json` outside the handoff folder. Keep every slot, including
 `not_run` or `unavailable`. Each run has its own slots and request digest.
 
+For a minimized JSON Lines export, [reconstruct the return](CAPTURE_REVIEW.md)
+using the assigned run folder. Never reuse a different run’s slot identifiers.
+
 ## Coordinator: inventory, review and reproduce
 
 In a separate `returns/` directory save each unedited return under its
