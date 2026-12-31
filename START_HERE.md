@@ -8,7 +8,7 @@ agent do this?”:
 
 You do not need an API key to begin. Pick the route that matches the job you are doing.
 
-**Preparing for a pilot review?** [Start with a question about outcomes, workload, time, price or deadlines](https://immu4989.github.io/awesome-agentic-usecases/pilot-guide/).
+**Preparing for a pilot review?** [Choose a question about outcomes, retries, workload, time, price or deadlines](https://immu4989.github.io/awesome-agentic-usecases/pilot-guide/).
 Compare the two highlighted examples, then [check the offline copy and print the worksheet](docs/PILOT_FIELD_GUIDE.md).
 
 **Government or public-sector evaluator?** The [agency evaluation path](GOVERNMENT_EVALUATION_PATH.md)

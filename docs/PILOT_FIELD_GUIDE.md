@@ -3,7 +3,7 @@
 [Open the pilot field guide](https://immu4989.github.io/awesome-agentic-usecases/pilot-guide/).
 Choose one question for the meeting. Before reading the examples, write down
 the action you are considering and one result that would change your mind.
-The 25 examples are synthetic. No account, uploads or real case records are needed.
+All 30 examples are synthetic. No account, uploads or real case records are needed.
 
 ## Choose a question
 
@@ -29,6 +29,11 @@ The 25 examples are synthetic. No account, uploads or real case records are need
   must fit into six; in *Different order*, the alternative meets every deadline.
   Check the deadlines and available slots before requesting more capacity.
   A possible schedule is not permission to change priorities.
+- **[Did more cases need a retry?](PILOT_ACCESS.md)** Four cases finish in
+  six attempts, with seven contacts and 380 seconds of active effort. In the
+  first example, one case takes three attempts; in the second, two cases
+  take two attempts each. First-try completions fall from three to two.
+  Check the attempt history: a phone handoff need not mean a new attempt.
 
 ## Run a paper exercise
 
@@ -37,6 +42,13 @@ a laptop. Ask each reviewer to circle the first missed deadline, then mark
 the work due by second six. Which queue has too little time regardless of
 order? Agree on one piece of evidence to request, who will check it and
 what finding would change the next step. Leave unknowns open.
+
+For an access review, compare `meeting/reports/access/matched.html` with
+`meeting/reports/access/retry-shift.html`. Circle each case with a failed
+first attempt, counting that case only once. Then open `assisted-handoff.html`
+in the same folder. Does changing channels alone tell you who had to retry?
+Use `not-started.html` to distinguish a recorded stop during learning from
+a missing journey. Neither belongs in the first-try success count.
 
 ## Prepare and check an offline copy
 
@@ -59,7 +71,7 @@ ZIP does not authenticate the sender. Establish trust in the checkout separately
 
 Open `meeting/START_HERE.html` in a browser. Keep the original evidence
 unchanged and save notes or printouts **outside** `meeting/`. To check the
-entire folder again after transfer, including the worksheet and all five
+entire folder again after transfer, including the worksheet and all six
 collections, run the following. Extra files are rejected.
 
 ```sh
@@ -74,6 +86,7 @@ python3 -I -B -S harness/tools/pilot_strata.py verify-demo meeting/evidence/stra
 python3 -I -B -S harness/tools/pilot_time.py verify-demo meeting/evidence/time
 python3 -I -B -S harness/tools/pilot_pricing.py verify-demo meeting/evidence/pricing
 python3 -I -B -S harness/tools/pilot_capacity.py verify-demo meeting/evidence/capacity
+python3 -I -B -S harness/tools/pilot_access.py verify-demo meeting/evidence/access
 ```
 
 `verify-demo` checks only that collection, not the worksheet or other pages.

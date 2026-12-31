@@ -13,6 +13,8 @@ python3 -I -B -S harness/tools/pilot_pricing.py preview --out pricing-pages
 node harness/browser-tests/check-pilot-strata.cjs pricing-pages --pricing
 python3 -I -B -S harness/tools/pilot_capacity.py preview --out capacity-pages
 node harness/browser-tests/check-pilot-strata.cjs capacity-pages --capacity
+python3 -I -B -S harness/tools/pilot_access.py preview --out access-pages
+node harness/browser-tests/check-pilot-strata.cjs access-pages --access
 python3 -I -B -S harness/tools/pilot_brief.py preview --out brief-pages
 node harness/browser-tests/check-pilot-strata.cjs brief-pages --brief
 python3 -I -B -S harness/tools/pilot_brief_pack.py build --out brief-site
@@ -20,7 +22,9 @@ python3 -I -B -S harness/tools/pilot_brief_pack.py receive brief-site/pilot-brie
 node harness/browser-tests/check-pilot-brief-pack.cjs brief-site meeting
 ```
 
-This checks six [queue examples](../../docs/PILOT_CAPACITY.md) including the same missed
+This checks five [submission histories](../../docs/PILOT_ACCESS.md) including a handoff
+without a retry and a missing history beside a confirmed non-start,
+six [queue examples](../../docs/PILOT_CAPACITY.md) including the same missed
 deadline with and without a workable alternative, five [pricing calendars](../../docs/PILOT_PRICING.md) including every monthly
 charge and missing total, five [pilot workload examples](../../docs/PILOT_STRATA.md),
 five [duration examples](../../docs/PILOT_TIME.md), and four
@@ -32,8 +36,8 @@ also exercises the ZIP download and the separate offline entry point.
 
 ## Pilot field guide
 
-Use a fresh checkout. Build the five previews above under `docs/pilot-strata`,
-`docs/pilot-time`, `docs/pilot-pricing`, `docs/pilot-capacity` and `docs/pilot-brief`
+Use a fresh checkout. Build the previews above under `docs/pilot-strata`,
+`docs/pilot-time`, `docs/pilot-pricing`, `docs/pilot-capacity`, `docs/pilot-access` and `docs/pilot-brief`
 respectively, as in CI. Then run:
 
 ```sh

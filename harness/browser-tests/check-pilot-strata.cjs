@@ -181,6 +181,34 @@ function capacityRows(name, index) {
     other ? other[i] : 'Not supplied', checks ? checks[i] : 'No proof'].map(String));
 }
 
+// The same seven contacts and six attempts can conceal a new first-try loss.
+// The handoff changes channel but remains a single successful assisted attempt.
+const ORDINARY = ['4', '4', '380', '4 of 4', '4 of 4', '0', '0', '0', '0'];
+const RETRIED = ['4', '7', '380', '4 of 4', '4 of 6', '1', '1', '1', '0'];
+const HANDOFF = ['4', '5', '380', '4 of 4', '4 of 4', '1', '0', '0', '0'];
+const ACCESS = {
+  matched: {cards: ['3 of 4', '3 of 4'], baseline: RETRIED, candidate: RETRIED,
+    changes: {4: ['Recovered', 'Recovered', 'Same', '3', '3']}},
+  'retry-shift': {cards: ['3 of 4', '2 of 4'], baseline: RETRIED,
+    candidate: ['4', '7', '380', '4 of 4', '4 of 6', '1', '2', '2', '0'],
+    changes: {3: ['First try', 'Recovered', 'Loss', '1', '2'], 4: ['Recovered', 'Recovered', 'Same', '3', '2']}},
+  'assisted-handoff': {cards: ['4 of 4', '4 of 4'], baseline: HANDOFF, candidate: HANDOFF, changes: {}},
+  'unknown-history': {cards: ['4 of 4', '3 to 4 of 4'],
+    baseline: ['4', '5', '380', '4 of 4', '4 of 4', '0', '0', '0', '0'],
+    candidate: ['4', '5', '380', '3 of 4', '3 of 3', '0', '0', '0', '0'],
+    changes: {1: ['First try', 'Unknown', 'Unresolved', '1', 'Unknown']}},
+  'not-started': {cards: ['4 of 4', '2 to 3 of 4'], baseline: ORDINARY,
+    candidate: ['2', '2', '150 to 750', '3 of 4', '2 of 2', '0', '0', '0', '1'],
+    changes: {3: ['First try', 'No start', 'Loss', '1', '0'], 4: ['First try', 'Unknown', 'Unresolved', '1', 'Unknown']}},
+};
+
+function accessRows(name, index) {
+  const {baseline, candidate, changes} = ACCESS[name];
+  if (!index) return [['Baseline', ...baseline], ['Candidate', ...candidate]];
+  const unchanged = ['First try', 'First try', 'Same', '1', '1'];
+  return ['1', '2', '3', '4'].map(row => [row, ...(changes[row] || unchanged)]);
+}
+
 const PREVIEWS = {
   strata: {
     names: NAMES, captions: CAPTIONS, cards: name => EXPECTED[name].cards,
@@ -210,6 +238,14 @@ const PREVIEWS = {
       ['Slot', 'Opens', 'Closes', 'Seconds']],
     captions: ['Every referral in FIFO order', 'Available review slots'],
     boundary: 'A timing diagnostic, not a scheduling policy',
+  },
+  '--access': {
+    names: Object.keys(ACCESS), cards: name => ACCESS[name].cards, rows: accessRows,
+    headers: [['Service', 'Submitted', 'Contacts', 'Active seconds', 'Histories known', 'Successful attempts',
+      'Assisted', 'Retried', 'Recovered', 'No start'],
+      ['Row', 'Baseline', 'Candidate', 'Change', 'Baseline attempts', 'Candidate attempts']],
+    captions: ['Every planned case stays in the comparison', 'First-attempt outcome by original plan row'],
+    boundary: 'Submission is not approval',
   },
 };
 
@@ -334,8 +370,9 @@ async function scan(page, label) {
 }
 
 async function main(argv = process.argv.slice(2)) {
-  assert.ok(argv.length === 1 || (argv.length === 2 && ['--time', '--brief', '--pricing', '--capacity'].includes(argv[1])),
-    'usage: node check-pilot-strata.cjs SITE [--time|--brief|--pricing|--capacity]');
+  const options = Object.keys(PREVIEWS).filter(mode => mode.startsWith('--'));
+  assert.ok(argv.length === 1 || (argv.length === 2 && options.includes(argv[1])),
+    'usage: node check-pilot-strata.cjs SITE [' + options.join('|') + ']');
   const mode = argv[1] || 'strata';
   const {names} = PREVIEWS[mode];
   const root = path.resolve(argv[0]);

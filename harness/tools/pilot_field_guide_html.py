@@ -53,6 +53,17 @@ TOPICS = {
         'ask': 'Which deadlines and uninterrupted review slots can you confirm? A proposed order is not a policy.',
         'test': 'Both queues miss one deadline in arrival order. Reordering solves only one of them.',
     },
+    'access': {
+        'task': 'Find who had to try again',
+        'question': 'Did more cases need a retry?',
+        'pair': ('matched', 'retry-shift'),
+        'contrast': 'All four cases finish in both examples. Even the totals match: seven contacts, '
+                    'six attempts and 380 seconds of active effort. In Pair A, one case needs two '
+                    'retries. In Pair B, two cases need one retry each. A switch from web to phone '
+                    'can happen within one attempt.',
+        'ask': 'Which records show when a new attempt began? How would you distinguish no start from missing history?',
+        'test': 'The same six attempts yield four completions, but first-try successes fall from three to two.',
+    },
 }
 
 
@@ -107,6 +118,7 @@ footer{margin-top:2rem;border-top:1px solid var(--rule);padding:1rem 0;color:#38
  .guide .question{padding:12pt 0;gap:15pt;break-inside:avoid}
  .cases li a{padding:4pt 0}p{max-width:none}
  .sheet .question{padding-top:6pt;margin-top:8pt}.sheet h2{font-size:11.5pt;margin-bottom:2pt}
+ .sheet .question:nth-of-type(4){break-before:page}
  .sheet .question p+p{margin-top:2pt}.lines span{height:15pt}
  footer{padding:5pt 0;margin-top:10pt;font-size:9pt}
 }

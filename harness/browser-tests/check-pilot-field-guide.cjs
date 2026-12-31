@@ -16,8 +16,10 @@ const CASES = {
   time: ['reopened', 'continuous', 'partial', 'at-deadline', 'after-deadline'],
   pricing: ['surge', 'even', 'unknown-timing', 'unknown-exit', 'fixed'],
   capacity: ['pressure', 'order', 'fits', 'fragmented', 'packing', 'unknown'],
+  access: ['matched', 'retry-shift', 'assisted-handoff', 'unknown-history', 'not-started'],
 };
 const families = Object.keys(CASES);
+const noFindings = new Set(['consistent', 'continuous', 'after-deadline', 'fixed', 'fits', 'matched', 'assisted-handoff']);
 const preview = (web, family, slug) =>
   (web ? '../pilot-' : 'reports/') + family + '/' + slug + '.html';
 const file = (root, name) => read(path.join(root, name), name === ZIP ? 16_000_000 : 2_000_000);
@@ -34,7 +36,7 @@ function inventory(site, meeting) {
     const report = JSON.parse(file(folder, 'review/report.json'));
     assert.equal(report.approval, 'not_assessed');
     assert.equal(report.human_review_required, true);
-    assert.equal(report.exit_code, Number(!['consistent', 'continuous', 'after-deadline', 'fixed', 'fits'].includes(slug)));
+    assert.equal(report.exit_code, Number(!noFindings.has(slug)), family + '/' + slug);
     assert.deepEqual(report.source_sha256, JSON.parse(file(folder, 'pins.json')));
     file(folder, 'review/review.html');
   }
@@ -57,6 +59,10 @@ async function structure(page, label, sheet = false) {
 
 async function links(page, web, digest) {
   const expected = ['#questions', SHEET];
+  assert.equal(await page.locator('nav#questions p').innerText(),
+    families.length + ' questions · ' + Object.values(CASES).flat().length + ' synthetic examples');
+  assert.deepEqual(await page.locator('section#access a.featured').evaluateAll(nodes =>
+    nodes.map(a => a.getAttribute('href'))), ['matched', 'retry-shift'].map(slug => preview(web, 'access', slug)));
   if (web) {
     expected.push(ZIP, 'SHA256SUMS');
     assert.ok(await page.locator('a[download][href="' + ZIP + '"]').isVisible());
@@ -108,6 +114,9 @@ async function printSheet(page) {
     assert.ok(breaks.every(value => value === 'avoid' || value === 'avoid-page'));
     const pdf = await page.pdf({format: 'Letter'});
     assert.equal(pdf.subarray(0, 5).toString(), '%PDF-');
+    // Chromium's own print output uses an uncompressed page dictionary per sheet.
+    assert.equal((pdf.toString('latin1').match(/\/Type\s*\/Page\b/g) || []).length, 2,
+      'worksheet must fit two Letter pages');
   } finally { await page.emulateMedia({media: 'screen'}); }
 }
 

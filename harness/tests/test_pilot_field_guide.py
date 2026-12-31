@@ -19,6 +19,7 @@ CASES = {
     'time': 'reopened continuous partial at-deadline after-deadline',
     'pricing': 'surge even unknown-timing unknown-exit fixed',
     'capacity': 'pressure order fits fragmented packing unknown',
+    'access': 'matched retry-shift assisted-handoff unknown-history not-started',
 }
 pytestmark = pytest.mark.skipif(sys.version_info < (3, 11) or not GUIDE.is_file(),
                                 reason='pilot field guide requires a trusted Python 3.11+ checkout')
@@ -72,7 +73,7 @@ def test_one_archive_reproduces_all_standalone_demos_and_preview_bytes(delivery)
         assert all(z.read(name) == raw for name, raw in members.items())
 
 
-def test_the_five_printed_lessons_still_follow_from_received_evidence(delivery):
+def test_printed_lessons_still_follow_from_received_evidence(delivery):
     def report(case):
         return json.loads((delivery / 'meeting/evidence' / case / 'review/report.json').read_bytes())
 
@@ -99,6 +100,40 @@ def test_the_five_printed_lessons_still_follow_from_received_evidence(delivery):
     assert pressure['diagnosis']['bottleneck']['shortfall_s'] == 3
     assert pressure['alternative']['schedule'] == order['alternative']['schedule']
     assert pressure['alternative']['missed_rows'] == [1] and not order['alternative']['missed_rows']
+
+    matched, shifted, handoff, unknown, stopped = (report('access/' + name) for name in CASES['access'].split())
+    assert [case['exit_code'] for case in (matched, shifted, handoff, unknown, stopped)] == [0, 1, 0, 1, 1]
+    assert matched['native_report_sha256'] == shifted['native_report_sha256']
+    for case, first in ((matched, 3), (shifted, 2)):
+        assert case['overall']['planned'] == 4
+        for arm, first_try in (('baseline', 3), ('candidate', first)):
+            side = case['overall'][arm]
+            assert (side['completed'], side['attempts'], side['contacts']) == (4, 6, 7)
+            assert side['active_min_s'] == side['active_max_s'] == 380
+            assert (side['first_completed'], side['retry_cases']) == (first_try, 4 - first_try)
+    assisted = handoff['overall']['candidate']
+    assert (assisted['contacts'], assisted['attempts'], assisted['assisted_attempts']) == (5, 4, 1)
+    assert assisted['retry_cases'] == 0
+    missing = unknown['overall']['candidate']
+    assert (missing['unknown'], missing['no_start']) == (1, 0)
+    assert (missing['first_completed'], missing['first_upper']) == (3, 4)
+    abandoned = stopped['overall']['candidate']
+    assert (abandoned['completed'], abandoned['no_start'], abandoned['unknown']) == (2, 1, 1)
+    assert (abandoned['first_completed'], abandoned['first_upper']) == (2, 3)
+
+
+def test_another_valid_attempt_history_for_identical_journeys_is_not_the_same_delivery(delivery, tmp_path):
+    root = tmp_path.resolve()
+    meeting = shutil.copytree(delivery / 'meeting', root / 'received')
+    a, b = (meeting / 'evidence/access' / case for case in ('matched', 'retry-shift'))
+    for source in ('plan.json', 'baseline.json', 'candidate.json'):
+        assert (a / source).read_bytes() == (b / source).read_bytes()
+    original = (a / 'attempts.json').read_bytes()
+    replacement = (b / 'attempts.json').read_bytes()
+    assert original != replacement
+    (a / 'attempts.json').write_bytes(replacement)
+    run(root, 'verify-folder', 'received', expect=2)
+    assert (a / 'attempts.json').read_bytes() == replacement
 
 
 def test_shared_guide_refuses_missing_or_swapped_links_before_build(delivery, tmp_path):

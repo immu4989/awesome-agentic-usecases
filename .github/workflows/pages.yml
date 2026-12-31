@@ -12,6 +12,7 @@ on:
       - "harness/tools/pilot_time*.py"
       - "harness/tools/pilot_pricing*.py"
       - "harness/tools/pilot_capacity*.py"
+      - "harness/tools/pilot_access*.py"
       - "harness/tools/pilot_field_guide*.py"
       - "harness/examples/evaluation-review/review_queue.py"
       - "harness/examples/evaluation-review/routing_workload.py"
@@ -60,13 +61,15 @@ jobs:
         run: python3 -I -B -S harness/tools/pilot_pricing.py preview --out docs/pilot-pricing
       - name: Build only fixed synthetic review queue comparisons
         run: python3 -I -B -S harness/tools/pilot_capacity.py preview --out docs/pilot-capacity
+      - name: Compare first attempts with recovered submissions
+        run: python3 -I -B -S harness/tools/pilot_access.py preview --out docs/pilot-access
       - name: Rebuild and verify the passive pilot briefing kit before upload
         run: |
           test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
           git diff --exit-code HEAD -- harness/tools harness/src/aau_harness
           python3 -I -B -S harness/tools/pilot_brief_pack.py build --source-commit "$GITHUB_SHA" --out docs/pilot-brief
           python3 -I -B -S harness/tools/pilot_brief_pack.py verify docs/pilot-brief/pilot-brief.zip
-      - name: Reproduce the fixed pilot field guide and all five evidence collections
+      - name: Reproduce the fixed pilot field guide and every evidence collection
         run: |
           python3 -I -B -S harness/tools/pilot_field_guide.py build --shared-previews --source-commit "$GITHUB_SHA" --out docs/pilot-guide
           python3 -I -B -S harness/tools/pilot_field_guide.py verify docs/pilot-guide/pilot-field-guide.zip

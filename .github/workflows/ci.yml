@@ -142,6 +142,8 @@ jobs:
           node harness/browser-tests/check-pilot-strata.cjs docs/pilot-pricing --pricing
           python -I -B -S harness/tools/pilot_capacity.py preview --out docs/pilot-capacity
           node harness/browser-tests/check-pilot-strata.cjs docs/pilot-capacity --capacity
+          python -I -B -S harness/tools/pilot_access.py preview --out docs/pilot-access
+          node harness/browser-tests/check-pilot-strata.cjs docs/pilot-access --access
           python -I -B -S harness/tools/pilot_brief.py preview --out "$RUNNER_TEMP/brief-preview"
           test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
           git diff --exit-code HEAD -- harness/tools harness/src/aau_harness
@@ -153,7 +155,7 @@ jobs:
           python -I -B -S harness/tools/pilot_brief.py verify-demo "$RUNNER_TEMP/brief-meeting/evidence"
           node harness/browser-tests/check-pilot-brief-pack.cjs docs/pilot-brief "$RUNNER_TEMP/brief-meeting"
           node harness/browser-tests/check-pilot-strata.cjs docs/pilot-brief --brief
-      - name: Match the field guide download and offline evidence to all five pilot collections
+      - name: Match the field guide download and offline evidence to every pilot collection
         env:
           PLAYWRIGHT_BROWSERS_PATH: ${{ runner.temp }}/aau-report-browsers
         run: |

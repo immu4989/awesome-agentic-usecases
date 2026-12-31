@@ -32,7 +32,7 @@ from mission definition to grader checks, reproducible evidence, lifecycle costs
 pilot. Start offline with synthetic data; no claim of agency adoption, compliance, or authorization.
 
 **[Taking a pilot to review? Start with one question.](https://immu4989.github.io/awesome-agentic-usecases/pilot-guide/)**
-Could a different review order meet the deadline? Could peak demand reverse a pricing decision?
+Did more people have to retry? Could a different review order meet the deadline? Could peak demand reverse a pricing decision?
 Compare two examples, print a worksheet or [verify the complete offline field guide](docs/PILOT_FIELD_GUIDE.md).
 
 **[Read the evaluator workbook online or download the ZIP](https://immu4989.github.io/awesome-agentic-usecases/evaluator-workbook/).**
@@ -139,6 +139,7 @@ and observed failure cards with a direct path to reproduction. Start with
 | A score threshold that routes cases between automation and human review | [Recorded routing/workload diagnostic](harness/README.md#measure-routing-trade-offs-without-assuming-human-resolution) | Coverage, retained joint failures, group limits, and referral counts—without choosing a threshold or assuming deferred cases are resolved |
 | Referrals plus declared arrival times and finite review availability | [Human-review queue replay](harness/README.md#replay-a-finite-review-queue-without-inventing-human-capacity) | Waiting times, blocked work, and declared-deadline failures, with every referral retained and human resolution left unknown |
 | A missed deadline, but no way to tell if changing the order could help | [Compare two queues](https://immu4989.github.io/awesome-agentic-usecases/pilot-capacity/pressure.html) | One alternative works; the other just moves the delay to a different review. [Test a proposed schedule offline](docs/PILOT_CAPACITY.md). |
+| Identical submission totals, more people starting over | [Follow four cases](https://immu4989.github.io/awesome-agentic-usecases/pilot-access/retry-shift.html) | Six attempts in both services, but one case retries in the first and two in the second. [Replay first tries, assisted submissions and unknown histories](docs/PILOT_ACCESS.md). |
 | A decision log that says “reviewed” but may not show whether service followed | [Recorded referral follow-up](harness/README.md#follow-human-referrals-through-service-completion) | Check every expected handoff against the event ledger. Find missing, unfinished, abandoned and late cases without erasing earlier failures. |
 | Decisions whose human reviews arrive late or only for selected cases | [Delayed-outcome monitoring](harness/README.md#monitor-delayed-decisions-without-counting-missing-reviews-as-correct) | Replay a pinned decision census at fixed cutoffs; retain missing reviews, overturns and conditional error ranges—not verified correctness or a population error rate |
 | A revised outcome log that may change what earlier checkpoints showed | [Outcome revision review](harness/README.md#compare-two-outcome-histories-without-erasing-earlier-warnings) | Compare complete pinned monitor packets, distinguishing later arrivals from removed, backfilled or altered earlier evidence; retain native findings even when history is unchanged |

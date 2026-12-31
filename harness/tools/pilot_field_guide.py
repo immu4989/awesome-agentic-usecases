@@ -9,6 +9,7 @@ sys.path[:0] = [str(TOOLS), str(TOOLS.parent / 'src')]
 from aau_harness.agent_bom import digest  # noqa: E402
 from aau_harness.pilot_flow import _Once  # noqa: E402
 from aau_harness.workbook_archive import canonical_bytes  # noqa: E402
+import pilot_access  # noqa: E402
 import pilot_brief  # noqa: E402
 import pilot_capacity  # noqa: E402
 import pilot_pricing  # noqa: E402
@@ -20,7 +21,7 @@ from receive_workbook import _Parser, _new_output, _parents, _publish, _read, _u
 
 
 FAMILIES = {'brief': pilot_brief, 'strata': pilot_strata, 'time': pilot_time,
-            'pricing': pilot_pricing, 'capacity': pilot_capacity}
+            'pricing': pilot_pricing, 'capacity': pilot_capacity, 'access': pilot_access}
 ARCHIVE = 'pilot-field-guide.zip'
 
 
