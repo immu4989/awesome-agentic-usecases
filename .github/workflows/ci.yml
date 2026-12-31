@@ -171,6 +171,23 @@ jobs:
           python -I -B -S docs/build_pilot_replay.py
           node harness/browser-tests/check-pilot-replay.cjs docs/pilot-replay "$RUNNER_TEMP/replay-downloads"
           python -I -B -S docs/build_pilot_replay.py --check-downloads "$RUNNER_TEMP/replay-downloads"
+      - name: Reconcile a separate operator worksheet with the original Federal Pilot Kit submission
+        env:
+          PLAYWRIGHT_BROWSERS_PATH: ${{ runner.temp }}/aau-report-browsers
+        run: |
+          tool=federal-pilot-kit/tools/retest_review.py
+          lesson="$RUNNER_TEMP/agency-retest"
+          python -I -B -S "$tool" demo --out "$lesson"
+          python -I -B -S "$tool" preview --out docs/pilot-retest
+          node harness/browser-tests/check-pilot-retest.cjs "$lesson" "$RUNNER_TEMP/operator-return" docs/pilot-retest
+          python -I -B -S "$tool" verify-demo "$lesson"
+          cmp "$RUNNER_TEMP/operator-return/observations.json" "$lesson/shift/observations.json"
+          control=$(sha256sum "$lesson/shift/kit/coordinator/control.json" | cut -d ' ' -f1)
+          response=$(sha256sum "$lesson/shift/observations.json" | cut -d ' ' -f1)
+          result=0
+          python -I -B -S "$tool" verify-review "$lesson/shift/kit" "$RUNNER_TEMP/operator-return/observations.json" \
+            --control-sha256 "$control" --response-sha256 "$response" --report "$lesson/shift/review" || result=$?
+          test "$result" = 1
       - name: Check pinned automated accessibility rules with explicit unknowns and negative controls
         env:
           PLAYWRIGHT_BROWSERS_PATH: ${{ runner.temp }}/aau-report-browsers

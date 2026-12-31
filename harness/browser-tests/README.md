@@ -66,6 +66,24 @@ The browser checks all three downloads at two widths. The builder compares the d
 source archive without extracting it. It runs only a fresh copy of the selected committed
 source files, checks both evidence ZIPs and rechecks the resulting folder outside the checkout.
 
+## Same-case retest
+
+With a fresh checkout and the browser prerequisites below:
+
+```sh
+python3 -I -B -S federal-pilot-kit/tools/retest_review.py demo --out teaching
+python3 -I -B -S federal-pilot-kit/tools/retest_review.py preview --out retest-pages
+node harness/browser-tests/check-pilot-retest.cjs teaching operator-return retest-pages
+python3 -I -B -S federal-pilot-kit/tools/retest_review.py verify-demo teaching
+cmp operator-return/observations.json teaching/shift/observations.json
+```
+
+The test downloads the blank form without JavaScript, then records six known teaching
+observations with the script on. It checks invalid entries, narrow-screen keyboard
+access, and the three read-only reports. CI also rechecks the browser return against
+the coordinator comparison and requires its expected finding (exit 1).
+See the [operator and reviewer guide](../../federal-pilot-kit/RETEST.md).
+
 ## Service evidence exercise
 
 After the browser setup below, from the repository root:
