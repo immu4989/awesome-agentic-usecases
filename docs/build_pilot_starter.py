@@ -15,7 +15,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / 'docs'))
 try:
     from pilot_starter_archive import MEMBERS, _read, archive_bytes
-    from pilot_self_check import self_check, SELF_INPUTS
+    from pilot_self_check import feedback_pages, SELF_INPUTS
 finally:
     sys.path.pop(0)
 
@@ -61,7 +61,7 @@ def practice(source, work):
                    cwd=work, check=True, capture_output=True, timeout=60)
     files = {f'practice/{name}': _read(kit / 'participant' / name) for name in PUBLIC}
     # The optional public teaching key is never part of the participant directory.
-    feedback = self_check(files['practice/cases.json'], _read(kit / 'evaluator/control.json'), ROOT, _read)
+    feedback = feedback_pages(files['practice/cases.json'], _read(kit / 'evaluator/control.json'), ROOT, _read)
     paired = work / 'paired'
     subprocess.run([*cmd, 'agreement-demo', '--out', paired], cwd=work,
                    check=True, capture_output=True, timeout=60)
@@ -94,7 +94,8 @@ def build(destination, revision, repository=DEFAULT_REPO):
                 'source_url': f'{url}/commit/{revision}', 'source_files': len(MEMBERS),
                 'zip_file': 'pilot-starter.zip', 'zip_sha256': checksum, 'zip_bytes': len(raw),
                 'sheet_sha256': sheet_hash,
-                'self_check_sha256': sha256(feedback).hexdigest(),
+                'self_check_sha256': sha256(feedback['self-check.html']).hexdigest(),
+                'compare_sha256': sha256(feedback['compare.html']).hexdigest(),
                 'agreement_sha256': sha256(agreement).hexdigest(),
                 'practice_files': {path: sha256(content).hexdigest() for path, content in files.items()},
                 'synthetic': True, 'boundary': 'Public teaching form, not a secret assessment or source authentication.'}
@@ -105,7 +106,7 @@ def build(destination, revision, repository=DEFAULT_REPO):
         require(index.count('{{' + key + '}}') == 1)
         index = index.replace('{{' + key + '}}', text)
     require('{{' not in index)
-    files.update({'self-check.html': feedback, 'agreement.html': agreement,
+    files.update({**feedback, 'agreement.html': agreement,
                   'pilot-starter.zip': raw, 'SHA256SUMS': f'{checksum}  pilot-starter.zip\n'.encode(),
                   'build.json': (json.dumps(metadata, indent=2, sort_keys=True) + '\n').encode(),
                   'index.html': index.encode()})

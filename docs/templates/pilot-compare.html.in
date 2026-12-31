@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-{{HASH}}'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>Where did both reviews go wrong? · AAU practice</title>
+<style>
+:root{color-scheme:light;--ink:#173137;--muted:#40585d;--accent:#09594e;--line:#bdcfca;--rust:#8c341d}
+*{box-sizing:border-box}
+body{margin:0;background:#faf9f5;color:var(--ink);font:1rem/1.55 system-ui,sans-serif;overflow-wrap:anywhere}
+main,header,footer{width:min(100%,70rem);margin:auto;padding:1.25rem clamp(1rem,4vw,3rem)}
+header,footer{color:var(--muted);border-bottom:1px solid var(--line)}
+header{display:flex;flex-wrap:wrap;gap:.8rem;justify-content:space-between}
+a{color:var(--accent);text-underline-offset:.2em}
+h1,h2,h3,h4{line-height:1.15;text-wrap:balance;margin:.5em 0}
+h1,h2{font-family:Georgia,serif;letter-spacing:-.035em;font-weight:500}
+h1{font-size:clamp(2.35rem,6vw,4rem);max-width:20ch}h2{font-size:clamp(1.7rem,4vw,2.2rem)}
+.kicker{color:var(--accent);font-size:.8rem;font-weight:750;letter-spacing:.11em;text-transform:uppercase}
+p{max-width:71ch}.muted,small{color:var(--muted)}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,19rem),1fr));gap:1rem}
+.panel,article,details{padding:clamp(.85rem,2.5vw,1.45rem);background:#fff;border:1px solid var(--line);border-radius:.55rem}
+.panel{background:#edf4f0;margin:1.4rem 0 2rem}.panel h2,article h3,article h4{margin-top:0}
+.grid>*{min-width:0}label{display:block;font-weight:700}
+input,button,input::file-selector-button{font:inherit;color:inherit;max-width:100%}
+input{display:block;width:100%;padding:.5rem 0}
+button,input::file-selector-button,summary{cursor:pointer;font-weight:650;min-height:44px}
+button,input::file-selector-button{background:white;border:1px solid var(--accent);color:var(--accent);border-radius:.3rem;padding:.55rem .9rem}
+button{margin:.4rem .4rem .4rem 0}#compare{color:white;background:var(--accent)}
+#compare:disabled{background:#526863;cursor:default}input[aria-invalid=true]{border-bottom:3px solid var(--rust)}
+:focus-visible{outline:3px solid #164f9a;outline-offset:4px}
+#message{margin-bottom:0;font-weight:650}.error,.warn{color:var(--rust)}
+.note{border-left:.25rem solid var(--rust);padding:.7rem 1rem;background:#fcf0e7}
+.score{border-top:4px solid var(--accent);font-variant-numeric:tabular-nums}
+.ratio{display:block;font:2.5rem/1.25 Georgia,serif;color:var(--accent)}
+.bar{display:flex;height:.7rem;border-radius:3px;overflow:hidden;margin:.85rem 0;background:#d3dddb}
+.swatch{display:inline-block;width:.65rem;height:.65rem;margin-inline-end:.45rem;border-radius:2px}
+.correct{background:#126257}.incorrect{background:#ad4829}.different{background:#52677d}.unresolved{background:#d3dddb}
+#headline{scroll-margin-top:1.5rem}
+dl{margin:1rem 0}dl div{display:flex;gap:.6rem;align-items:baseline;justify-content:space-between;border-top:1px solid #d8e0dd;padding:.35rem 0}
+dd{font-weight:700;flex-shrink:0;margin:0}details{margin:.7rem 0;padding-block:.5rem}
+summary{padding:.6rem 0}details[open]{padding-bottom:1.15rem}
+.evidence{background:#f6f8f6}li{margin:.28rem 0}ol{padding-left:1.3rem}
+@media print{header,.panel,button,.bar{display:none}article{break-inside:avoid}}
+</style>
+</head>
+<body>
+<header><a href="index.html">Back to the practice starter</a><span>Service evidence · Coordinator view</span></header>
+<main>
+<p class="kicker">After practice / Public answer key</p>
+<h1>Where did both reviews go wrong?</h1>
+<p>Two reviews can agree on every case and still miss every defect. Compare the first round
+with the latest answers, then inspect the evidence behind each decision.</p>
+<button type="button" id="example" disabled>Try the worked example</button>
+<p class="muted">Uses two simulated histories and clears any file selections. No files needed.</p>
+<section class="panel" aria-labelledby="select-title">
+<h2 id="select-title">Compare saved rounds</h2>
+<p id="hint">Choose one to five original JSON downloads per side (up to 8 KiB each) from the same public practice sheet.
+Start at round 1 with no gaps or duplicates. Select all rounds for each side together, in any order.
+Choosing again replaces that side’s files.
+Use synthetic responses only. This page reads the selected files locally, without uploads or autosave.</p>
+<div class="grid">
+<div><label for="left">Left review</label><input type="file" multiple id="left" accept=".json,application/json" aria-describedby="hint left-error"><span class="error" id="left-error"></span></div>
+<div><label for="right">Right review</label><input type="file" multiple id="right" accept=".json,application/json" aria-describedby="hint right-error"><span class="error" id="right-error"></span></div>
+</div>
+<button type="button" id="compare" disabled>Compare locally</button>
+<button type="button" id="clear">Clear</button>
+<p id="message" role="status" aria-atomic="true">Choose both sets of rounds or try the example.</p>
+<noscript>Local comparison needs JavaScript. <a href="agreement.html">Read the worked example without scripts.</a></noscript>
+</section>
+<section id="results" hidden aria-labelledby="headline">
+<h2 id="headline" tabindex="-1">Same 20 cases, two checkpoints</h2>
+<p id="scope"></p>
+<p class="note" id="identical" hidden><strong>Identical responses across all rounds.</strong>
+Check whether the same files were selected twice. Matching answers do not prove independent review.</p>
+<div class="grid" id="scores"></div>
+<p>Agreement counts matching answers only where both reviews made a decision. A judgment of
+insufficient evidence counts as a decision. Blank, unknown and abandoned do not. The latest view
+keeps the last nonblank choice on each side, not the best answer.</p>
+<p>A shared miss means both reviews accepted a defective claim. A shared false alert means both
+flagged a supported claim, even for different reasons. These counts overlap the totals above.</p>
+<h2>Inspect the ten matched pairs</h2>
+<p>Start with shared mistakes. Compare the requested source, the deadline and the coverage.
+A correctly reported service failure can be supported.</p>
+<div id="cases"></div>
+</section>
+</main>
+<footer>Public teaching form only. The key is in this page. This comparison cannot establish who
+answered, whether rounds were omitted or whether a service improved. Keep both sets of original
+downloads for a <a href="index.html#start">separate source-based replay</a>.</footer>
+<script>{{SCRIPT}}</script>
+</body>
+</html>

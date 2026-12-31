@@ -57,7 +57,7 @@ process.stdout.write(JSON.stringify(samples.map(sample => scorePractice(sample.m
               [dict.fromkeys(ids, 'supported')], [dict.fromkeys(ids, 'contradicted')]]
     trials.extend([[{i: rng.choice(choices) for i in ids} for _ in range(n)]
                    for n in range(1, 6) for _ in range(3)])
-    expected, samples = [], []
+    expected, samples, sources = [], [], []
     for index, rounds in enumerate(trials):
         sample = work / f'comparison-{index}'
         sample.mkdir()
@@ -69,7 +69,8 @@ process.stdout.write(JSON.stringify(samples.map(sample => scorePractice(sample.m
             paths.extend(['--round', path])
             texts.append(raw)
         result = sample / 'result'
-        cli('score', kit, '--control-sha256', pin, *paths, '--out', result)
+        receipt = cli('score', kit, '--control-sha256', pin, *paths, '--out', result)
+        sources.append((result, receipt['result_sha256']))
         report = json.loads((result / 'report.json').read_bytes())
         fields = ('initial_round', 'first', 'latest', 'entry_recovery', 'attempt_count', 'retried_cases',
                   'retry_attempts', 'recoveries', 'regressions', 'ever_correct')
@@ -81,6 +82,35 @@ process.stdout.write(JSON.stringify(samples.map(sample => scorePractice(sample.m
     if json.dumps(actual, sort_keys=True) != json.dumps(expected, sort_keys=True):
         raise ValueError('browser_score_differs_from_cli')
     print(f'Browser scoring matches Python on {len(samples)} synthetic histories, one to five rounds.')
+    paired_cross_check(work, kit, pin, sources, samples)
+
+
+def paired_cross_check(work, kit, pin, sources, samples):
+    """Check both 20-row views and every count, not just the two headline ratios."""
+    fixtures = HERE.parents[1] / 'docs/templates'
+    probe = '\n'.join((fixtures / name).read_text(encoding='utf-8') for name in
+                      ('pilot-self-score.js', 'pilot-compare-score.js')) + """
+const samples = JSON.parse(require('node:fs').readFileSync(0, 'utf8'));
+process.stdout.write(JSON.stringify(samples.map(s => comparePractice(s.model, s.left, s.right))));
+"""
+    # Pairs with no decisions, duplicate histories, joint misses and incompatible retry lengths.
+    pairs = [(0, 0), (0, 1), (1, 1), (1, 2), (3, 0), (4, 4), (4, 5)]
+    pairs.extend((i, len(samples) - 1 - i) for i in range(6, len(samples)))
+    trials, expected = [], []
+    for index, (a, b) in enumerate(pairs):
+        left, left_pin = sources[a]
+        right, right_pin = sources[b]
+        out = work / f'paired-{index}'
+        cli('compare', kit, left, right, '--control-sha256', pin, '--left-sha256', left_pin,
+            '--right-sha256', right_pin, '--out', out)
+        report = json.loads((out / 'report.json').read_bytes())
+        fields = ('left_rounds', 'right_rounds', 'identical_responses', 'initial_round', 'latest')
+        expected.append({name: report[name] for name in fields})
+        trials.append({'model': samples[a]['model'], 'left': samples[a]['texts'], 'right': samples[b]['texts'][::-1]})
+    actual = json.loads(subprocess.check_output(['node', '-e', probe], input=json.dumps(trials).encode(), timeout=30))
+    if json.dumps(actual, sort_keys=True) != json.dumps(expected, sort_keys=True):
+        raise ValueError('browser_agreement_differs_from_verified_comparison')
+    print(f'Browser comparison matches both native checkpoints for {len(pairs)} paired histories.')
 
 
 def public_form(work, site):
@@ -96,6 +126,7 @@ def public_form(work, site):
     cli('verify-sheet', site / 'practice', '--sheet-sha256', controls['sheet_sha256'])
     answer = destination / 'round-1.json'
     subprocess.run(['node', HERE / 'check-pilot-self.cjs', site, answer], check=True, timeout=120)
+    subprocess.run(['node', HERE / 'check-pilot-compare.cjs', site, answer], check=True, timeout=120)
     receipt = cli('score', kit, '--control-sha256', controls['control_sha256'], '--round', answer, '--out', result)
     cli('verify-result', kit, result, '--control-sha256', controls['control_sha256'],
         '--result-sha256', receipt['result_sha256'])

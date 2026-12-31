@@ -1,6 +1,7 @@
 // Trusted local synthetic previews only. Never extract or execute the downloaded ZIP.
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
+const http = require('node:http');
 const path = require('node:path');
 const {createHash} = require('node:crypto');
 const {pathToFileURL} = require('node:url');
@@ -89,6 +90,45 @@ async function download(page, state, selector, filename, limit) {
   } finally { state.requested = false; }
 }
 
+async function saveComparison(browser, originals, destination) {
+  // Test the web-only download on a real same-origin link. Chromium handles
+  // downloads outside route.fulfill, and file: links can be cross-origin.
+  const hits = [], unexpected = [];
+  const server = http.createServer((request, response) => {
+    const page = request.url === '/' ? 'index.html' : request.url === '/compare.html' ? 'compare.html' : null;
+    if (request.method !== 'GET' || !page) return response.writeHead(404).end();
+    hits.push(page);
+    response.writeHead(200, {'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store'});
+    response.end(originals[page]);
+  });
+  const web = await browser.newContext({serviceWorkers: 'block', acceptDownloads: true, javaScriptEnabled: false});
+  try {
+    await new Promise((resolve, reject) => server.once('error', reject).listen(0, '127.0.0.1', resolve));
+    const base = 'http://127.0.0.1:' + server.address().port + '/';
+    await web.route('**/*', route => {
+      const request = route.request();
+      if (request.method() === 'GET' && [base, base + 'compare.html'].includes(request.url())) return route.continue();
+      unexpected.push(request.url());
+      return route.abort();
+    });
+    const page = await web.newPage(), state = {requested: false, downloads: 0};
+    page.on('download', item => {
+      state.downloads++;
+      if (!state.requested) unexpected.push(item.suggestedFilename());
+    });
+    await page.goto(base);
+    const result = await download(page, state, 'a[download][href="./compare.html"]', 'compare.html', 2_000_000);
+    assert.deepEqual(result.raw, originals['compare.html']);
+    await result.item.saveAs(destination);
+    assert.deepEqual(read(path.dirname(destination), 'compare.html'), originals['compare.html']);
+    assert.deepEqual(hits, ['index.html', 'compare.html']);
+    assert.deepEqual(unexpected, []);
+  } finally {
+    await web.close();
+    if (server.listening) await new Promise(resolve => server.close(resolve));
+  }
+}
+
 async function main(argv = process.argv.slice(2)) {
   assert.equal(argv.length, 2, 'usage: node check-pilot-starter.cjs STARTER NEW_OUT');
   const root = path.resolve(argv[0]), out = path.resolve(argv[1]);
@@ -96,7 +136,7 @@ async function main(argv = process.argv.slice(2)) {
   assert.ok(out !== root && !out.startsWith(root + path.sep) && !root.startsWith(out + path.sep));
   assert.equal(fs.lstatSync(out, {throwIfNoEntry: false}), undefined, 'output must be new');
   assert.ok(fs.lstatSync(path.dirname(out)).isDirectory() && !fs.lstatSync(path.dirname(out)).isSymbolicLink());
-  const names = ['index.html', 'agreement.html', 'pilot-starter.zip', 'SHA256SUMS', 'build.json',
+  const names = ['index.html', 'agreement.html', 'compare.html', 'pilot-starter.zip', 'SHA256SUMS', 'build.json',
     'practice/index.html', 'practice/cases.json', 'practice/worksheet.json'];
   const originals = Object.fromEntries(names.map(name => [name, read(root, name,
     name.endsWith('.zip') ? 16_000_000 : 2_000_000)]));
@@ -104,12 +144,14 @@ async function main(argv = process.argv.slice(2)) {
   const build = JSON.parse(originals['build.json']);
   assert.equal(build.zip_sha256, archiveHash);
   assert.equal(build.agreement_sha256, sha(originals['agreement.html']));
+  assert.equal(build.compare_sha256, sha(originals['compare.html']));
   assert.ok(typeof build.source_commit === 'string' && build.source_commit.length > 0);
   assert.ok(originals.SHA256SUMS.toString('utf8').split(/\r?\n/).some(line =>
     line === `${archiveHash}  pilot-starter.zip`), 'checksum sidecar must bind the exact ZIP');
   const landing = pathToFileURL(path.join(root, 'index.html')).href;
   const practice = pathToFileURL(path.join(root, 'practice/index.html')).href;
   const agreement = pathToFileURL(path.join(root, 'agreement.html')).href;
+  const saved = path.join(out, 'compare.html');
   const zipURL = pathToFileURL(path.join(root, 'pilot-starter.zip')).href;
   const browser = await chromium.launch({headless: true});
   const context = await browser.newContext({offline: true, serviceWorkers: 'block', acceptDownloads: true,
@@ -119,7 +161,8 @@ async function main(argv = process.argv.slice(2)) {
   try {
     fs.mkdirSync(out);
     await context.route('**/*', route => {
-      if ([landing, practice, agreement, zipURL].includes(route.request().url())) return route.continue();
+      const url = route.request().url();
+      if ([landing, practice, agreement, zipURL, pathToFileURL(saved).href].includes(url)) return route.continue();
       denied.push(route.request().url()); return route.abort();
     });
     await context.routeWebSocket('**/*', socket => {denied.push(socket.url()); socket.close();});
@@ -184,6 +227,14 @@ async function main(argv = process.argv.slice(2)) {
       scans.push(await scan(page, `agreement ${width}`));
     }
     assert.equal(state.downloads, 0, 'navigation and disclosures must not download');
+    await saveComparison(browser, originals, saved);
+    // Only an exact copy of our trusted generated page is opened, with networking disabled.
+    await page.goto(pathToFileURL(saved).href);
+    await focusByTab(page, '#example');
+    await page.keyboard.press('Enter');
+    assert.equal(await page.locator('#initial-missed').innerText(), '10/10');
+    assert.equal(await page.locator('#latest-missed').innerText(), '0/10');
+    assert.equal(await page.evaluate(() => document.activeElement.id), 'headline');
     await page.goto(landing);
     const zip = await download(page, state, 'a[download][href="pilot-starter.zip"]', 'pilot-starter.zip', 16_000_000);
     assert.deepEqual(zip.raw, originals['pilot-starter.zip'], 'native ZIP download differs from preview bytes');
@@ -210,7 +261,7 @@ async function main(argv = process.argv.slice(2)) {
     assert.deepEqual(errors, [], 'page script error');
     assert.deepEqual(unsolicited, [], 'unrequested browser action');
     names.forEach(name => assert.deepEqual(read(root, name, name.endsWith('.zip') ? 16_000_000 : 2_000_000), originals[name]));
-    assert.deepEqual(fs.readdirSync(out), ['round-1.json']);
+    assert.deepEqual(fs.readdirSync(out).sort(), ['compare.html', 'round-1.json']);
     console.log(JSON.stringify({viewports: [1280, 320], cases: 20, response_rows: 1,
       zip_sha256: archiveHash, zip_bytes: zip.raw.length, browser: browser.version(),
       axe: require('axe-core/package.json').version, scans,

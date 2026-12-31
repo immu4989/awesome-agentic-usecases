@@ -232,5 +232,5 @@ async function main(argv = process.argv.slice(2)) {
   }
 }
 
-module.exports = {main, judgment};
+module.exports = {main, judgment, read, reflow, focusByTab, scan};
 if (require.main === module) main().catch(error => {console.error(error); process.exitCode = 2;});

@@ -62,7 +62,8 @@ Judge service claims without the answer key, then compare each record with a clo
 counterexample. A correctly reported failure can be the right answer.
 [Check your saved rounds locally in your browser](https://immu4989.github.io/awesome-agentic-usecases/pilot-starter/self-check.html)
 or [create a replayable report](docs/PILOT_EXERCISE.md) with Python 3.11+, no Git or API key required.
-After practice, see [how two reviews can agree on all 20 cases and miss every defect](https://immu4989.github.io/awesome-agentic-usecases/pilot-starter/agreement.html).
+After practice, [compare two sets of saved rounds without uploading them](https://immu4989.github.io/awesome-agentic-usecases/pilot-starter/compare.html).
+No files? Try the worked example: two reviews agree on all 20 cases and still miss every defect.
 
 **Evidence transparency:** the [recorded metric audit](EVALUATION_METRIC_AUDIT.md) recomputes all
 287 saved evaluation files and discloses 23 historical summary differences. Original observations

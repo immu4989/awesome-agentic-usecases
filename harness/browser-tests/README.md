@@ -59,6 +59,16 @@ coordinator comparison at desktop and narrow widths, checks both case tables
 and contrasts joint errors with agreement. Keep the worksheet free of answers;
 the separate public feedback and coordinator pages disclose the key.
 
+The same command temporarily serves just the two trusted HTML files on an
+ephemeral loopback port (127.0.0.1) to exercise the same-origin download link.
+The download check uses a separate script-disabled browser context. The test
+matches saved HTML to the trusted build before opening it offline, without
+companion files. The interaction checks also use an actual browser response.
+It tests identical sets, no joint decisions, unequal retries, stale results,
+rejection and recovery. It compares both 20-row views and every reported
+count with the Python coordinator replay across 22 pairs of synthetic histories.
+The Python path verifies saved reports; the browser is for local feedback only.
+
 This suite checks specific browser behavior in synthetic evidence reports. It is **not** a
 WCAG or Section 508 conformance assessment, an Accessibility Conformance Report, certification,
 screen-reader test, or evidence that users with disabilities have evaluated the workflow.

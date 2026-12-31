@@ -1,14 +1,16 @@
-"""Build a separate local-only feedback page for the fixed teaching form."""
+"""Build separate local-only feedback pages for the fixed teaching form."""
 from base64 import b64encode
 from hashlib import sha256
 import json
 
 
-SELF_INPUTS = ('docs/pilot_self_check.py', 'docs/templates/pilot-self-check.html.in',
-               'docs/templates/pilot-self-score.js', 'docs/templates/pilot-self-view.js')
+TEMPLATES = 'docs/templates/'
+SELF_INPUTS = ('docs/pilot_self_check.py', *(TEMPLATES + name for name in (
+    'pilot-self-check.html.in', 'pilot-self-score.js', 'pilot-self-view.js',
+    'pilot-compare.html.in', 'pilot-compare-score.js', 'pilot-compare-view.js')))
 
 
-def self_check(cases_bytes, verified_control, root, read):
+def feedback_pages(cases_bytes, verified_control, root, read):
     """Use only the builder's verified public fixture, never received responses."""
     source = json.loads(cases_bytes)
     control = json.loads(verified_control)
@@ -23,9 +25,17 @@ def self_check(cases_bytes, verified_control, root, read):
         raise ValueError('public_form_reference_mismatch')
     model = {'form_sha256': form, 'ids': ids, 'key': control['key'], 'pairs': pairs, 'cases': cases}
     data = json.dumps(model, ensure_ascii=True, separators=(',', ':')).replace('<', r'\u003c')
-    sources = [read(root / name).decode('utf-8') for name in SELF_INPUTS[1:]]
-    template, score, view = sources
-    script = '\n'.join((score, 'const teaching = ' + data + ';', view)).replace('\r\n', '\n')
+    sources = {name.removeprefix(TEMPLATES): read(root / name).decode('utf-8') for name in SELF_INPUTS[1:]}
+    shared = (sources['pilot-self-score.js'], 'const teaching = ' + data + ';')
+    return {
+        'self-check.html': _page(sources['pilot-self-check.html.in'], *shared, sources['pilot-self-view.js']),
+        'compare.html': _page(sources['pilot-compare.html.in'], *shared,
+                              sources['pilot-compare-score.js'], sources['pilot-compare-view.js']),
+    }
+
+
+def _page(template, *pieces):
+    script = '\n'.join(pieces).replace('\r\n', '\n')
     if ('</script' in script.lower() or template.count('{{SCRIPT}}') != 1
             or template.count('{{HASH}}') != 1):
         raise ValueError('invalid_feedback_template')
