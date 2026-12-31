@@ -91,7 +91,9 @@ python3 -I -B -S federal-pilot-kit/tools/trial_review.py inspect-returns series 
 
 Reconcile the printed inventory against deliveries. Retain `returns_sha256`
 separately as `returns_pin`; it binds the present files **and** the gaps.
-If a late return arrives, preserve the prior snapshot and review a new one.
+If a late return arrives, preserve the prior snapshot and [compare both
+inventories](TRIAL_DELTA.md). This distinguishes additional evidence from
+a replacement or a withdrawal, including when the total score stays fixed.
 
 ```sh
 python3 -I -B -S federal-pilot-kit/tools/trial_review.py review series returns \
