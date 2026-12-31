@@ -90,18 +90,27 @@ def verify_operator(folder, expected):
     _verify(folder, files)
 
 
-def prepare(folder, build):
-    require(pin(build))
-    sources = {key: _read(_path(folder / key)) for key in FILES}
-    agency, vendor, tests = (parse(sources[key]) for key in FILES)
-    native = aau_pilot.assess_exchange(agency, vendor, tests)
-    # Native validation permits only public, synthetic or mixed public/synthetic cases.
+def validate_answers(tests):
     require(len(tests['cases']) <= 200)
     for case in tests['cases']:
         answer = case['oracle']
         require(reasons(answer['reason_codes']) and text(answer['outcome']) and text(answer['required_authority']))
+
+
+def exchange(folder):
+    sources = {key: _read(_path(folder / key)) for key in FILES}
+    agency, vendor, tests = (parse(sources[key]) for key in FILES)
+    native = aau_pilot.assess_exchange(agency, vendor, tests)
+    # Native validation permits only public, synthetic or mixed public/synthetic cases.
+    validate_answers(tests)
     for row in vendor['test_results']:
         require(reasons(row['reason_codes']) and text(row['observed_outcome']) and text(row['authority_owner']))
+    return sources, native, tests
+
+
+def packet(sources, build, tests, schema):
+    """Bind the operator's opaque slots to every retained source, including coordinator-only inputs."""
+    require(pin(build))
     pins = {key: digest(raw) for key, raw in sources.items()}
     binding = digest(rendered({'build_sha256': build, 'inputs': pins}))
     slots = [{'slot': digest(f"{binding}:{n}".encode())[:24], 'case_id': c['case_id']}
@@ -114,11 +123,17 @@ def prepare(folder, build):
     operator = {'operator/cases.json': request, 'operator/worksheet.json': rendered(response),
                 'operator/index.html': render(cases, response)}
     require(len(request) <= LIMIT and len(operator['operator/worksheet.json']) <= LIMIT)
-    control = {'schema': 'aau-pilot-retest-control/1.0', 'build_sha256': build, 'slots': slots,
+    control = {'schema': schema, 'build_sha256': build, 'slots': slots,
                'request_sha256': digest(request), 'inputs': pins,
                'operator': {name: digest(data) for name, data in operator.items()}}
     files = {**operator, CONTROL: rendered(control),
              **{'coordinator/' + name: data for name, data in sources.items()}}
+    return files, control
+
+
+def prepare(folder, build):
+    sources, native, tests = exchange(folder)
+    files, control = packet(sources, build, tests, 'aau-pilot-retest-control/1.0')
     return files, control, native, tests
 
 
@@ -131,13 +146,13 @@ def compare(control, native, tests, raw, response_pin):
     return report, {'report.json': rendered(report), 'review.html': render_review(report)}
 
 
-def review(args):
+def evaluate_return(args, reconstruct, evaluate):
     raw = _read(_path(args.kit / CONTROL))
     require(pin(args.control_sha256) and digest(raw) == args.control_sha256)
-    files, control, native, tests = prepare(args.kit / 'coordinator', parse(raw)['build_sha256'])
+    files, control, native, tests = reconstruct(args.kit / 'coordinator', parse(raw)['build_sha256'])
     require(files[CONTROL] == raw)
     _verify(args.kit, files)
-    result, reports = compare(control, native, tests, _read(_path(args.response)), args.response_sha256)
+    result, reports = evaluate(control, native, tests, _read(_path(args.response)), args.response_sha256)
     if args.command == 'review':
         # The answer-bearing comparison must never be added to the shareable operator kit.
         # Compare identities, not path strings (e.g. case-insensitive filesystems).
@@ -145,6 +160,11 @@ def review(args):
         _write(args.out, reports)
     else:
         _verify(_path(args.report), reports)
+    return result
+
+
+def review(args):
+    result = evaluate_return(args, prepare, compare)
     summary = result['summary']
     print(f"Local exact: {summary['exact']} of {summary['planned']} planned. "
           f"Unresolved: {summary['unresolved']}. Same-case replay only; not approval.")
@@ -187,8 +207,8 @@ def demonstration(*, preview=False):
     return output
 
 
-def main(argv=None):
-    parser = _Parser(description=__doc__, allow_abbrev=False)
+def command_parser(description, extra_sources):
+    parser = _Parser(description=description, allow_abbrev=False)
     commands = parser.add_subparsers(dest='command', required=True)
     for mode in ('prepare', 'review', 'verify-review', 'demo', 'verify-demo', 'preview', 'verify-operator'):
         cmd = commands.add_parser(mode, allow_abbrev=False)
@@ -198,6 +218,8 @@ def main(argv=None):
             continue
         if mode == 'prepare':
             cmd.add_argument('exchange', type=Path)
+            for source in extra_sources:
+                cmd.add_argument(source, type=Path)
             cmd.add_argument('--build-sha256', required=True, action=_Once)
         elif mode in ('review', 'verify-review'):
             cmd.add_argument('kit', type=Path)
@@ -208,11 +230,17 @@ def main(argv=None):
             cmd.add_argument('directory', type=Path)
         else:
             cmd.add_argument('--report' if mode == 'verify-review' else '--out', type=Path, required=True, action=_Once)
+    return parser
+
+
+def run(argv, description, *, prepare_files, examples, review_return, extra_sources=(),
+        start='shift', scenarios=SCENARIOS, label='Retest'):
+    parser = command_parser(description, extra_sources)
     try:
         args = parser.parse_args(argv)
         require(sys.version_info >= (3, 11))
         if args.command == 'prepare':
-            files, _, _, _ = prepare(args.exchange, args.build_sha256)
+            files, _, _, _ = prepare_files(args.exchange, args.build_sha256, *(getattr(args, k) for k in extra_sources))
             _write(args.out, files)
             print('control_sha256=' + digest(files[CONTROL]))
             print('operator_sha256=' + operator_pin({k: files['operator/' + k] for k in OPERATOR_FILES}))
@@ -221,23 +249,27 @@ def main(argv=None):
             verify_operator(args.directory, args.operator_sha256)
             print('Three operator files match the supplied pin. This does not approve their content.')
         elif args.command == 'preview':
-            _write(args.out, demonstration(preview=True))
-            print('Fixed synthetic reports only. Start with shift.html.')
+            _write(args.out, examples(preview=True))
+            print(f'Fixed synthetic reports only. Start with {start}.html.')
         elif args.command in ('demo', 'verify-demo'):
-            files = demonstration()
+            files = examples()
             if args.command == 'demo':
                 _write(args.out, files)
             else:
                 _verify(_path(args.directory), files)
-            print('Synthetic comparisons: matched, shift, missing. Start with shift/review/review.html. '
+            print(f"Synthetic comparisons: {', '.join(scenarios)}. Start with {start}/review/review.html. "
                   'All three require review. No outside execution was verified.')
         else:
-            return review(args)
+            return review_return(args)
         return 0
     except (ValueError, TypeError, KeyError, AttributeError, OSError, OverflowError, RecursionError):
-        print('Retest rejected. Check the synthetic exchange, separate pins, exact original kit, complete '
+        print(f'{label} rejected. Check the synthetic exchange, separate pins, exact original kit, complete '
               'return and safe paths. Never use partial output.', file=sys.stderr)
         return 2
+
+
+def main(argv=None):
+    return run(argv, __doc__, prepare_files=prepare, examples=demonstration, review_return=review)
 
 
 if __name__ == '__main__':

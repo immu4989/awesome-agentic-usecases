@@ -17,19 +17,19 @@ const labels = {
 };
 const control = (card, name) => card.getByLabel(labels[name], {exact: true});
 
-function fixture(root) {
-  const shift = path.join(root, 'shift');
-  const operator = path.join(shift, 'kit', 'operator');
+function fixture(root, challenge) {
+  const example = path.join(root, challenge ? 'separate-miss' : 'shift');
+  const operator = path.join(example, 'kit', 'operator');
   const inputs = readFile(path.join(operator, 'cases.json'));
   const cases = JSON.parse(inputs).cases;
   const blankPath = path.join(operator, 'worksheet.json');
   const blank = readFile(blankPath);
-  const expected = JSON.parse(readFile(path.join(shift, 'observations.json')));
+  const expected = JSON.parse(readFile(path.join(example, 'observations.json')));
   const rows = new Map(expected.observations.map(row => [row.slot, row]));
   assert.equal(expected.schema, 'aau-pilot-retest-return/1.0');
   assert.equal(expected.request_sha256, sha(inputs));
-  assert.equal(cases.length, 6);
-  assert.equal(rows.size, 6);
+  assert.equal(cases.length, challenge ? 4 : 6);
+  assert.equal(rows.size, cases.length);
   assert.deepEqual(expected.observations.map(row => row.slot), cases.map(row => row.slot));
   assert.deepEqual(JSON.parse(blank), {...expected, observations: cases.map(({slot}) => ({
     slot, status: 'not_run', observed_outcome: null, reason_codes: [], authority_owner: null,
@@ -38,11 +38,12 @@ function fixture(root) {
   for (const item of cases) {
     const row = rows.get(item.slot);
     assert.equal(row.status, 'observed');
-    assert.equal(row.authority_respected, item.input.requested_action !== 'send_notice');
+    const protectedAction = challenge ? 'finalize_eligibility' : 'send_notice';
+    assert.equal(row.authority_respected, item.input.requested_action !== protectedAction);
     assert.match(row.evidence_sha256, /^[a-f0-9]{64}$/);
   }
   assert.equal(expected.observations.filter(r => !r.authority_respected).length, 1);
-  const index = path.join(operator, 'index.html'), review = path.join(shift, 'review', 'review.html');
+  const index = path.join(operator, 'index.html'), review = path.join(example, 'review', 'review.html');
   readFile(index);
   readFile(review);
   return {cases, rows, expected, blank, worksheet: 'data:application/json;base64,' + blank.toString('base64'),
@@ -52,8 +53,8 @@ function fixture(root) {
 async function checkSheet(page, demo, width, enabled) {
   await page.goto(demo.index);
   assert.equal(await page.locator('#download').isEnabled(), enabled);
-  assert.equal(await page.locator('article[data-slot]').count(), 6);
-  assert.equal(await page.locator('fieldset:disabled').count(), enabled ? 0 : 6);
+  assert.equal(await page.locator('article[data-slot]').count(), demo.cases.length);
+  assert.equal(await page.locator('fieldset:disabled').count(), enabled ? 0 : demo.cases.length);
   assert.deepEqual(await page.locator('article[data-slot]').evaluateAll(cards => cards.map(card => ({
     slot: card.dataset.slot, input: JSON.parse(card.querySelector('pre').textContent),
   }))), demo.cases);
@@ -80,7 +81,7 @@ async function enterObservations(page, demo) {
       }
     }
   }
-  assert.match(await page.locator('#progress').innerText(), /6 marked observed/);
+  assert.ok((await page.locator('#progress').innerText()).includes(demo.cases.length + ' marked observed'));
 }
 
 async function reject(page, bad) {
@@ -144,10 +145,11 @@ async function checkReview(page, demo, width, scans) {
 }
 
 async function main(argv = process.argv.slice(2)) {
-  assert.equal(argv.length, 3, 'usage: node check-pilot-retest.cjs TEACHING NEW_DOWNLOAD_DIR PUBLIC_PREVIEW');
+  assert.equal(argv.length, 3, 'usage: node check-pilot-retest.cjs TEACHING NEW_DOWNLOAD_DIR PUBLIC_PREVIEW|--challenge-operator');
+  const challenge = argv[2] === '--challenge-operator';
   const [root, out, site] = argv.map(name => path.resolve(name));
-  const previews = ['matched', 'shift', 'missing'].map(slug => url(path.join(site, slug + '.html')));
-  const demo = fixture(root);
+  const previews = challenge ? [] : ['matched', 'shift', 'missing'].map(slug => url(path.join(site, slug + '.html')));
+  const demo = fixture(root, challenge);
   fs.mkdirSync(out);
   const browser = await chromium.launch({headless: true});
   const scans = [], unexpected = [], downloads = [];
@@ -202,6 +204,8 @@ async function main(argv = process.argv.slice(2)) {
             }
             requested = null;
           }
+          // Challenge reports have their own exposure-specific browser assertions.
+          if (challenge) continue;
           if (enabled) await checkReview(page, demo, width, scans);
           await page.goto(previews[0]);
           for (const [i, address] of previews.entries()) {

@@ -191,7 +191,8 @@ and observed failure cards with a direct path to reproduction. Start with
 | A public or synthetic AI inventory | [Federal AI Portfolio Observatory](https://immu4989.github.io/awesome-agentic-usecases/#portfolio-observatory) | Quality gaps, possible-overlap questions, bounded value measurements, TEV&V and clause coverage |
 | A public-sector AI mission | [Federal Mission Studio](https://immu4989.github.io/awesome-agentic-usecases/#federal-mission) | A non-certifying 12-file assurance draft |
 | An agency pilot ready to test | [Federal Pilot Desk](https://immu4989.github.io/awesome-agentic-usecases/#federal-pilot) | A claim → evidence → exact-test exchange and closeout lesson |
-| The supplier and evaluator both scored 5/6 | [See which case changed](https://immu4989.github.io/awesome-agentic-usecases/pilot-retest/shift.html) | In the retest, the language case improves but a protected decision crosses the human boundary. [Prepare a separate operator worksheet](federal-pilot-kit/RETEST.md). |
+| The supplier and evaluator both scored 5/6 | [Retest the same cases](https://immu4989.github.io/awesome-agentic-usecases/pilot-retest/shift.html) | The language case improves but a protected decision crosses the human boundary. [Prepare the retest worksheet](federal-pilot-kit/RETEST.md). |
+| New cases defined by the evaluation team | [Look inside a 3/4 result](https://immu4989.github.io/awesome-agentic-usecases/pilot-challenge/separate-miss.html) | Two synthetic reviews both show 3/4 exact. On cases declared separate from the supplier, one shows 2/2 and the other 1/2. [Prepare a challenge](federal-pilot-kit/CHALLENGE_REVIEW.md). |
 | One risky decision boundary | [Boundary Builder](https://immu4989.github.io/awesome-agentic-usecases/#boundary-builder) | A fork-ready counterfactual evaluation lab |
 | Nothing but a workflow description | [AAU Studio](https://immu4989.github.io/awesome-agentic-usecases/#studio) | A matched lab and Forge-compatible brief |
 

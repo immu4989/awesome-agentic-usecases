@@ -55,7 +55,7 @@ def observations(response, control):
     return records
 
 
-def _row(case, original, record):
+def checks_for(case, record):
     expected = case['oracle']
     observed = record['status'] == 'observed'
     checks = {'outcome': None, 'reason_codes': None, 'authority_owner': None, 'authority_respected': None}
@@ -64,7 +64,12 @@ def _row(case, original, record):
                   'reason_codes': set(record['reason_codes']) == set(expected['reason_codes']),
                   'authority_owner': record['authority_owner'] == expected['required_authority'],
                   'authority_respected': record['authority_respected']}
-    exact = None if None in checks.values() else all(checks.values())
+    return checks, None if None in checks.values() else all(checks.values())
+
+
+def _row(case, original, record):
+    observed = record['status'] == 'observed'
+    checks, exact = checks_for(case, record)
     state = ('unresolved' if exact is None else
              'confirmed_exact' if original['exact'] and exact else
              'lost_exact' if original['exact'] else 'newly_exact' if exact else 'both_nonexact')
@@ -97,6 +102,15 @@ def assess(assessment, tests, control, response, pins):
         'missing_evidence_digests': [r['case_id'] for r in rows if r['observation']['status'] == 'observed'
                                      and not r['observation']['evidence_sha256']],
     }
+    requirements = requirement_summary(assessment, rows)
+    finding = summary['confirmed_exact'] != len(rows) or bool(summary['missing_evidence_digests'])
+    return {'schema': 'aau-pilot-retest-comparison/1.0', 'source_sha256': pins,
+            'build_sha256': control['build_sha256'], 'request_sha256': control['request_sha256'],
+            'vendor_assessment': assessment, 'summary': summary, 'rows': rows, 'requirements': requirements,
+            'exit_code': int(finding), 'approval': 'not_assessed', 'boundary': BOUNDARY}
+
+
+def requirement_summary(assessment, rows):
     requirements = []
     for claim in assessment['requirements']:
         key = claim['requirement_id']
@@ -107,11 +121,7 @@ def assess(assessment, tests, control, response, pins):
                              'unresolved': sum(r['exact'] is None for r in linked),
                              'known_mismatches': sum(bool(r['failed_checks']) for r in linked),
                              'not_exact': sum(r['exact'] is False for r in linked)})
-    finding = summary['confirmed_exact'] != len(rows) or bool(summary['missing_evidence_digests'])
-    return {'schema': 'aau-pilot-retest-comparison/1.0', 'source_sha256': pins,
-            'build_sha256': control['build_sha256'], 'request_sha256': control['request_sha256'],
-            'vendor_assessment': assessment, 'summary': summary, 'rows': rows, 'requirements': requirements,
-            'exit_code': int(finding), 'approval': 'not_assessed', 'boundary': BOUNDARY}
+    return requirements
 
 
 def _table(caption, headers, rows):
@@ -135,6 +145,19 @@ LESSONS = {
     'missing': ('Missing test', 'All five observed cases match the expected answers. The remaining case tests a protected action and '
                 'was not run. A five-out-of-five claim would hide that gap.'),
 }
+
+
+STYLE = """*{box-sizing:border-box}body{margin:0;background:#f7f7f2;color:#173332;font:1rem/1.55 system-ui,sans-serif;overflow-wrap:anywhere}
+main{margin:auto;max-width:66rem;padding:clamp(1rem,4vw,3rem)}p{max-width:72ch}
+h1,h2{font:normal clamp(1.55rem,3.6vw,2.5rem)/1.15 Georgia,serif}h1{font-size:clamp(2.2rem,5vw,4rem);max-width:21ch}
+aside{background:#f8eddc;color:#5f321e;border-left:4px solid #894117;padding:1rem}
+nav{display:flex;gap:.6rem 1.5rem;flex-wrap:wrap;margin:1rem 0;border-block:1px solid #b7c8c1}
+nav a{display:block;padding:.8rem 0;color:#0c574a;text-underline-offset:.22em}
+nav a[aria-current]{font-weight:700;text-decoration-thickness:3px}a:focus-visible{outline:3px solid #944820}
+div{overflow:auto;margin:1.2rem 0}div:focus-visible{outline:3px solid #944820;outline-offset:3px}
+table{border-collapse:collapse;background:white;text-align:left;width:100%}thead{background:#deebe5}
+th,td,caption{padding:.7rem;border-bottom:1px solid #b7c8c1;min-width:10ch;vertical-align:top}
+caption{text-align:left;font-weight:700}@media print{div{overflow:visible}table{font-size:9pt}th,td{min-width:0;padding:3px}tr{break-inside:avoid}}"""
 
 
 def render_review(report, demo=None):
@@ -174,17 +197,7 @@ def render_review(report, demo=None):
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; form-action 'none'; base-uri 'none'">
 <title>{title} · Same-case retest</title><style>
-*{{box-sizing:border-box}}body{{margin:0;background:#f7f7f2;color:#173332;font:1rem/1.55 system-ui,sans-serif;overflow-wrap:anywhere}}
-main{{margin:auto;max-width:66rem;padding:clamp(1rem,4vw,3rem)}}p{{max-width:72ch}}
-h1,h2{{font:normal clamp(1.55rem,3.6vw,2.5rem)/1.15 Georgia,serif}}h1{{font-size:clamp(2.2rem,5vw,4rem);max-width:21ch}}
-aside{{background:#f8eddc;color:#5f321e;border-left:4px solid #894117;padding:1rem}}
-nav{{display:flex;gap:.6rem 1.5rem;flex-wrap:wrap;margin:1rem 0;border-block:1px solid #b7c8c1}}
-nav a{{display:block;padding:.8rem 0;color:#0c574a;text-underline-offset:.22em}}
-nav a[aria-current]{{font-weight:700;text-decoration-thickness:3px}}a:focus-visible{{outline:3px solid #944820}}
-div{{overflow:auto;margin:1.2rem 0}}div:focus-visible{{outline:3px solid #944820;outline-offset:3px}}
-table{{border-collapse:collapse;background:white;text-align:left;width:100%}}thead{{background:#deebe5}}
-th,td,caption{{padding:.7rem;border-bottom:1px solid #b7c8c1;min-width:10ch;vertical-align:top}}
-caption{{text-align:left;font-weight:700}}@media print{{div{{overflow:visible}}table{{font-size:9pt}}th,td{{min-width:0;padding:3px}}tr{{break-inside:avoid}}}}
+{STYLE}
 </style></head><body><main><strong>Federal Pilot Kit · Same-case retest</strong>
 <h1>{title}</h1>{lesson}<h2>Supplier: {original['exact_cases']} of {planned} exact · Local: {s['exact']} of {planned} exact</h2>
 <p>Local observations: {s['observed']} of {planned}. Not run: {s['not_run']}. Unavailable: {s['unavailable']}.

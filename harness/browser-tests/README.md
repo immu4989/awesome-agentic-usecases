@@ -84,6 +84,23 @@ access, and the three read-only reports. CI also rechecks the browser return aga
 the coordinator comparison and requires its expected finding (exit 1).
 See the [operator and reviewer guide](../../federal-pilot-kit/RETEST.md).
 
+## Evaluator-defined challenge
+
+These read-only pages compare three runs with the same total. The check should
+distinguish a failure on an exposed case from a failure on a case declared separate
+and from a missing run. Use new directories outside any real evaluation kit:
+
+```sh
+python3 -I -B -S federal-pilot-kit/tools/challenge_review.py demo --out challenge-examples
+python3 -I -B -S federal-pilot-kit/tools/challenge_review.py preview --out challenge-pages
+node harness/browser-tests/check-pilot-challenge.cjs challenge-examples challenge-pages
+node harness/browser-tests/check-pilot-retest.cjs challenge-examples challenge-return --challenge-operator
+cmp challenge-return/observations.json challenge-examples/separate-miss/observations.json
+python3 -I -B -S federal-pilot-kit/tools/challenge_review.py verify-demo challenge-examples
+```
+
+See [how to retain the exposure declarations](../../federal-pilot-kit/CHALLENGE_REVIEW.md).
+
 ## Service evidence exercise
 
 After the browser setup below, from the repository root:

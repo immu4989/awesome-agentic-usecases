@@ -188,6 +188,18 @@ jobs:
           python -I -B -S "$tool" verify-review "$lesson/shift/kit" "$RUNNER_TEMP/operator-return/observations.json" \
             --control-sha256 "$control" --response-sha256 "$response" --report "$lesson/shift/review" || result=$?
           test "$result" = 1
+      - name: Separate declared exposure from observed results on evaluator-defined cases
+        env:
+          PLAYWRIGHT_BROWSERS_PATH: ${{ runner.temp }}/aau-report-browsers
+        run: |
+          tool=federal-pilot-kit/tools/challenge_review.py
+          lesson="$RUNNER_TEMP/agency-challenge"
+          python -I -B -S "$tool" demo --out "$lesson"
+          python -I -B -S "$tool" preview --out docs/pilot-challenge
+          node harness/browser-tests/check-pilot-challenge.cjs "$lesson" docs/pilot-challenge
+          node harness/browser-tests/check-pilot-retest.cjs "$lesson" "$RUNNER_TEMP/challenge-return" --challenge-operator
+          cmp "$RUNNER_TEMP/challenge-return/observations.json" "$lesson/separate-miss/observations.json"
+          python -I -B -S "$tool" verify-demo "$lesson"
       - name: Check pinned automated accessibility rules with explicit unknowns and negative controls
         env:
           PLAYWRIGHT_BROWSERS_PATH: ${{ runner.temp }}/aau-report-browsers

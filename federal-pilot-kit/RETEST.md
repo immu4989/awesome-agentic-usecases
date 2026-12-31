@@ -8,6 +8,12 @@ Use this checkout-only exercise to compare two accounts of the same synthetic
 cases. It does not run a supplier's system. Use an approved Python 3.11+ from
 the root of a trusted, reviewed checkout. Choose new output directories.
 
+**Testing different cases?** [Prepare a separate challenge](CHALLENGE_REVIEW.md)
+instead of pairing new inputs with supplier results. In the
+[3/4 example](https://immu4989.github.io/awesome-agentic-usecases/pilot-challenge/separate-miss.html),
+two reviews have the same total but match 2/2 versus 1/2 of the cases
+declared separate from the supplier.
+
 ## Try three returns offline
 
 ```sh
