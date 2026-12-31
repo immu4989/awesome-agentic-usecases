@@ -23,7 +23,7 @@ def _require(condition):
 
 def canonical_bytes(files, directories, *, root=ROOT):
     """Encode only trusted, already regenerated first-party files. Never take received ZIP members."""
-    _require(root in (ROOT, 'pilot-brief/'))
+    _require(root in (ROOT, 'pilot-brief/', 'pilot-field-guide/'))
     members = {root: b'', **{root + name + '/': b'' for name in directories},
                **{root + name: raw for name, raw in files.items()}}
     buffer = BytesIO()

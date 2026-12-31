@@ -23,6 +23,11 @@ material only; its native failures and unknowns remain visible, and its pins are
 
 ### Questions before a pilot review
 
+**[Choose a question in the pilot field guide](https://immu4989.github.io/awesome-agentic-usecases/pilot-guide/).**
+Start with what could change your decision. Compare the paired examples and record what evidence
+is still missing. [Take the worksheet, reports and original synthetic inputs offline](docs/PILOT_FIELD_GUIDE.md)
+for a meeting without accounts, installation or agency data. Technical replay needs a trusted checkout.
+
 **For one worked example, start with the [linked pilot brief](https://immu4989.github.io/awesome-agentic-usecases/pilot-brief/tradeoff.html).**
 The same records show a better deadline score, worse results on comparable workloads and
 more time recorded unfulfilled. [Reproduce all three findings](docs/PILOT_BRIEF.md) without

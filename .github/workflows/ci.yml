@@ -153,6 +153,15 @@ jobs:
           python -I -B -S harness/tools/pilot_brief.py verify-demo "$RUNNER_TEMP/brief-meeting/evidence"
           node harness/browser-tests/check-pilot-brief-pack.cjs docs/pilot-brief "$RUNNER_TEMP/brief-meeting"
           node harness/browser-tests/check-pilot-strata.cjs docs/pilot-brief --brief
+      - name: Match the field guide download and offline evidence to all five pilot collections
+        env:
+          PLAYWRIGHT_BROWSERS_PATH: ${{ runner.temp }}/aau-report-browsers
+        run: |
+          python -I -B -S harness/tools/pilot_field_guide.py build --shared-previews --source-commit "$GITHUB_SHA" --out docs/pilot-guide
+          python -I -B -S harness/tools/pilot_field_guide.py receive docs/pilot-guide/pilot-field-guide.zip --out "$RUNNER_TEMP/field-meeting"
+          node harness/browser-tests/check-pilot-field-guide.cjs docs/pilot-guide "$RUNNER_TEMP/field-meeting" "$RUNNER_TEMP/field-download"
+          python -I -B -S harness/tools/pilot_field_guide.py verify "$RUNNER_TEMP/field-download/pilot-field-guide.zip"
+          python -I -B -S harness/tools/pilot_field_guide.py verify-folder "$RUNNER_TEMP/field-meeting"
       - name: Check pinned automated accessibility rules with explicit unknowns and negative controls
         env:
           PLAYWRIGHT_BROWSERS_PATH: ${{ runner.temp }}/aau-report-browsers

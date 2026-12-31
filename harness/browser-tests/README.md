@@ -30,6 +30,23 @@ and a reopening exactly at the deadline, at 1280 and 320 CSS pixels. It does not
 the classification of real requests or establish accessibility conformance. The pack check
 also exercises the ZIP download and the separate offline entry point.
 
+## Pilot field guide
+
+Use a fresh checkout. Build the five previews above under `docs/pilot-strata`,
+`docs/pilot-time`, `docs/pilot-pricing`, `docs/pilot-capacity` and `docs/pilot-brief`
+respectively, as in CI. Then run:
+
+```sh
+python3 -I -B -S harness/tools/pilot_field_guide.py build --shared-previews --out docs/pilot-guide
+python3 -I -B -S harness/tools/pilot_field_guide.py receive docs/pilot-guide/pilot-field-guide.zip --out field-meeting
+node harness/browser-tests/check-pilot-field-guide.cjs docs/pilot-guide field-meeting field-download
+python3 -I -B -S harness/tools/pilot_field_guide.py verify field-download/pilot-field-guide.zip
+python3 -I -B -S harness/tools/pilot_field_guide.py verify-folder field-meeting
+```
+
+This compares the online and offline reports, checks both entry points and the printable worksheet,
+and replays the actual browser download. The test uses local files with network requests disabled.
+
 ## Service evidence exercise
 
 After the browser setup below, from the repository root:

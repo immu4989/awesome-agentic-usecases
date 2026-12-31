@@ -31,6 +31,10 @@ question: **“how do I know it works?”**
 from mission definition to grader checks, reproducible evidence, lifecycle costs, and a bounded
 pilot. Start offline with synthetic data; no claim of agency adoption, compliance, or authorization.
 
+**[Taking a pilot to review? Start with one question.](https://immu4989.github.io/awesome-agentic-usecases/pilot-guide/)**
+Could a different review order meet the deadline? Could peak demand reverse a pricing decision?
+Compare two examples, print a worksheet or [verify the complete offline field guide](docs/PILOT_FIELD_GUIDE.md).
+
 **[Read the evaluator workbook online or download the ZIP](https://immu4989.github.io/awesome-agentic-usecases/evaluator-workbook/).**
 See how a better average can hide worse results in both service channels. No installation is needed to read.
 With Python 3.11+ and a separately trusted matching checkout,

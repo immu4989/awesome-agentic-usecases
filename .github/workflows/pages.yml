@@ -12,6 +12,7 @@ on:
       - "harness/tools/pilot_time*.py"
       - "harness/tools/pilot_pricing*.py"
       - "harness/tools/pilot_capacity*.py"
+      - "harness/tools/pilot_field_guide*.py"
       - "harness/examples/evaluation-review/review_queue.py"
       - "harness/examples/evaluation-review/routing_workload.py"
       - "harness/tools/pilot_brief*.py"
@@ -65,6 +66,10 @@ jobs:
           git diff --exit-code HEAD -- harness/tools harness/src/aau_harness
           python3 -I -B -S harness/tools/pilot_brief_pack.py build --source-commit "$GITHUB_SHA" --out docs/pilot-brief
           python3 -I -B -S harness/tools/pilot_brief_pack.py verify docs/pilot-brief/pilot-brief.zip
+      - name: Reproduce the fixed pilot field guide and all five evidence collections
+        run: |
+          python3 -I -B -S harness/tools/pilot_field_guide.py build --shared-previews --source-commit "$GITHUB_SHA" --out docs/pilot-guide
+          python3 -I -B -S harness/tools/pilot_field_guide.py verify docs/pilot-guide/pilot-field-guide.zip
       - uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5
         with:
           path: docs
