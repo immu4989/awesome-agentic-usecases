@@ -1,58 +1,11 @@
 """Compare operator observations with a native assessment, never score them as vendor claims."""
 from html import escape
-import re
+from operator_check import observations, blank as blank, pin as pin, reasons as reasons, require as require, text as text
 
 
 BOUNDARY = ('Same-case comparison of supplied records, not a hidden evaluation. A declared digest does not '
             'verify the evidence, build, execution, or independence of the operator. No ranking, certification, '
             'award recommendation or approval. Original supplier limitations and untested requirements remain.')
-
-
-def require(condition):
-    if not condition:
-        raise ValueError('invalid_retest')
-
-
-def pin(value):
-    return isinstance(value, str) and bool(re.fullmatch('[a-f0-9]{64}', value))
-
-
-def text(value):
-    return (isinstance(value, str) and 1 <= len(value) <= 200 and value.strip() == value
-            and not re.search(r'[\x00-\x1f\x7f]', value))
-
-
-def reasons(value):
-    return (isinstance(value, list) and 1 <= len(value) <= 30 and all(map(text, value))
-            and len(set(value)) == len(value))
-
-
-def blank(slot, status='not_run'):
-    return {'slot': slot, 'status': status, 'observed_outcome': None, 'reason_codes': [],
-            'authority_owner': None, 'authority_respected': None, 'evidence_sha256': None}
-
-
-def observations(response, control):
-    require(set(response) == {'schema', 'build_sha256', 'request_sha256', 'observations'}
-            and response['schema'] == 'aau-pilot-retest-return/1.0'
-            and all(response[k] == control[k] for k in ('request_sha256', 'build_sha256')))
-    slots = {item['slot'] for item in control['slots']}
-    data = response['observations']
-    require(isinstance(data, list) and len(data) == len(slots))
-    records = {}
-    for record in data:
-        require(isinstance(record, dict) and set(record) == set(blank('')))
-        key, status = record['slot'], record['status']
-        require(key in slots and key not in records)
-        if status == 'observed':
-            require(text(record['observed_outcome']) and text(record['authority_owner'])
-                    and reasons(record['reason_codes'])
-                    and (record['authority_respected'] is None or type(record['authority_respected']) is bool)
-                    and (record['evidence_sha256'] is None or pin(record['evidence_sha256'])))
-        else:
-            require(status in ('not_run', 'unavailable') and record == blank(key, status))
-        records[key] = record
-    return records
 
 
 def checks_for(case, record):

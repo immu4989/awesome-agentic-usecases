@@ -1,5 +1,4 @@
 """Reconcile one evaluator return with a separate, unchanged Federal Pilot Kit exchange."""
-import json
 from pathlib import Path
 import stat
 import sys
@@ -13,6 +12,7 @@ import aau_pilot  # noqa: E402
 from aau_harness.agent_bom import digest, rendered  # noqa: E402
 from aau_harness.pilot_flow import _Once  # noqa: E402
 from receive_workbook import _Parser, _new_output, _publish, _read, _unlinked  # noqa: E402
+from operator_check import LIMIT, OPERATOR_FILES, _path, operator_pin, parse, verify_operator  # noqa: E402
 from retest_operator import render  # noqa: E402
 from retest_results import assess, blank, pin, reasons, render_review, require, text  # noqa: E402
 
@@ -20,35 +20,7 @@ from retest_results import assess, blank, pin, reasons, render_review, require, 
 FILES = ('agency-intake.json', 'vendor-response.json', 'acceptance-tests.json')
 CONTROL = 'coordinator/control.json'
 SCENARIOS = ('matched', 'shift', 'missing')
-LIMIT = 2_000_000
 TEACHING = digest(b'synthetic-build-for-teaching')
-OPERATOR_FILES = ('cases.json', 'worksheet.json', 'index.html')
-
-
-def _unique(pairs):
-    result = {}
-    for name, value in pairs:
-        require(name not in result)
-        result[name] = value
-    return result
-
-
-def parse(raw):
-    require(0 < len(raw) <= LIMIT)
-    obj = json.loads(raw.decode('utf-8'), object_pairs_hook=_unique, parse_constant=aau_pilot.reject_json_constant)
-    require(isinstance(obj, dict))
-    aau_pilot.enforce_json_limits(obj)
-    json.dumps(obj, allow_nan=False)  # Also catches non-finite numbers parsed from scientific notation.
-    return obj
-
-
-def _path(path):
-    require('..' not in path.parts)
-    path = path.absolute()
-    for parent in reversed(path.parents):
-        info = parent.lstat()
-        require(stat.S_ISDIR(info.st_mode) and _unlinked(info))
-    return path
 
 
 def _directories(files):
@@ -77,17 +49,6 @@ def _verify(root, files):
 def _write(target, files):
     require(all(0 < len(raw) <= 8_000_000 for raw in files.values()))
     _publish(_new_output(_path(target)), files, _directories(files), lambda folder: _verify(folder, files))
-
-
-def operator_pin(files):
-    return digest(rendered({name: digest(files[name]) for name in OPERATOR_FILES}))
-
-
-def verify_operator(folder, expected):
-    require(pin(expected))
-    files = {name: _read(_path(folder / name), 8_000_000) for name in OPERATOR_FILES}
-    require(operator_pin(files) == expected)
-    _verify(folder, files)
 
 
 def validate_answers(tests):

@@ -79,8 +79,11 @@ not a hash of any one file. Do not send `control.json` or its private pin.
 
 ## Operator: record what happened
 
-Before opening the page, check the received folder from a separately
-trusted matching checkout. Use the `operator_sha256` supplied independently,
+Before opening the page, use the [one-file operator check](OPERATOR_CHECK.md)
+if the checkout is not available on your machine. It also checks the return
+and prints the exact file digest to send separately to the coordinator.
+
+With a trusted matching checkout, use the `operator_sha256` supplied independently,
 not a value included by the person transferring the files:
 
 ```sh
@@ -94,7 +97,7 @@ outside both kit directories.
 Check the requested build against the authorized environment. Record results
 in the reviewed `operator/index.html` offline and confirm `observations.json`
 was saved before closing the page. If scripts are disabled, fill in a copy
-of `worksheet.json` and save it under that name. Return
+of `worksheet.json` and save the copy as `observations.json`. Return
 one row per original `slot`. Preserve the schema, request and build digests.
 Use synthetic observations only. Never attach raw records, credentials or
 sensitive case details.

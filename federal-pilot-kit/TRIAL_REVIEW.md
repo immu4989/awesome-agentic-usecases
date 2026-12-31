@@ -59,7 +59,9 @@ The identifier distinguishes plans; it does not authenticate anyone.
 
 Share only the assigned folder, e.g. `series/operator/run-01/` containing
 `cases.json`, `index.html` and `worksheet.json`. Convey that run’s printed
-`operator_sha256` independently as `operator_pin`. From a matching trusted
+`operator_sha256` independently as `operator_pin`. The [one-file operator
+check](OPERATOR_CHECK.md) works without a checkout and can detect a return
+from a different run before you send it. From a matching trusted
 checkout, verify the received `run-01/` **before** opening the page:
 
 ```sh

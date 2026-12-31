@@ -81,7 +81,9 @@ operator. Convey `operator_sha256` separately through a trusted channel.
 
 ## Operator: check the handoff and record each result
 
-From a matching trusted checkout, check the received `operator/` folder
+Use the [one-file operator check](OPERATOR_CHECK.md) to check both files
+and returns without a checkout or coordinator material. Alternatively,
+from a matching trusted checkout, check the received `operator/` folder
 using the separately supplied `operator_pin` before opening any files:
 
 ```sh

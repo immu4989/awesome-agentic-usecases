@@ -30,7 +30,9 @@ Reproducing the examples confirms the exercise, not an actual execution.
 
 Use the exact operator folder from a [retest](RETEST.md), a
 [challenge](CHALLENGE_REVIEW.md) or **one** [trial run](TRIAL_REVIEW.md).
-Use its independently supplied `operator_sha256` as `operator_pin`.
+Use its independently supplied `operator_sha256` as `operator_pin`. An operator
+can [check the assignment and return without a checkout](OPERATOR_CHECK.md).
+The event comparison below is a separate step on the reviewer's machine.
 Keep the event file, optional original submission and outputs outside that
 folder. Never include raw application logs, personal records or secrets.
 

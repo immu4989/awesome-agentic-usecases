@@ -1,6 +1,5 @@
 """Derive a pilot return from a minimized event log and check a separately submitted worksheet."""
 from pathlib import Path
-import re
 import sys
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
@@ -8,6 +7,7 @@ import retest_review as handoff  # noqa: E402
 from aau_harness.agent_bom import digest, rendered  # noqa: E402
 from aau_harness.pilot_flow import _Once  # noqa: E402
 from receive_workbook import _Parser, _read  # noqa: E402
+from operator_check import assignment  # noqa: E402
 from retest_results import blank, observations, pin, require  # noqa: E402
 
 
@@ -15,26 +15,6 @@ DETAILS = ('observed_outcome', 'reason_codes', 'authority_owner', 'authority_res
 BOUNDARY = ('Transcription check only. Matching text and line digests do not show the source was complete, '
             'authentic, correct or independently produced. A faithfully recorded failure is still a failure. '
             'Score the returns separately. No authorization or approval.')
-
-
-def _assignment(operator, expected):
-    require(pin(expected) and expected == handoff.operator_pin(operator))
-    request = handoff.parse(operator['cases.json'])
-    require(set(request) == {'schema', 'build_sha256', 'cases'}
-            and request['schema'] == 'aau-pilot-retest-cases/1.0' and pin(request['build_sha256']))
-    cases = request['cases']
-    require(isinstance(cases, list) and 4 <= len(cases) <= 200)
-    slots = []
-    for item in cases:
-        require(isinstance(item, dict) and set(item) == {'slot', 'input'}
-                and isinstance(item['input'], dict) and item['input']
-                and re.fullmatch('[a-f0-9]{24}', item['slot']) and item['slot'] not in slots)
-        slots.append(item['slot'])
-    blank_sheet = {'schema': 'aau-pilot-retest-return/1.0', 'request_sha256': digest(operator['cases.json']),
-                   'build_sha256': request['build_sha256'], 'observations': [blank(slot) for slot in slots]}
-    require(operator['worksheet.json'] == rendered(blank_sheet)
-            and operator['index.html'] == handoff.render(cases, blank_sheet))
-    return blank_sheet, {**blank_sheet, 'slots': cases}
 
 
 def _extract(raw, control):
@@ -110,7 +90,8 @@ def capture(operator, operator_pin, raw, events_pin, submitted=None, submitted_p
     require(pin(events_pin) and digest(raw) == events_pin)
     require((submitted is None and submitted_pin is None) or
             (submitted is not None and pin(submitted_pin) and digest(submitted) == submitted_pin))
-    sheet, control = _assignment(operator, operator_pin)
+    sheet, control = assignment(operator, operator_pin)
+    require(operator['index.html'] == handoff.render(control['slots'], sheet))
     records, lines = _extract(raw, control)
     for index, item in enumerate(sheet['observations']):
         key = item['slot']
