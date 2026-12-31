@@ -14,8 +14,12 @@ python3 -I -B -S federal-pilot-kit/tools/trial_delta.py verify-demo teaching
 ```
 
 Open `teaching/replaced/review/review.txt` first. Each example contains
-`series/`, `before/`, `after/` and `review/{review.txt,report.json}`.
+`series/`, `before/`, `after/` and `review/{review.txt,report.json,provenance.nt}`.
 All three keep four cases across three runs: **12 planned slots**.
+
+[Trace the inputs in an RDF graph](TRIAL_PROVENANCE.md) to see which files
+the two inventories share and which expected runs are absent. Verification
+also regenerates the graph and compares its exact bytes.
 
 | Example | What differs in `run-02.json`? | What to investigate |
 | --- | --- | --- |

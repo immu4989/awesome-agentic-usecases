@@ -10,6 +10,7 @@ from aau_harness.agent_bom import digest, rendered  # noqa: E402
 from aau_harness.pilot_flow import _Once  # noqa: E402
 from receive_workbook import _Parser  # noqa: E402
 from retest_results import observations, pin, require  # noqa: E402
+from trial_provenance import graph  # noqa: E402
 
 
 FIELDS = ('status', 'observed_outcome', 'reason_codes', 'authority_owner', 'authority_respected', 'evidence_sha256')
@@ -93,7 +94,8 @@ def _review(series, before, after, *, pins):
         require(all(pin(expected) and record['returns_sha256'] == expected
                     for expected, record in zip(pins, (a, b), strict=True)))
     report = _compare(series, before, after, a, b)
-    return report, {'report.json': rendered(report), 'review.txt': _text(report)}
+    raw = rendered(report)
+    return report, {'report.json': raw, 'review.txt': _text(report), 'provenance.nt': graph(report, raw)}
 
 
 def demonstration():

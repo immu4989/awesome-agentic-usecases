@@ -94,6 +94,15 @@ def test_unchanged_clean_then_byte_only_revision(tmp_path):
         (root / "before" / (folder.name + ".json")).write_bytes(json.dumps(sheet).encode())
     shutil.copytree(root / "before", root / "after")
     cli(root, "compare", *controls(root), "--out", "clean")
+    # Identical inventories still have two distinct roles, not two independent sources.
+    same = read(root / "clean/report.json")
+    stamp = same["before"]["returns_sha256"]
+    assert same["after"]["returns_sha256"] == stamp
+    graph = (root / "clean/provenance.nt").read_text(encoding="ascii").splitlines()
+    for role in ("beforeInventory", "afterInventory"):
+        edge, = [line for line in graph if f"/{role}>" in line]
+        assert edge.endswith(f"/sha256/{stamp}> .")
+    assert len([line for line in graph if "#hadMember>" in line]) == 2
     path = root / "after/run-02.json"
     sheet = read(path)
     sheet["observations"].reverse()
@@ -148,7 +157,7 @@ def test_each_snapshot_must_match_its_own_pin(tmp_path, demos, change):
     assert not (root / "rejected").exists()
 
 
-@pytest.mark.parametrize("member", ["report.json", "review.txt"])
+@pytest.mark.parametrize("member", ["report.json", "review.txt", "provenance.nt"])
 def test_replay_rejects_a_reversed_conclusion(tmp_path, demos, member):
     root = shutil.copytree(demos, tmp_path.resolve() / "copy")
     target = root / "late/review"
