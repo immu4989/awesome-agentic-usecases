@@ -117,8 +117,72 @@ async function briefThresholds(page, name) {
     values.map((_, k) => k + ' of 5 favorable'));
 }
 
-async function structure(page, name, names, captions, timing, brief) {
-  if (brief) await briefThresholds(page, name);
+const PRICING = {
+  surge: ['+$400', '$368,400'],
+  even: ['−$600', '$367,400'],
+  'unknown-timing': ['Not supplied', 'Not supplied'],
+  'unknown-exit': ['+$400', 'Unknown'],
+  fixed: ['−$600', '$367,400'],
+};
+
+const PRICE_HEADERS = [
+  ['Calendar', 'Excess', 'Unused', 'Line', 'Peak month', 'Line change', 'Subtotal', 'Total'],
+  ['Month', 'Balanced', 'Concentrated', 'Supplied', 'Excess', 'Unused', 'Charge'],
+];
+
+function pricingRows(name, index) {
+  const missing = name === 'unknown-timing', fixed = name === 'fixed', even = name === 'even';
+  // The zero overage rate changes charges, not the number of excess or unused cases.
+  if (index === 1) return Array.from({length: 12}, (_, month) => {
+    const counts = [String(month + 1), '25,000', month ? '0' : '300,000'];
+    if (missing) return [...counts, ...Array(4).fill('Not supplied')];
+    if (even) return [...counts, '25,000', '0', '0', '$200'];
+    return month < 10 ? [...counts, '20,000', '0', '5,000', '$200']
+      : [...counts, '50,000', '25,000', '0', fixed ? '$200' : '$700'];
+  });
+  // Removing the $15,000 exit quote lowers the known subtotal but withholds the total.
+  const unknown = name === 'unknown-exit';
+  const base = ['$2,400', '$200', '−$600', unknown ? '$352,400' : '$367,400'];
+  const high = ['$7,900', '$5,700', '+$4,900', unknown ? '$357,900' : '$372,900'];
+  const surge = ['$3,400', '$700', '+$400', unknown ? '$353,400' : '$368,400'];
+  const row = (label, cases, amounts) => [
+    label, cases, cases, ...amounts, unknown ? 'Unknown' : amounts[3],
+  ];
+  return [
+    row('Balanced', '0', base),
+    row('Concentrated', '275,000', fixed ? base : high),
+    missing ? ['Supplied', ...Array(7).fill('Not supplied')]
+      : row('Supplied', even ? '0' : '50,000', even || fixed ? base : surge),
+  ];
+}
+
+const PREVIEWS = {
+  strata: {
+    names: NAMES, captions: CAPTIONS, cards: name => EXPECTED[name].cards,
+    boundary: 'Neither a causal estimate nor a confidence interval',
+    rows: (name, index) => index === 0 ? EXPECTED[name].contrasts : EXPECTED[name].cells.map((cells, i) =>
+      [i < 2 ? 'complex' : 'routine', i % 2 ? 'comparator' : 'candidate', ...cells.map(String)]),
+  },
+  '--time': {
+    names: Object.keys(TIME), cards: name => TIME[name].slice(0, 2), rows: timeRows,
+    captions: ['Keep all original assignments', 'Recorded unfulfilled time by original plan row'],
+    boundary: 'not applicant effort',
+  },
+  '--brief': {
+    names: Object.keys(BRIEF), cards: name => BRIEF[name], rows: briefRows,
+    captions: ['All original assignments', 'Workload breakdown: fulfilled / assigned'],
+    boundary: 'not confidence intervals',
+  },
+  '--pricing': {
+    names: Object.keys(PRICING), cards: name => PRICING[name], rows: pricingRows,
+    captions: ['Same volume, different timing', 'Monthly cases and supplied charges'],
+    boundary: 'Not a quote, forecast, funding decision or award recommendation.',
+  },
+};
+
+async function structure(page, name, mode) {
+  const {names, captions, cards, rows: expectedRows, boundary} = PREVIEWS[mode];
+  if (mode === '--brief') await briefThresholds(page, name);
   assert.equal(await page.locator('script,iframe,object,embed,img,video,audio,form,input,button,link').count(), 0,
     'preview must remain passive and self-contained');
   assert.equal(await page.locator('html').getAttribute('lang'), 'en');
@@ -131,12 +195,18 @@ async function structure(page, name, names, captions, timing, brief) {
     names.map(value => `${value}.html`), 'only approved local navigation targets are allowed');
   assert.deepEqual(await page.locator('a[aria-current="page"]').evaluateAll(nodes => nodes.map(node => node.getAttribute('href'))),
     [`${name}.html`]);
-  const expected = EXPECTED[name];
-  assert.deepEqual(await page.locator('.grid > article > strong').allTextContents(),
-    brief ? BRIEF[name] : timing ? TIME[name].slice(0, 2) : expected.cards);
-  if (!timing && !brief) assert.ok((await page.locator('.notice').textContent()).includes(expected.flag));
-  assert.ok((await page.locator('body').textContent()).includes(brief ? 'not confidence intervals' : timing
-    ? 'not applicant effort' : 'Neither a causal estimate nor a confidence interval'));
+  assert.deepEqual(await page.locator('.grid > article > strong').allTextContents(), cards(name));
+  if (mode === 'strata') assert.ok((await page.locator('.notice').textContent()).includes(EXPECTED[name].flag));
+  assert.ok((await page.locator('body').textContent()).includes(boundary));
+  if (mode === '--pricing') {
+    const crossing = name === 'fixed' ? 'lower at 0–275,000'
+      : 'lower at 0–29,999; equal at 30,000; higher at 30,001–275,000';
+    assert.equal(await page.locator('.notice').first().innerText(),
+      `Compared with the flat line, the monthly plan is ${crossing} excess cases.`);
+    assert.equal(await page.locator('table').count(), 2);
+    assert.equal(await page.locator('nav a:visible').count(), names.length);
+    assert.equal(await page.locator('article strong:visible').count(), 2);
+  }
   assert.deepEqual(await page.locator('table caption').allTextContents(), captions);
   assert.equal(await page.locator('.scroll').count(), 2);
   for (let index = 0; index < 2; index++) {
@@ -147,10 +217,11 @@ async function structure(page, name, names, captions, timing, brief) {
     assert.equal(await region.locator('thead th:not([scope="col"]),tbody tr > :first-child:not(th[scope="row"])').count(), 0);
     const rows = await region.locator('tbody tr').evaluateAll(nodes => nodes.map(row =>
       Array.from(row.cells, cell => cell.textContent.trim())));
-    const wanted = brief ? briefRows(name, index) : timing ? timeRows(name, index)
-      : index === 0 ? expected.contrasts : expected.cells.map((cells, i) =>
-      [i < 2 ? 'complex' : 'routine', i % 2 ? 'comparator' : 'candidate', ...cells.map(String)]);
-    assert.deepEqual(rows, wanted, `${name}: table census or rates differ`);
+    if (mode === '--pricing') {
+      assert.deepEqual(await region.locator('thead th').allTextContents(), PRICE_HEADERS[index]);
+      assert.equal(await region.locator('tbody tr:visible').count(), index ? 12 : 3);
+    }
+    assert.deepEqual(rows, expectedRows(name, index), `${name}: table census or rates differ`);
   }
   return policy;
 }
@@ -213,13 +284,10 @@ async function scan(page, label) {
 }
 
 async function main(argv = process.argv.slice(2)) {
-  assert.ok(argv.length === 1 || (argv.length === 2 && ['--time', '--brief'].includes(argv[1])),
-    'usage: node check-pilot-strata.cjs SITE [--time|--brief]');
-  const timing = argv[1] === '--time';
-  const brief = argv[1] === '--brief';
-  const names = brief ? Object.keys(BRIEF) : timing ? Object.keys(TIME) : NAMES;
-  const captions = brief ? ['All original assignments', 'Workload breakdown: fulfilled / assigned']
-    : timing ? ['Keep all original assignments', 'Recorded unfulfilled time by original plan row'] : CAPTIONS;
+  assert.ok(argv.length === 1 || (argv.length === 2 && ['--time', '--brief', '--pricing'].includes(argv[1])),
+    'usage: node check-pilot-strata.cjs SITE [--time|--brief|--pricing]');
+  const mode = argv[1] || 'strata';
+  const {names} = PREVIEWS[mode];
   const root = path.resolve(argv[0]);
   assert.ok(fs.lstatSync(root).isDirectory() && !fs.lstatSync(root).isSymbolicLink());
   const originals = new Map(names.map(name => [name, read(path.join(root, `${name}.html`))]));
@@ -250,7 +318,7 @@ async function main(argv = process.argv.slice(2)) {
           for (const [index, name] of names.entries()) {
             if (javaScriptEnabled) await page.goto(urls[name]);
             assert.equal(page.url(), urls[name]);
-            await structure(page, name, names, captions, timing, brief);
+            await structure(page, name, mode);
             await reflow(page, `${name} ${width}`);
             if (javaScriptEnabled) scans.push(await scan(page, `${name} ${width}`));
             else {

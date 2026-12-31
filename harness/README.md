@@ -4563,6 +4563,11 @@ calls. It is a planning diagnostic, not a validated cost estimate or an award re
 Unlike `operating-eval`, which describes recorded attempts, this command uses explicitly supplied
 workloads and rates. It never extrapolates a benchmark pass rate into production demand or savings.
 
+**Does timing change the price?** The separate [monthly pricing review](../docs/PILOT_PRICING.md)
+uses the same plan and rates. Replace one flat case charge with a monthly fee and expiring
+allowance. Compare the supplied schedule with the lowest and highest possible charges at
+that volume. Missing timing never defaults to evenly distributed demand.
+
 Run the synthetic walkthrough from a **trusted current checkout/local wheel** (not the older
 published PyPI release):
 
